@@ -265,3 +265,153 @@ pre,.formula{background:#132139;color:#e3ecff}
  .toolbar>.compact:before{content:"Scroll to explore";font-size:.875rem;color:var(--muted);margin-right:auto}
 }
 @media(max-width:410px){.toolbar .modes{flex-wrap:wrap}}
+/* The diagram switches layout using its own available width, including in split view. */
+.workspaceGraph{container-type:inline-size}
+.explorerHeading p{font-size:1rem;max-width:68ch;margin-top:.55rem}
+.explorerHeading .actions{flex-shrink:0}
+.actions a{white-space:nowrap}
+.overviewHint{padding:.78rem 1.2rem;border-bottom:1px solid var(--line);font-size:.93rem;color:#485775}
+.overview .edge text{font-size:16px}
+.overview .nodeTitle{font-size:18px}
+.stage.overview{height:auto;min-height:0}
+.stage.overview #diagram{min-height:0}
+.workspaceGraph:has(.overview){align-self:start}
+.openState{margin:0 0 .92rem}
+.player{padding:.8rem 1.1rem .62rem;border-bottom:1px solid var(--line)}
+.player .row{gap:.4rem}
+.player button{min-height:2.6rem}
+.progress{display:flex;gap:.3rem;margin-top:.65rem}
+.progress i{height:4px;flex:1;background:#dbe3ef;border-radius:3px}
+.progress .passed{background:var(--blue)}
+.phoneGraph,.backGraph{display:none}
+@container (max-width:730px){
+ .workspaceGraph .stage,.workspaceGraph .focusBar:not(.phoneGraph *),.workspaceGraph .zoom,.workspaceGraph .legend:has(.key){display:none}
+ .phoneGraph{display:block}
+ .phoneGraph .focusBar{display:flex;flex-wrap:wrap}
+ .overviewHint{display:none}
+ .toolbar .modes{width:100%;justify-content:stretch}
+ .toolbar .modes button{flex:1 0 auto;min-height:2.6rem;padding:.4rem .35rem}
+ .toolbar .modes button svg{display:none}
+ .graphFoot{padding:.72rem 1rem;justify-content:flex-end}
+ .phoneGraph select{font-size:1rem;min-height:2.8rem}
+ .chooseRoute{display:grid;grid-template-columns:1.33fr 1fr;gap:.65rem;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
+ .choice{display:flex;flex-direction:column;gap:.24rem;min-width:0;font-size:.86rem;font-weight:600;color:var(--muted)}
+ .choice select{padding-left:.57rem;padding-right:1.7rem;background-position:center right .36rem;width:100%;color:var(--ink)}
+ .flowBackdrop{background-color:#f7faff;background-image:radial-gradient(#d7dfed .85px,transparent 1px);background-size:16px 16px;padding:1.1rem}
+ .compactNode{display:flex;gap:.7rem;padding:.66rem .88rem;border-radius:11px;font-size:1rem;min-height:3.15rem;width:100%;justify-content:flex-start;box-shadow:0 2px 4px #2246a70c;overflow-wrap:anywhere}
+ .compactNode svg{width:1.28rem;height:1.28rem;color:#506685}
+ .compactNode code{font-size:.85rem;font-weight:400;margin-left:auto;color:var(--muted)}
+ .compactNode.source{color:white;background:var(--blue);border-color:var(--blue)}
+ .compactNode.source svg,.compactNode.source code{color:inherit}
+ .compactNode.destination{color:var(--teal);background:#e8fbf4;border-color:#2ca48a}
+ .compactNode.destination svg,.compactNode.destination code{color:inherit}
+ .routeEdge,.phoneEdge{margin-left:1.5rem;padding:.5rem 0 .5rem 1rem;position:relative;display:flex;align-items:center;gap:.6rem;min-height:3.7rem}
+ .routeEdge:before,.phoneEdge:before{content:"";position:absolute;left:0;top:0;bottom:.34rem;width:2px;background:#8d9cb6}
+ .routeEdge:after,.phoneEdge:after{content:"";position:absolute;bottom:0;left:-4px;border:5px solid transparent;border-top:7px solid #8d9cb6;border-bottom:0}
+ .phoneEdge:before,.routeEdge.picked:before{background:var(--blue)}
+ .phoneEdge:after,.routeEdge.picked:after{border-top-color:var(--blue)}
+ .routeEdge>button:first-child{display:flex;align-items:flex-start;flex-direction:column;gap:.12rem;border:0;min-height:2.7rem;flex:1 1 auto;padding:.2rem .35rem;text-align:left;background:transparent}
+ .routeEdge>button:first-child span,.phoneEdge span{font-size:.9rem;font-weight:400;color:#3d526d;line-height:1.35}
+ .routeEdge b,.phoneEdge b{font:600 .96rem var(--mono);color:#1f344e}
+ .routeEdge.picked b,.phoneEdge b{color:var(--blue)}
+ .routeEdge .text,.nodeActions .text,.stepText .text,.phoneGraph .text{font-size:.9rem;min-height:2.7rem;white-space:nowrap}
+ .nodeActions{padding:.4rem .6rem;background:white;border-radius:0 0 8px 8px;margin:0 .2rem}
+ .phoneEdge{min-height:4.5rem;flex-wrap:wrap}
+ .stepText{padding:.95rem 1rem .6rem}
+ .stepText p{margin-bottom:.48rem;min-height:4.6rem}
+ .phoneStep .choice{padding:.8rem 1rem 1.1rem;border-top:1px solid var(--line)}
+ .phoneEvents,.treeList{padding:0 1rem}
+ .phoneEvents p{padding:1rem 0}
+ .phoneEvent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);width:100%;text-align:left;border-radius:0;border:none;border-top:1px solid var(--line);padding:.8rem .4rem;gap:.3rem;font-size:1rem;overflow-wrap:anywhere}
+ .phoneEvent code{grid-area:1/2;font-size:.94rem;color:var(--blue)}
+ .phoneEvent span{grid-area:2/1/3/-1;font-size:.94rem;font-weight:400;color:var(--muted)}
+ .phoneEvent.picked{background:var(--soft)}
+ .treeRow{display:flex;align-items:center;gap:.48rem;justify-content:space-between;padding:.55rem 0 .55rem .63rem;margin-left:calc(var(--depth)*.48rem);border-bottom:1px solid var(--line);border-left:2px solid #b7c9fa}
+ .treeRow button{overflow-wrap:anywhere;min-height:2.7rem;max-width:58%}
+ .treeRow .text{white-space:normal}
+}
+@container (max-width:470px){
+ .player{padding:.7rem .82rem}
+ .player strong{font-size:.9rem}
+ .player button{font-size:.875rem;padding:.42rem .55rem}
+ .player button svg{width:.9rem}
+ .phoneGraph .flowBackdrop{padding:.86rem}
+ .chooseRoute{padding:.78rem .85rem}
+ .toolbar{padding:.55rem}
+ .toolbar .modes button{padding:.35rem .2rem}
+ .routeEdge{margin-left:1.33rem;padding-left:.65rem}
+ .routeEdge .text svg{display:none}
+}
+@container (max-width:349px){
+ .player button{padding:.35rem .45rem}
+ .player button svg{display:none}
+ .toolbar .modes button{font-size:.82rem}
+ .player .row{gap:.2rem}
+ .compactNode{padding:.68rem .5rem;gap:.4rem;font-size:.95rem}
+ .compactNode code{font-size:.78rem}
+ .chooseRoute{padding:.75rem .55rem;gap:.45rem}
+ .chooseRoute select{font-size:.9rem}
+}
+@media(max-width:979px){
+ .backGraph{display:inline-flex}
+ .copyAnchor,.traceStrip{display:none}
+ .inspector h2{font-size:1.06rem}
+ .inspector .text{min-height:2.6rem}
+ .inspector .anchors button{min-height:2.65rem}
+ .eventRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:.85rem .4rem}
+ .eventRow b{font-size:1rem}
+ .eventRow code{grid-area:1/2;text-align:right}
+ .eventRow span{grid-area:2/1/3/3}
+ .graphFoot a,.meta button{min-height:1.8rem;display:inline-flex;align-items:center}
+ .heading{margin-top:1.1rem}
+ .explorerHeading .actions{width:100%;gap:.55rem}
+ .actions button,.actions a{min-height:2.75rem}
+ .explorerHeading p{margin-top:.44rem}
+ .player{overflow-anchor:none}
+ .graphFoot{flex-wrap:wrap}
+}
+@media(max-width:670px){
+ .explorerHeading h1 .model{font-size:clamp(1.35rem,6.45vw,1.82rem);text-overflow:ellipsis}
+ .explorerHeading p{font-size:.97rem}
+ .explorerHeading .meta{gap:.5rem}
+ .meta span+span,.meta .text{padding-left:.5rem}
+ .explorerHeading .actions button,.explorerHeading .actions a{padding:.5rem .75rem}
+ .selects{grid-template-columns:1fr}
+ .selects select{font-size:1rem;min-height:2.75rem}
+ .asmTitle,.asmFoot{font-size:.78rem}
+ .indexLayout{gap:.8rem}
+ .inspector{padding:.78rem .9rem 1rem}
+ .proof table{min-width:100%}
+ .proof th,.proof td{padding:.56rem .39rem;max-width:28vw}
+ .tablePanel .scroll{max-width:100%}
+ .tablePanel table,.tablePanel tbody,.tablePanel tr{display:block;min-width:0;width:100%}
+ .tablePanel thead{display:none}
+ .tablePanel tr{border-bottom:1px solid var(--line);padding:.6rem 0}
+ .tablePanel td{display:flex;align-items:center;gap:.5rem;border:0;padding:.25rem 0}
+ .tablePanel td:before{flex:0 0 3.9rem;font-size:.88rem;color:var(--muted)}
+ .tablePanel td:nth-child(1):before{content:"From"}
+ .tablePanel td:nth-child(2):before{content:"Event"}
+ .tablePanel td:nth-child(3):before{content:"Output"}
+ .tablePanel td:nth-child(4):before{content:"To"}
+ .tablePanel button{min-height:2.3rem}
+}
+@media(max-width:370px){
+ .explorerHeading .meta,.explorerHeading .meta button{font-size:.82rem;gap:.26rem}
+ .explorerHeading .actions button,.explorerHeading .actions a{padding:.5rem .6rem}
+ .actions button svg{display:none}
+}
+.routeHint{padding:.55rem .95rem .7rem;font-size:.9rem}
+.chooseRoute{border-bottom:0;padding-bottom:0}
+.player button:disabled{background:#f2f5fa;color:#707c91;border-color:var(--line);cursor:default}
+@container (max-width:349px){
+ .player button{font-size:.82rem;padding:.4rem .32rem}
+ .player strong{font-size:.85rem}
+ .player .row{gap:.15rem}
+}
+@media(min-width:980px){
+ .workspace:has(.phoneGraph) .inspector{align-self:start;position:sticky;top:.6rem}
+}
+@media(min-width:980px) and (max-width:1210px){
+ .workspaceGraph:has(.phoneEvents,.treeList){max-height:76vh;overflow-y:auto}
+ .workspaceGraph:has(.phoneEvents,.treeList) .toolbar{position:sticky;top:0;background:white;z-index:2}
+}

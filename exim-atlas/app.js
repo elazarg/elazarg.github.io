@@ -7,7 +7,7 @@ const unique = list=>[...new Set(list)];
 const own = (obj,k) => typeof k==='string' && Object.hasOwn(obj,k);
 const originRefs = st=>unique(vals(st.origins).flatMap(o=>o.evidence));
 const edgeRefs = t=>unique(vals(t.evidence).flat());
-const names = {smtp:'Inbound SMTP',server:'SMTP receiver',greeting:'Greeting and TLS',chunking:'Chunk reader',batch:'Batch SMTP',closedown:'Shutdown reader',client:'Outbound SMTP / LMTP',replies:'Multiline replies',sync:'Pipelined recipients',callout:'Verification callouts',work:'Process and delivery',line:'Command line input',keywords:'Command recognizer',data:'SMTP DATA body',local_dot:'Local dot termination',local:'Local input',bdat_body:'BDAT normalization',dkim:'DKIM boundaries',address:'Address boundaries',config:'Configuration',priv:'Privilege bookkeeping'};
+const names = {server:'Main SMTP server',smtp:'Successful SMTP exchange',greeting:'Greeting and TLS',chunking:'Chunk reader',batch:'Batch SMTP',closedown:'Shutdown reader',client:'Outbound SMTP / LMTP',replies:'Multiline replies',sync:'Pipelined recipients',callout:'Verification callouts',work:'Process and delivery',line:'Command line input',keywords:'Command recognizer',data:'SMTP DATA body',local_dot:'Local dot termination',local:'Local input',bdat_body:'BDAT normalization',dkim:'DKIM boundaries',address:'Address boundaries',config:'Configuration',priv:'Privilege bookkeeping'};
 const icons={
  play:'M7 4 20 12 7 20Z', pause:'M7 5v14M17 5v14',reset:'M3 10a9 9 0 1 1 2 8M3 4v6h6', info:'M12 8h.01M12 12v4M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
  map:'M3 3h6v6H3zM15 15h6v6h-6zM9 6h6q3 0 3 3v6M6 9v6q0 3 3 3h6', code:'m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18',
@@ -34,9 +34,7 @@ const route=(page,values={})=>'#'+page+(keys(values).length?'?'+new URLSearchPar
 const link=(page,values,label,css='')=>'<a href="'+esc(route(page,values))+'" class="'+css+'">'+esc(label)+'</a>';
 const evidenceLink=(a,label=hex(a))=>link('index',{a},label,'mono');
 const example=['connect','EHLO','MAIL','RCPT','DATA','body','dot','QUIT'];
-const steps=[];
-let here='Connect';
-for(const e of example){steps.push([here,e]);here=DB.machines.smtp.states[here].transitions[e].to}
+const steps=traceOf(DB.machines.smtp,example);
 const positions={'Connect':[127,75,'trace'],'Fresh-Idle':[433,75,'hello'],'Extended-Idle':[739,75,'inbox'],'Extended-Data':[127,252,'file'],'Extended-Rcpt':[433,252,'user'],'Extended-Mail':[739,252,'mail'],'Done':[127,429,'stop'],'Extended-Between':[433,429,'chunk'],'SecureFresh-Idle':[739,429,'lock']};
 // Each hand-routed edge must correspond to one row of the successful inbound model.
 const paths=[
@@ -53,7 +51,79 @@ const paths=[
  ['Extended-Mail','STARTTLS','M739 288V389',739,340],
  ['Extended-Between','QUIT','M336 429H228',280,429]
 ];
-let page,key,m,states,state,event,edge,anchor,view,params,scale=1,timer=null,step=-1,filter='',offset=0;
+// The overview is a projection of the server table. Every drawn link is one actual event.
+const serverPositions={
+ Connect:[110,321,'trace'], Idle:[370,321,'inbox'], Mail:[630,321,'mail'], Rcpt:[890,321,'user'],
+ FailedTLS:[110,180,'stop'], TLS:[370,180,'lock'], Discard:[630,180,'user'], Residual:[890,180,'reset'],
+ TLSDiscard:[630,52,'lock'], Done:[110,464,'stop'], Data:[630,464,'file'], Overflow:[890,464,'list'],
+ Chunk:[890,600,'chunk'],Between:[630,600,'inbox'],Last:[370,600,'chunk'],Recover:[110,600,'reset']
+};
+const serverPaths=[
+ ['Connect','admit','M189 321H287',240,321],
+ ['Connect','refuse','M110 353V428',110,392],
+ ['Idle','MAIL','M449 321H547',500,321],
+ ['Idle','EHLO','M329 289V265Q329 249 313 249H282Q266 249 266 265V291Q266 305 280 305H287',298,249],
+ ['Idle','STARTTLS','M401 289V216',401,249],
+ ['Idle','QUIT','M370 353V447Q370 464 353 464H193',278,464],
+ ['TLS','hard failure','M337 148V129Q337 113 321 113H160Q145 113 145 129V144',242,113],
+ ['FailedTLS','QUIT','M70 212V235Q70 251 54 251H26Q10 251 10 267V449Q10 464 25 464H27',42,251],
+ ['Mail','RCPT','M709 321H807',760,321],
+ ['Mail','RCPT discarded','M630 289V216',630,249],
+ ['Discard','RSET','M709 180H807',760,180],
+ ['Discard','STARTTLS','M630 148V88',630,116],
+ ['TLSDiscard','hard failure','M551 52H128Q110 52 110 70V144',365,52],
+ ['Rcpt','RCPT','M849 289V269Q849 251 867 251H913Q931 251 931 269V285',890,251],
+ ['Rcpt','DATA','M853 353V376Q853 392 837 392H646Q630 392 630 408V428',735,392],
+ ['Data','dot','M551 464H479Q461 464 461 446V384Q461 366 443 366H419Q408 366 408 358V357',461,414],
+ ['Rcpt','DATA over limit','M911 353V428',911,392],
+ ['Rcpt','BDAT','M969 321H1004Q1020 321 1020 337V584Q1020 600 1004 600H973',1020,518],
+ ['Chunk','boundary','M811 600H713',762,600],
+ ['Between','BDAT LAST','M551 600H453',502,600],
+ ['Last','sync error','M330 568V552Q330 536 314 536H167Q151 536 151 552V564',242,536],
+ ['Between','other','M630 632V657Q630 674 613 674H127Q110 674 110 657V636',370,674]
+];
+const routeDefs={
+ message:['Delivery','admit','EHLO','MAIL','RCPT','DATA','dot','QUIT'],
+ tls:['TLS upgrade','admit','EHLO','STARTTLS','success','EHLO','QUIT'],
+ failed:['TLS failure','admit','EHLO','STARTTLS','hard failure','QUIT'],
+ chunks:['BDAT','admit','EHLO','MAIL','RCPT','BDAT','boundary','BDAT LAST','boundary','QUIT'],
+ recover:['Recovery','admit','EHLO','MAIL','RCPT','BDAT','boundary','other','RSET','QUIT'],
+ discard:['Discard','admit','EHLO','MAIL','RCPT discarded','RSET','QUIT'],
+ upgrade:['Discard TLS','admit','EHLO','MAIL','RCPT discarded','STARTTLS','hard failure','QUIT'],
+ overflow:['Over limit','admit','EHLO','MAIL','RCPT','DATA over limit','RSET','QUIT'],
+ multi:['Two recipients','admit','EHLO','MAIL','RCPT','RCPT','DATA','dot','QUIT'],
+ sync:['Sync error','admit','EHLO','MAIL','RCPT','BDAT','boundary','BDAT LAST','sync error','RSET','QUIT'],
+ refuse:['Refusal','refuse']
+};
+function traceOf(model,events){
+ let s=model.initial;
+ return events.map(e=>{const from=s;s=model.states[s].transitions[e].to;return [from,e]});
+}
+const serverRoutes=Object.fromEntries(entries(routeDefs).map(([k,[label,...events]])=>[k,traceOf(DB.machines.server,events)]));
+const serverNotes={
+ 'Connect/admit':'Exim accepts the connection, sends its 220 greeting and starts reading commands.',
+ 'Idle/EHLO':'EHLO advertises extensions and clears the envelope. The server stays in Idle. The successful exchange model also remembers which greeting was used.',
+ 'Idle/MAIL':'Once the greeting and policy checks pass, Exim saves the sender. A rejected sender follows a different transition.',
+ 'Mail/RCPT':'Exim records the first accepted recipient. More accepted recipients keep the server in Rcpt.',
+ 'Rcpt/DATA':'A stored recipient lets the server check policy and send 354. It then reads the message body.',
+ 'Data/dot':'A line containing just a dot ends the message. If the connection stays open, the server can accept another message.',
+ 'Idle/QUIT':'Exim replies with 221 and leaves the command loop.',
+ 'Idle/STARTTLS':'Exim clears the envelope before it attempts the TLS handshake.',
+ 'Rcpt/BDAT':'Exim switches to a length-delimited reader and consumes the announced bytes.',
+ 'Mail/RCPT discarded':'Exim acknowledges the recipient but stores a discard flag instead of a recipient address.'
+};
+const stepNotes=[
+ 'The server accepts a connection and sends its 220 greeting.',
+ 'EHLO enables extensions, including CHUNKING and STARTTLS.',
+ 'MAIL supplies the sender and starts a new envelope.',
+ 'RCPT adds a recipient. At least one is required for this DATA path.',
+ 'The 354 reply invites the client to send the message body.',
+ 'The server reads content. Command words are ordinary message bytes here.',
+ 'A dot on its own line ends the message. The connection can carry another.',
+ 'The server replies with 221 and ends this session.'
+];
+
+let routeId,page,key,m,states,state,event,edge,anchor,view,params,scale=1,timer=null,step=-1,filter='',offset=0;
 const lookup=new Map();
 for(const [id,model] of entries(DB.machines)){
  for(const [s,r] of entries(model.states)){
@@ -69,22 +139,30 @@ function goto(p,values={},stay=false){
 }
 function inspect(s,e='',v=view,a='',replace=false){
  if(v==='example'&&(!own(positions,s)||e&&!paths.some(([n,k])=>n===s&&k===e)))v='focus';
- goto('explore',{m:key,s,e,v,a},replace);
+ goto('explore',{m:key,s,e,v,a,...(v==='overview'?{r:routeId}:{})},replace);
 }
 function currentRefs(){return edge?edgeRefs(edge):originRefs(states[state])}
 function init(){
  const [path,q]=location.hash.slice(1).split('?');
  params=Object.fromEntries(new URLSearchParams(q));
  page=own(titles,path)?path:'explore';
- key=own(DB.machines,params.m)?params.m:'smtp';
+ key=own(DB.machines,params.m)?params.m:(page==='explore'&&params.v!=='example'?'server':'smtp');
  m=DB.machines[key];states=m.states;
- const first=key==='smtp'&&!own(states,params.s);
- state=first?'Extended-Rcpt':own(states,params.s)?params.s:m.initial;
- event=first?'DATA':own(states[state].transitions,params.e)?params.e:'';
+ const first=!own(states,params.s);
+ state=first?m.initial:params.s;
+ event=first&&key==='smtp'?'connect':first&&key==='server'?'admit':own(states[state].transitions,params.e)?params.e:'';
  edge=event?states[state].transitions[event]:null;
- view=['focus','tree','grid','table','example'].includes(params.v)?params.v:key==='smtp'?'example':'focus';
+ view=['focus','tree','grid','table','example','overview'].includes(params.v)?params.v:key==='server'?'overview':key==='smtp'?'example':'focus';
  if(view==='tree'&&edge&&JSON.stringify(states[edge.to].path)!==JSON.stringify([...states[state].path,event]))view='focus';
  if(view==='example'&&(key!=='smtp'||!own(positions,state)||event&&!paths.some(([s,e])=>s===state&&e===event)))view='focus';
+ if(view==='overview'){
+  const fits=id=>serverRoutes[id].some(([s,e])=>event?s===state&&e===event:s===state||states[s].transitions[e].to===state);
+  if(key!=='server')view='focus';
+  else{
+   routeId=own(serverRoutes,params.r)&&fits(params.r)?params.r:keys(serverRoutes).find(fits);
+   if(!routeId)view='focus';
+  }
+ }
  const refs=currentRefs();anchor=refs.includes(params.a)?params.a:refs[0];
 }
 function render(stay=false){
@@ -95,7 +173,7 @@ function render(stay=false){
  document.title=(page==='explore'?names[key]:titles[page])+' · Exim State Atlas';
  for(const a of document.querySelectorAll('nav a')){
    a.classList.toggle('active',a.dataset.page===page);
-   a.href=route(a.dataset.page,['explore','proof'].includes(a.dataset.page)?{m:key}:{});
+   a.href=route(a.dataset.page,a.dataset.page==='proof'?{m:key}:{});
  }
  $('main').innerHTML=({explore:explorer,proof:proofPage,method:methodPage,index:indexPage,files:filesPage})[page]();
  if($('results'))refreshRows();
@@ -103,7 +181,7 @@ function render(stay=false){
    sizeDiagram();
    if(stay){$('stage').scrollLeft=rect[0];$('stage').scrollTop=rect[1]}
    else if($('diagram')&&view==='focus')$('stage').scrollTop=Math.max(0,($('stage').scrollHeight-$('stage').clientHeight)/2);
-   if(!stay&&(view==='tree'||view==='example'&&$('stage').clientWidth<720))centerSelected();
+   if(!stay&&view==='tree')centerSelected();
  }
  if(page==='index'&&params.tab==='blocks')loadBlocks();
  if(prev!==page)window.scrollTo(0,0);
@@ -111,24 +189,97 @@ function render(stay=false){
 function selector(){
  return select('model',entries(names),key,'Choose one of 21 machines','model');
 }
+function serverHelp(){
+ return ['smtp','server'].includes(key)?'<h3>Which SMTP model?</h3><p>'+link('explore',{m:'server'},'Main SMTP server')+' follows a connection through message handling, TLS, failures and recovery. Greeting and policy checks are supplied with the event. EHLO leaves an idle server in Idle.</p><p>'+link('explore',{m:'smtp'},'Successful SMTP exchange')+' remembers greetings and extensions. EHLO moves a fresh connection to Extended-Idle. The example follows eight steps through this 23-state model.</p>':'';
+}
 function scopeDialog(){
- $('dialogBody').innerHTML='<div class="row spread"><h2>'+esc(m.title)+'</h2>'+btn('close','','','square','close','Close')+'</div><p>'+esc(m.scope)+'</p><h3>Reading this model</h3><p>Start at <b>'+esc(m.initial)+'</b>. A state summarizes the history that matters to this view. Each listed event produces an output and selects one next state. An absent event is outside the model.</p><p>Each address points to evidence in this build. State labels describe the interpretation of that evidence. An edge can span several calls.</p><div class="row wrap">'+link('proof',{m:key},'Compare states','button')+link('method',{},'Read the extraction','button')+'</div>';
+ $('dialogBody').innerHTML='<div class="row spread"><h2>'+esc(m.title)+'</h2>'+btn('close','','','square','close','Close')+'</div><p>'+esc(m.scope)+'</p>'+serverHelp()+'<h3>Reading this model</h3><p>Start at <b>'+esc(m.initial)+'</b>. A state summarizes the history that matters to this view. Each listed event produces an output and selects one next state. An absent event is outside the model.</p><p>Each address points to evidence in this build. State labels describe the interpretation of that evidence. An edge can span several calls.</p><div class="row wrap">'+link('proof',{m:key},'Compare states','button')+link('method',{},'Read the extraction','button')+'</div>';
  $('modal').showModal();
 }
-function explorer(){
- const n=BIN.summary.machines[key], playing=timer!==null;
- return '<div class="heading"><div><h1>'+selector()+'</h1><div class="meta row wrap"><span>'+fmt(n.states)+' states</span><span>'+fmt(n.transitions)+' transitions</span>'+btn('scope','Model scope','','text','info')+'</div></div><div class="row wrap">'+btn('copy','Copy link','','','link')+
- (key==='smtp'?btn('play',playing?'Pause':'Play example','','primary',playing?'pause':'play'):link('proof',{m:key,i:state},'Compare states','button primary'))+'</div></div>'+
- '<div class="workspace"><section class="panel workspaceGraph"><div class="toolbar row spread"><div class="modes row">'+(key==='smtp'?mode('example','Example','map'):'')+mode('focus','State view','branch')+mode('tree','Paths','trace')+mode('grid','Matrix','grid')+mode('table','Table','table')+'</div>'+
- (['focus','example','tree'].includes(view)?'<div class="row compact">'+btn('zoom','','-','square','minus','Zoom out')+btn('zoom','','fit','square','fit','Fit diagram')+btn('zoom','','+','square','plus','Zoom in')+'</div>':'')+'</div>'+
- (view==='grid'?matrix():view==='table'?tablePanel():diagram())+
- '<div class="graphFoot row spread"><div class="row wrap legend">'+(view==='table'?'Select an event to see its instructions.':view==='grid'?'Blank cells have no transition.':'<span class="key current">Selected</span><span class="key target">Destination</span><span class="key other">Other state</span>')+'</div><a href="graphs/'+key+'.dot" download>Graphviz DOT</a></div></section>'+
- '<aside class="panel inspector" id="inspector">'+inspector()+'</aside></div>'+
- (key==='smtp'&&view==='example'?traceBar(): '')+stateDetails();
-}
 const mode=(v,t,i)=>btn('view',t,v,view===v?'selected':'',i);
+function explorer(){
+ const n=BIN.summary.machines[key],server=key==='server',smtp=key==='smtp';
+ const first=server?mode('overview','Overview','map'):smtp?mode('example','Example','map'):'';
+ const overview=server||smtp;
+ const note=server?'Follow one incoming connection through delivery, TLS, errors and recovery.':
+   smtp?'This model remembers the greeting and extensions. It assumes successful commands.':'';
+ const switchLink=server?link('explore',{m:'smtp'},'Successful example','button primary'):link('explore',{m:'server'},'Main server','button');
+ const hasGraph=!['grid','table'].includes(view);
+ const toolbar='<div class="toolbar row spread"><div class="modes row">'+first+mode('focus','State','branch')+mode('tree','Paths','trace')+mode('grid','Matrix','grid')+mode('table','Table','table')+'</div>'+
+  (hasGraph?'<div class="row compact zoom">'+btn('zoom','','-','square','minus','Zoom out')+btn('zoom','','fit','square','fit','Fit diagram')+btn('zoom','','+','square','plus','Zoom in')+'</div>':'')+'</div>';
+ const info=view==='overview'?'<div class="overviewHint">All 16 states with selected transitions. Choose a state, then use <b>State</b> to see every event.</div>':'';
+ return '<div class="heading explorerHeading"><div><h1>'+selector()+'</h1><div class="meta row wrap"><span>'+fmt(n.states)+' states</span><span>'+fmt(n.transitions)+' transitions</span>'+btn('scope','Model scope','','text','info')+'</div>'+(note?'<p>'+note+'</p>':'')+'</div><div class="row actions">'+switchLink+
+  (overview?btn('copy','Copy link','','','link'):link('proof',{m:key,i:state},'Compare states','button primary'))+'</div></div>'+
+  '<div class="workspace"><section class="panel workspaceGraph" id="graph">'+toolbar+info+(view==='example'?player():'')+
+  (view==='grid'?matrix():view==='table'?tablePanel():compactGraph()+diagram())+
+  '<div class="graphFoot row spread"><div class="row wrap legend">'+(view==='table'?'Select an event to see its instructions.':view==='grid'?'Blank cells have no transition.':'<span class="key current">Selected</span><span class="key target">Destination</span><span class="key other">Other state</span>')+'</div><a href="graphs/'+key+'.dot" download>Graphviz DOT</a></div></section>'+
+  '<aside class="panel inspector" id="inspector">'+inspector()+'</aside></div>'+
+  (view==='example'?traceBar():'')+stateDetails();
+}
+function stepIndex(){return steps.findIndex(([s,e])=>s===state&&e===event)}
+function player(){
+ const i=stepIndex(),playing=timer!==null;
+ return '<div class="player"><div class="row spread"><strong>'+(i>=0?'Step '+(i+1)+' of '+steps.length:'Explore the example')+'</strong>'+
+  '<div class="row compact">'+(i>0?btn('move','Previous',i-1):'<button disabled>Previous</button>')+btn('move',i===steps.length-1?'Restart':i<0?'Start':'Next',(i+1)%steps.length)+btn('play',playing?'Pause':'Play','','primary',playing?'pause':'play')+'</div></div>'+
+  '<div class="progress" aria-hidden="true">'+steps.map((_,k)=>'<i class="'+(k<=i?'passed':'')+'"></i>').join('')+'</div></div>';
+}
+function compactNode(s,highlight=''){
+ const pos=(key==='server'?serverPositions:positions)[s];
+ return '<button class="compactNode '+highlight+'"'+attr('node',s)+'>'+icon(pos?.[2]||'map')+'<b>'+esc(s)+'</b><code>'+hex(originRefs(states[s])[0])+'</code></button>';
+}
+function codeLink(){return btn('code','View code','','text','code')}
+function compactExample(){
+ const i=stepIndex();
+ const rows=steps.map(([s,e],j)=>[String(j),(j+1)+'. '+e+' · '+states[s].transitions[e].to]);
+ const others=paths.filter(([s,e])=>!steps.some(([a,b])=>s===a&&e===b));
+ others.forEach(([s,e],j)=>rows.push(['other'+j,e+' from '+s]));
+ const current=i>=0?String(i):'other'+others.findIndex(([s,e])=>s===state&&e===event);
+ const pick='<label class="choice">Jump to a step or branch'+select('jump',edge?rows:[['','Choose a step'],...rows],edge?current:'','Jump to a step or branch')+'</label>';
+ const hint=i>=0?stepNotes[i]:vals(states[edge?.to||state].origins)[0].meaning;
+ return '<div class="phoneStep"><div class="flowBackdrop">'+compactNode(state,'source')+
+  (edge?'<div class="phoneEdge"><b>'+esc(event)+'</b><span>'+esc(edge.output)+'</span></div>'+compactNode(edge.to,'destination'):'')+
+  '</div><div class="stepText"><p>'+esc(hint)+'</p><div class="row spread">'+codeLink()+btn('view','All events','focus','text')+'</div></div>'+pick+'</div>';
+}
+function compactOverview(){
+ const track=serverRoutes[routeId];
+ const item=(s,e)=>{
+   const t=states[s].transitions[e],chosen=state===s&&e===event;
+   return '<div class="routeEdge'+(chosen?' picked':'')+'"><button'+attr('path',JSON.stringify([s,e]))+'><b>'+esc(e)+'</b><span>'+esc(t.output)+'</span></button>'+(chosen?codeLink():'')+'</div>';
+ };
+ const node=(s,i)=>{
+  const active=s===state&&(event?track[i]?.[1]===event:i===track.findIndex(([a])=>a===s)||s==='Done');
+  const dest=i>0&&track[i-1][0]===state&&track[i-1][1]===event;
+  return compactNode(s,active?'source':dest?'destination':'')+(active&&!event?'<div class="row spread nodeActions">'+btn('view',keys(states[s].transitions).length+' events','focus','text')+codeLink()+'</div>':'');
+ };
+ return '<div class="chooseRoute"><label class="choice">Server path'+select('route',entries(routeDefs).map(([id,[name]])=>[id,name]),routeId,'Server path')+'</label>'+
+  '<label class="choice">Find a state'+select('state',keys(states).map(s=>[s,s]),state,'Find a server state')+'</label></div>'+
+  '<p class="routeHint">Tap a state for its events or a transition for its code.</p><div class="phoneRoute flowBackdrop">'+track.map(([s,e],i)=>node(s,i)+item(s,e)).join('')+
+  node(states[track.at(-1)[0]].transitions[track.at(-1)[1]].to,track.length)+'</div>';
+}
+function compactGraph(){
+ let content='';
+ if(view==='example')content=compactExample();
+ else if(view==='overview')content=compactOverview();
+ else if(view==='focus'){
+  content='<div class="row spread focusBar">'+select('state',keys(states).map(s=>[s,s]),state,'Source state')+'<span>'+keys(states[state].transitions).length+' events</span></div>'+
+   '<div class="phoneEvents">'+entries(states[state].transitions).map(([e,t])=>'<button class="phoneEvent '+(event===e?'picked':'')+'"'+attr('path',JSON.stringify([state,e]))+'><b>'+esc(e)+'</b><span>'+esc(t.output)+'</span><code>'+esc(t.to)+'</code></button>').join('')+
+   (!keys(states[state].transitions).length?'<p>This state has no further events.</p>':'')+'</div>';
+ }else{
+  const children=new Map(keys(states).map(s=>[s,[]]));
+  for(const [s,st] of entries(states)){
+   if(!st.path.length)continue;
+   const from=st.path.slice(0,-1).reduce((n,e)=>states[n].transitions[e].to,m.initial);
+   children.get(from).push([st.path.at(-1),s]);
+  }
+  function branch(s,from,e,depth){
+   return '<div class="treeRow" style="--depth:'+depth+'">'+(from?btn('path',e,JSON.stringify([from,e]),'text'):'<span>Start</span>')+btn('node',s,s,s===state?'primary':'')+'</div>'+children.get(s).map(([k,t])=>branch(t,s,k,depth+1)).join('');
+  }
+  content='<div class="focusBar">One shortest path from '+esc(m.initial)+' to each state. Choose a label for the evidence.</div><div class="treeList">'+branch(m.initial,'','',0)+'</div>';
+ }
+ return '<div class="phoneGraph">'+content+'</div>';
+}
 function traceBar(){
- return '<section class="panel strip"><div class="row spread"><h2>Successful message</h2>'+btn('restart','Start over','','text','reset')+'</div><div class="steps">'+steps.map(([s,e],i)=>btn('exampleStep',e,i,(s===state&&e===event?'on ': '')+'traceStep')).join('')+'</div><p>Choose a step to inspect its instructions. The diagram also shows a few alternate paths. Use State view or Table to see every event.</p></section>';
+ return '<section class="panel strip traceStrip"><div class="row spread"><h2>Successful message</h2>'+btn('restart','Start over','','text','reset')+'</div><div class="steps">'+steps.map(([s,e],i)=>btn('exampleStep',e,i,(s===state&&e===event?'on ': '')+'traceStep')).join('')+'</div><p>Choose a step to inspect its instructions. The diagram also shows a few alternate paths. Use State or Table to see every event.</p></section>';
 }
 function stateDetails(){
  const st=states[state],labels=entries(st.origins);
@@ -148,16 +299,18 @@ function eventList(s){
 }
 
 function svgNode(s,x,y,i,override){
+ const wide=view!=='overview';
  const selected=s===state&&override===undefined, dest=override??(!selected&&edge&&s===edge.to);
  const ref=originRefs(states[s])[0], title=s+' · '+vals(states[s].origins).map(o=>o.meaning).join(' ');
  return '<g class="node '+(selected?'active':dest?'dest':'')+'" role="button" tabindex="0" aria-label="Inspect '+esc(s)+'"'+attr('node',s)+' transform="translate('+x+' '+y+')"><title>'+esc(title)+'</title>'+
- '<rect x="-97" y="-36" width="194" height="72" rx="12" class="nodeBox"/><rect x="-85" y="-17" width="34" height="34" rx="9" class="nodeIcon"/>'+
+ (wide?'<rect x="-97" y="-36" width="194" height="72" rx="12" class="nodeBox"/>':'<rect x="-79" y="-32" width="158" height="64" rx="11" class="nodeBox"/>')+
+ '<g transform="translate('+(wide?0:15)+' 0)"><rect x="-85" y="-17" width="34" height="34" rx="9" class="nodeIcon"/>'+
  '<path transform="translate(-79,-11) scale(.92)" d="'+icons[i]+'"/><text x="-42" y="-3" class="nodeTitle" font-size="'+(s.length>=15?15:17)+'">'+esc(s)+'</text>'+
- '<text x="-42" y="18" class="nodeAddr">'+esc(hex(ref))+'</text></g>';
+ '<text x="-42" y="18" class="nodeAddr">'+esc(hex(ref))+'</text></g></g>';
 }
 function svgEdge(s,e,d,x,y,label=e){
  const t=states[s].transitions[e], active=s===state&&e===event;
- const w=Math.max(50,label.length*9.3+19);
+ const w=view==='overview'?Math.max(46,label.length*9.4+12):Math.max(50,label.length*9.3+19);
  return '<g role="button" tabindex="0" aria-label="'+esc([s,e,t.to].join(' / '))+'" class="edge '+(active?'active':'')+'"'+attr('path',JSON.stringify([s,e]))+'><title>'+esc(s+' → '+t.to+' · '+e+' / '+t.output)+'</title><path d="'+d+'" class="wire" marker-end="url(#'+(active?'blue':'grey')+')"/><path d="'+d+'" class="hit"/><g transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-14" width="'+w+'" height="28" rx="7"/><text text-anchor="middle" y="5">'+esc(label)+'</text></g></g>';
 }
 // Prefix closure of the stored breadth-first access paths gives a spanning tree.
@@ -189,7 +342,14 @@ function accessTree(){
 }
 function diagram(){
  let body='',W=900,H=556,extra='';
- if(view==='example'){
+ if(view==='overview'){
+  W=1060;H=712;
+  for(const p of serverPaths)body+=svgEdge(...p);
+  if(edge&&!serverPaths.some(([s,e])=>s===state&&e===event)){
+   extra='<div class="focusBar">Selected event · '+esc(state)+' / '+esc(event)+' → '+esc(edge.to)+'. Use State for this connection.</div>';
+  }
+  for(const [s,[x,y,i]] of entries(serverPositions))body+=svgNode(s,x,y,i);
+ }else if(view==='example'){
   for(const p of paths)body+=svgEdge(...p);
   for(const [s,[x,y,i]] of entries(positions))body+=svgNode(s,x,y,i);
  }else if(view==='tree'){
@@ -218,7 +378,7 @@ function diagram(){
 function sizeDiagram(){
  const svg=$('diagram'),stage=$('stage');if(!svg)return;
  const W=Number(svg.dataset.w),H=Number(svg.dataset.h),fit=Math.min(stage.clientWidth/W,stage.clientHeight/H);
- const factor=scale===0?fit:scale*(view==='tree'?1:Math.max(.79,stage.clientWidth/W));
+ const factor=scale===0?fit:scale*(view==='tree'?1:stage.clientWidth/W);
  svg.style.width=Math.round(W*factor)+'px';svg.style.height=Math.round(H*factor)+'px';
 }
 function centerSelected(){
@@ -240,7 +400,7 @@ function matrix(){
  }).join('')+'</tr>'}).join('')+'</tbody></table></div>';
 }
 function tablePanel(){
- return '<div class="tablePanel">'+searchBar('Search states, events, outputs or addresses')+'<div id="stage" class="tableStage"><div id="results"></div></div></div>';
+ return '<div class="tablePanel">'+searchBar('Search events, states or addresses')+'<div id="stage" class="tableStage"><div id="results"></div></div></div>';
 }
 function cellDialog(s,d){
  $('dialogBody').innerHTML='<div class="row spread"><h2>'+esc(s)+' → '+esc(d)+'</h2>'+btn('close','','','square','close','Close')+'</div><p>Select a transition to view its binary evidence.</p>'+entries(states[s].transitions).filter(([,t])=>t.to===d).map(([e,t])=>'<button class="eventRow"'+attr('path',JSON.stringify([s,e]))+'><b>'+esc(e)+'</b><span>'+esc(t.output)+'</span><code>'+esc(t.to)+'</code></button>').join('');
@@ -280,10 +440,12 @@ function asm(a,raw=false){
 function inspector(){
  const refs=currentRefs(),st=states[state],dest=edge?states[edge.to]:st;
  const short=vals(dest.origins).map(o=>o.meaning).join(' ');
- return '<div class="row spread"><h2>'+icon('code')+'Binary evidence</h2>'+btn('copy','','','square','link','Copy evidence link')+'</div>'+
+ const explanation=key==='server'&&edge?serverNotes[state+'/'+event]||short:notes[anchor]&&edge&&key==='smtp'?notes[anchor]:short;
+ return '<div class="row spread"><h2>'+icon('code')+'Binary evidence</h2>'+btn('graph','Back to graph','','text backGraph')+btn('copy','','','square copyAnchor','link','Copy evidence link')+'</div>'+
  '<div class="selects">'+select('state',keys(states).map(s=>[s,s]),state,'Source state')+select('event',[['','State origin'],...keys(st.transitions).map(e=>[e,e])],event,'Transition or state origin')+'</div>'+
  (edge?'<div class="outcome"><div><small>Destination</small>'+btn('node',edge.to,edge.to,'text mono')+'</div><div><small>Output</small><b>'+esc(edge.output)+'</b></div></div>':'<h3>'+esc(state)+' · state origin</h3>')+
- '<p class="explain">'+esc(notes[anchor]&&edge&&key==='smtp'?notes[anchor]:short)+'</p>'+
+ '<p class="explain">'+esc(explanation)+'</p>'+
+ (view==='overview'&&keys(st.transitions).length?'<div class="openState">'+btn('view','All '+keys(st.transitions).length+' events from '+state,'focus','text','branch')+'</div>':'')+
  '<div class="row spread"><small>Evidence addresses</small><span class="muted">'+(refs.indexOf(anchor)+1)+' of '+refs.length+'</span></div>'+
  '<div class="anchors row wrap">'+refs.map(a=>btn('anchor',hex(a),a,a===anchor?'on':'')).join('')+'</div>'+
  asm(anchor)+
@@ -422,7 +584,7 @@ function methodPage(){
  asm('db144',true)+'<p>'+link('index',{tab:'switches'},'Explore all 556 entries across 13 jump tables')+'</p></section>'+
  '<section><h2>Interpret one transition</h2><p>In the successful inbound model, Extended-Rcpt means a clear EHLO session with a sender and at least one stored recipient. DATA changes the reader and produces a 354 reply. These four locations explain that edge.</p>'+
  '<div class="chain">'+stages.map(([a,h,t])=>'<div><div>'+evidenceLink(a)+'<code>'+esc(BIN.code[a][1])+'</code></div><div><b>'+h+'</b><p>'+t+'</p></div></div>').join('')+'</div>'+
- '<p>These addresses are evidence across multiple basic blocks and calls. The event, the state name and the choice to group those instructions into one step are human interpretations recorded in models.py.</p>'+link('explore',{},'Open the DATA transition','button primary')+'</section>'+
+ '<p>These addresses are evidence across multiple basic blocks and calls. The event, the state name and the choice to group those instructions into one step are human interpretations recorded in models.py.</p>'+link('explore',{m:'smtp',s:'Extended-Rcpt',e:'DATA'},'Open the DATA transition','button primary')+'</section>'+
  '<section><h2>Define the observations</h2><p>The successful inbound profile requires a greeting, ordinary stored recipients and successful policy checks. EHLO advertises CHUNKING and offers STARTTLS before encryption. Successful TLS clears the greeting. The full deployment configuration was unavailable.</p>'+
  dataTable(['Session condition','Phases','States'],[['Entry and completion','Connect, Done',2],['Needs a greeting','Clear or secure idle',2],['HELO before CHUNKING','Idle, Mail, Rcpt, Data',4],['Extended, BasicC or Secure','Each has the same four phases plus Between',15]])+
  '<p>The result is 23 states. The '+link('explore',{m:'server'},'16-state receiver')+' supplies greeting and policy decisions as event inputs and includes failure paths. A discarded recipient sets a local flag at '+evidenceLink('de0f4')+' that the next DATA test checks separately from the count. Recovery and overflow therefore need separate treatment.</p>'+
@@ -446,7 +608,7 @@ function filesPage(){
  '<h3>Individual datasets</h3>'+dataTable(['File','Contents'],files.map(([f,t])=>['<a href="'+f+'" download>'+f+'</a>',t]))+'</section>'+
  '<section class="panel infoPanel strip"><h2>All 21 models</h2><p>The views overlap. Select a model to explore it or download its complete Graphviz diagram.</p>'+
  dataTable(['View','States','Transitions','Witnesses','Graph'],entries(DB.machines).map(([k,model])=>{
- const n=BIN.summary.machines[k];return [link('explore',{m:k},model.title),n.states,fmt(n.transitions),fmt(n.witnesses),'<a href="graphs/'+k+'.dot" download>'+k+'.dot</a>']}))+'</section>';
+ const n=BIN.summary.machines[k];return [link('explore',{m:k},['server','smtp'].includes(k)?names[k]:model.title),n.states,fmt(n.transitions),fmt(n.witnesses),'<a href="graphs/'+k+'.dot" download>'+k+'.dot</a>']}))+'</section>';
 }
 function stop(){if(timer!==null){clearTimeout(timer);timer=null}}
 function playStep(){
@@ -461,33 +623,71 @@ async function copyURL(el){
  catch{ $('dialogBody').innerHTML='<div class="row spread"><h2>Link to this view</h2>'+btn('close','','','square','close','Close')+'</div><input id="copyURL" readonly value="'+esc(location.href)+'">';
  $('modal').showModal();$('copyURL').select()}
 }
+function showGraph(){ $('graph')?.scrollIntoView({block:'start'}) }
+function backToGraph(){
+ const active=document.querySelector('.phoneRoute .picked,.phoneRoute .source,.phoneEvent.picked,.treeRow .primary');
+ if(active&&active.getClientRects().length)active.scrollIntoView({block:'center'});
+ else showGraph();
+}
 function reveal(){if(innerWidth<980)$('inspector')?.scrollIntoView({block:'start'})}
+function overviewTap(el){return view==='overview'&&el.closest?.('.phoneRoute')}
+function showStep(i){inspect(...steps[i],'example','',true)}
+function goToRoute(id){
+ const [s,e]=serverRoutes[id][0];
+ goto('explore',{m:'server',v:'overview',s,e,r:id});
+}
+function jumpStep(v){
+ if(v.startsWith('other')){
+  const others=paths.filter(([s,e])=>!steps.some(([a,b])=>s===a&&e===b));
+  const [s,e]=others[Number(v.slice(5))];inspect(s,e,'example','',true);
+ }else showStep(+v);
+}
 function action(el){
  const cmd=el.dataset.act,v=el.dataset.value;
  if(cmd==='play'){
   if(timer!==null){stop();render(true)}
-  else{if(step>=steps.length-1||step<0)step=-1;playStep()}
+  else{
+   step=stepIndex();
+   if(step<0||step===steps.length-1){step=-1;playStep()}
+   else{timer=setTimeout(playStep,3000);render(true)}
+  }
   return;
  }
  if(!['zoom','copy'].includes(cmd)){stop();step=-1}
  switch(cmd){
  case 'close':$('modal').close();break;
+ case 'move':showStep(+v);break;
+ case 'code':render(true);$('inspector').scrollIntoView({block:'start'});break;
+ case 'graph':backToGraph();break;
  case 'scope':scopeDialog();break;
  case 'copy':copyURL(el);break;
- case 'view':if(v==='example')goto('explore',{m:'smtp'});else if(v==='tree')inspect(state,'',v);else inspect(state,event,v,anchor);break;
+ case 'view':
+  if(v==='example')goto('explore',{m:'smtp'});
+  else if(v==='overview'||v==='tree')inspect(state,'',v);
+  else inspect(state,event,v,anchor);
+  if(el.closest?.('.inspector,.phoneGraph'))showGraph();
+  break;
  case 'zoom':scale=v==='fit'?0:Math.min(3,Math.max(.5,(scale||1)*(v==='+'?1.2:1/1.2)));sizeDiagram();centerSelected();break;
  case 'cell':cellDialog(...JSON.parse(v));break;
- case 'node':inspect(v,'',view,'',view==='grid'||view==='table');reveal();break;
+ case 'node':{
+  const keep=overviewTap(el);
+  inspect(v,'',view,'',view==='grid'||view==='table'||keep);
+  if(!keep)reveal();break;
+ }
  case 'anchor':inspect(state,event,view,v,true);break;
- case 'follow':inspect(edge.to,'',view==='example'?'example':'focus');break;
+ case 'follow':inspect(edge.to,'',view==='example'||view==='overview'?view:'focus');if(innerWidth<980)backToGraph();break;
  case 'path':{
   const [s,e]=JSON.parse(v);
   if(page==='proof'||el.classList.contains('traceStep')){inspect(s,e,'focus');window.scrollTo(0,0)}
-  else{inspect(s,e,view,'',view==='grid'||view==='table');reveal()}
+  else{
+   const keep=overviewTap(el);
+   inspect(s,e,view,'',view==='grid'||view==='table'||keep);
+   if(!keep)reveal();
+  }
   break;
  }
- case 'restart':inspect('Connect','','example');break;
- case 'exampleStep':inspect(...steps[+v],'example');reveal();break;
+ case 'restart':showStep(0);showGraph();break;
+ case 'exampleStep':showStep(+v);showGraph();break;
  case 'site':goto('index',{tab:currentTab(),a:v},true);if(innerWidth<980)document.querySelector('.indexLayout .infoPanel')?.scrollIntoView();break;
  case 'section':goto('method',{...params,section:v},true);break;
  case 'page':offset=+v;refreshRows();if($('stage'))$('stage').scrollTop=0;break;
@@ -497,7 +697,7 @@ function action(el){
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(el){action(el);return}
  const a=ev.target.closest('a');
- if(a&&a.hash&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey){stop();step=-1;if(a.hash===location.hash){ev.preventDefault();render();window.scrollTo(0,0)}}
+ if(a&&a.hash&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey){stop();step=-1;if(a.hash.startsWith('#explore'))window.scrollTo(0,0);if(a.hash===location.hash){ev.preventDefault();render();window.scrollTo(0,0)}}
 });
 document.addEventListener('keydown',ev=>{
  const el=ev.target.closest('g[data-act]');
@@ -506,7 +706,12 @@ document.addEventListener('keydown',ev=>{
 document.addEventListener('change',ev=>{
  const c=ev.target.dataset.choose,v=ev.target.value;if(!c)return;stop();step=-1;
  if(c==='model')goto(page,{m:v});
- if(c==='state')inspect(v);
+ if(c==='route')goToRoute(v);
+ if(c==='jump'){jumpStep(v);showGraph()}
+ if(c==='state'){
+  inspect(v);
+  if(ev.target.closest?.('.chooseRoute'))document.querySelector('.phoneRoute .source')?.scrollIntoView({block:'center'});
+ }
  if(c==='event')inspect(state,v);
  if(['i','j','cmd','section'].includes(c))goto(page,{...params,[c]:v},true);
 });

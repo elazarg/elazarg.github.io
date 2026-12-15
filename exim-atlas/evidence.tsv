@@ -1,0 +1,955 @@
+address	location	reading
+30a88	_start+0x18	adrp x0, 0x19e000
+30a8c	_start+0x1c	ldr x0, [x0, #0xfa0]  → main @ 0x626e4
+30aa0	_start+0x30	bl 0x2f780  → __libc_start_main@plt
+3e3f8	handle_smtp_call+0x8b8	bl 0x3d824  → exim_fork
+3e408	handle_smtp_call+0x8c8	b.ne 0x3ef08
+3e7d8	handle_smtp_call+0xc98	bl 0xd78b8  → smtp_start_session
+3e7e0	handle_smtp_call+0xca0	b.ne 0x3e814
+3e810	handle_smtp_call+0xcd0	bl 0x6137c  → exim_underbar_exit
+3e868	handle_smtp_call+0xd28	bl 0xdaf2c  → smtp_setup_msg
+3e878	handle_smtp_call+0xd38	b.le 0x3e8f4
+3e880	handle_smtp_call+0xd40	bl 0xb8c00  → receive_msg
+3e890	handle_smtp_call+0xd50	cmp w0, #0x0
+3e894	handle_smtp_call+0xd54	b.ne 0x3e8d8
+3e8d4	handle_smtp_call+0xd94	bl 0x6137c  → exim_underbar_exit
+3e8ec	handle_smtp_call+0xdac	b.ne 0x3e9e8
+3e8f0	handle_smtp_call+0xdb0	b 0x3ef04
+3e9e4	handle_smtp_call+0xea4	bl 0x6137c  → exim_underbar_exit
+3ec60	handle_smtp_call+0x1120	b.gt 0x3e814
+3ed74	handle_smtp_call+0x1234	bl 0x3d824  → exim_fork
+3ee5c	handle_smtp_call+0x131c	bl 0x5abe4  → delivery_re_exec
+3ee74	handle_smtp_call+0x1334	bl 0x55e78  → deliver_message
+3eecc	handle_smtp_call+0x138c	b 0x3e814
+3ef04	handle_smtp_call+0x13c4	b 0x3e814
+3f20c	handle_smtp_call+0x16cc	ret
+413dc	daemon_qrun+0x664	bl 0xa5eac  → queue_run
+413f4	daemon_qrun+0x67c	bl 0xa5eac  → queue_run
+4174c	daemon_go+0x0	sub sp, sp, #0x250
+439ac	daemon_go+0x2260	bl 0x40d78  → daemon_qrun
+43a40	daemon_go+0x22f4	bl 0x30510  → poll@plt
+43cb0	daemon_go+0x2564	bl 0x30110  → accept@plt
+43d04	daemon_go+0x25b8	add x0, x0, #0x6e4  → accept_retry_count @ 0x1b46e4
+43f98	daemon_go+0x284c	bl 0x3db40  → handle_smtp_call
+44118	daemon_go+0x29cc	b 0x4394c
+55e78	deliver_message+0x0	sub sp, sp, #0x3e0
+560b4	deliver_message+0x23c	bl 0xe3fa8  → spool_read_header
+57f08	deliver_message+0x2090	bl 0x5331c  → deliver_split_address
+589f4	deliver_message+0x2b7c	bl 0xc79e8  → route_address
+58fe8	deliver_message+0x3170	bl 0xc5334  → route_tidyup
+591f4	deliver_message+0x337c	b 0x59e54
+595d4	deliver_message+0x375c	bl 0x4de7c  → do_local_deliveries
+59668	deliver_message+0x37f0	bl 0x4b564  → post_process_one
+596e0	deliver_message+0x3868	bl 0x50f24  → do_remote_deliveries
+597e0	deliver_message+0x3968	bl 0x50f24  → do_remote_deliveries
+59b30	deliver_message+0x3cb8	bl 0xc0f50  → retry_update
+59b34	deliver_message+0x3cbc	bl 0x557e4  → maybe_send_dsn
+59e28	deliver_message+0x3fb0	bl 0x542e4  → send_bounce_message
+59e54	deliver_message+0x3fdc	adrp x0, 0x1b4000
+59f64	deliver_message+0x40ec	bl 0x2f690  → unlink@plt
+59fc0	deliver_message+0x4148	bl 0x2f690  → unlink@plt
+5a01c	deliver_message+0x41a4	bl 0x2f690  → unlink@plt
+5a094	deliver_message+0x421c	add x2, x0, #0xd58  → 'Completed' @ 0x142d58
+5a770	deliver_message+0x48f8	bl 0x55020  → send_warning_message
+5a9c8	deliver_message+0x4b50	add x2, x0, #0xe88  → 'Frozen%s' @ 0x142e88
+5aa18	deliver_message+0x4ba0	add x0, x0, #0xe98  → 'delivery deferred: update_spool=%d header_rewritten=%d\n' @ 0x142e98
+5aa64	deliver_message+0x4bec	bl 0xe6dcc  → spool_write_header
+626e4	main+0x0	sub sp, sp, #0x10, lsl #12
+679d4	main+0x52f0	bl 0xb2310  → readconf_main
+69f58	main+0x7874	bl 0xb1584  → readconf_print
+69f68	main+0x7884	bl 0x61318  → exim_exit
+6a064	main+0x7980	bl 0x55e78  → deliver_message
+6a0a4	main+0x79c0	bl 0x55e78  → deliver_message
+6a170	main+0x7a8c	bl 0xa7378  → single_queue_run
+6a76c	main+0x8088	bl 0x4174c  → daemon_go
+6acd0	main+0x85ec	bl 0x61614  → test_address
+6b45c	main+0x8d78	bl 0xd78b8  → smtp_start_session
+6b46c	main+0x8d88	bl 0xdaf2c  → smtp_setup_msg
+6bae0	main+0x93fc	bl 0xd78b8  → smtp_start_session
+6bc6c	main+0x9588	bl 0xdaf2c  → smtp_setup_msg
+6bd58	main+0x9674	bl 0xb8c00  → receive_msg
+6c344	main+0x9c60	bl 0xb8c00  → receive_msg
+6c658	main+0x9f74	bl 0x87760  → filter_runtest
+6c9c4	main+0xa2e0	bl 0x5abe4  → delivery_re_exec
+6c9dc	main+0xa2f8	bl 0x55e78  → deliver_message
+6cc34	main+0xa550	b.ne 0x6bc34
+6cc3c	main+0xa558	bl 0x61318  → exim_exit
+9fca8	moan_smtp_batch+0x2fc	bl 0x61318  → exim_exit
+a0ee8	parse_find_address_end+0x14	cmp w0, #0x40
+a0eec	parse_find_address_end+0x18	cset w0, eq
+a0ef4	parse_find_address_end+0x20	str w0, [sp, #0x14]
+a0f08	parse_find_address_end+0x34	str w0, [sp, #0x18]
+a0f30	parse_find_address_end+0x5c	b.eq 0xa0f44
+a0f38	parse_find_address_end+0x64	add x0, x0, #0x2
+a0f40	parse_find_address_end+0x6c	b 0xa116c
+a0f4c	parse_find_address_end+0x78	cmp w0, #0x22
+a0f50	parse_find_address_end+0x7c	b.ne 0xa0fe8
+a0f54	parse_find_address_end+0x80	b 0xa0fac
+a0f78	parse_find_address_end+0xa4	b.eq 0xa0f8c
+a0f80	parse_find_address_end+0xac	add x0, x0, #0x1
+a0f94	parse_find_address_end+0xc0	cmp w0, #0x22
+a0f98	parse_find_address_end+0xc4	b.ne 0xa0fac
+a0fa0	parse_find_address_end+0xcc	add x0, x0, #0x1
+a0fa8	parse_find_address_end+0xd4	b 0xa116c
+a0fac	parse_find_address_end+0xd8	ldr x0, [sp, #0x8]
+a0fb0	parse_find_address_end+0xdc	add x0, x0, #0x1
+a0fc4	parse_find_address_end+0xf0	b.eq 0xa116c
+a0fe4	parse_find_address_end+0x110	b 0xa116c
+a0ff0	parse_find_address_end+0x11c	cmp w0, #0x28
+a0ff8	parse_find_address_end+0x124	mov w0, #0x1
+a0ffc	parse_find_address_end+0x128	str w0, [sp, #0x1c]
+a1024	parse_find_address_end+0x150	b.eq 0xa1038
+a1030	parse_find_address_end+0x15c	str x0, [sp, #0x8]
+a1040	parse_find_address_end+0x16c	cmp w0, #0x28
+a1050	parse_find_address_end+0x17c	str w0, [sp, #0x1c]
+a1060	parse_find_address_end+0x18c	cmp w0, #0x29
+a1064	parse_find_address_end+0x190	b.ne 0xa1090
+a1070	parse_find_address_end+0x19c	str w0, [sp, #0x1c]
+a107c	parse_find_address_end+0x1a8	b.gt 0xa1090
+a108c	parse_find_address_end+0x1b8	b 0xa116c
+a1090	parse_find_address_end+0x1bc	ldr x0, [sp, #0x8]
+a1094	parse_find_address_end+0x1c0	add x0, x0, #0x1
+a10a8	parse_find_address_end+0x1d4	b.eq 0xa116c
+a10c8	parse_find_address_end+0x1f4	b 0xa116c
+a10e8	parse_find_address_end+0x214	cmp w0, #0x40
+a10f4	parse_find_address_end+0x220	str w0, [sp, #0x14]
+a1104	parse_find_address_end+0x230	mov w0, #0x2
+a110c	parse_find_address_end+0x238	mov w0, #0x1
+a1110	parse_find_address_end+0x23c	str w0, [sp, #0x18]
+a1120	parse_find_address_end+0x24c	cmp w0, #0x3e
+a1130	parse_find_address_end+0x25c	str w0, [sp, #0x18]
+a1140	parse_find_address_end+0x26c	b.eq 0xa1160
+a114c	parse_find_address_end+0x278	cmp w0, #0x3a
+a115c	parse_find_address_end+0x288	str w0, [sp, #0x18]
+a1164	parse_find_address_end+0x290	add x0, x0, #0x1
+a116c	parse_find_address_end+0x298	ldr x0, [sp, #0x8]
+a1178	parse_find_address_end+0x2a4	b.eq 0xa11b4
+a1184	parse_find_address_end+0x2b0	cmp w0, #0x2c
+a1194	parse_find_address_end+0x2c0	b.le 0xa11b4
+a11a4	parse_find_address_end+0x2d0	b.ne 0xa0f10
+a11b0	parse_find_address_end+0x2dc	b.eq 0xa0f10
+a11b4	parse_find_address_end+0x2e0	ldr x0, [sp, #0x8]
+a11bc	parse_find_address_end+0x2e8	ret
+a4da4	priv_drop_temp+0x20	cmp w0, #0x3
+a4ddc	priv_drop_temp+0x58	str wzr, [x0]
+a4fa8	priv_drop_temp+0x224	mov w1, #0x1
+a4fac	priv_drop_temp+0x228	str w1, [x0]
+a4fd8	priv_restore+0x18	cmp w0, #0x1
+a5014	priv_restore+0x54	str w1, [x0]
+a51b8	priv_restore+0x1f8	mov w1, #0x3
+a51bc	priv_restore+0x1fc	str w1, [x0]
+a5eac	queue_run+0x0	sub sp, sp, #0x2b0
+a6dc8	queue_run+0xf1c	bl 0x55e78  → deliver_message
+a70d0	queue_run+0x1224	b.ne 0xa6560
+a71ec	queue_run+0x1340	b.ge 0xa649c
+a7374	queue_run+0x14c8	ret
+a748c	single_queue_run+0x114	bl 0xa5eac  → queue_run
+acdf8	get_config_line+0x160	add x0, x0, #0x924  → cstate_stack_ptr @ 0x1a4924
+ace04	get_config_line+0x16c	b.lt 0xace1c
+ace18	get_config_line+0x180	bl 0x97f38  → log_write
+ace1c	get_config_line+0x184	ldr w0, [sp, #0x30]
+ad0b8	get_config_line+0x420	bl 0x2f900  → strncmp@plt
+ad128	get_config_line+0x490	ldr w0, [x0, #0x14]
+ad140	get_config_line+0x4a8	cmp w0, #0x8
+ad164	get_config_line+0x4cc	bl 0x97f38  → log_write
+ad1a8	get_config_line+0x510	str w2, [x0, x1, lsl #2]
+ad1f0	get_config_line+0x558	ldr w1, [x1, x0, lsl #2]
+ad1fc	get_config_line+0x564	str w1, [x0]
+ad214	get_config_line+0x57c	b.ge 0xad238
+ad234	get_config_line+0x59c	bl 0x97f38  → log_write
+ad260	get_config_line+0x5c8	str w2, [x1]
+ad270	get_config_line+0x5d8	ldr w0, [x1, x0, lsl #2]
+ad2bc	get_config_line+0x624	ldr w0, [x1, x0, lsl #2]
+ad2c8	get_config_line+0x630	str w0, [x1]
+ad30c	get_config_line+0x674	add x0, x0, #0x2b8  → cstate @ 0x1f62b8
+ad314	get_config_line+0x67c	cmp w0, #0x0
+ad318	get_config_line+0x680	b.ne 0xad890
+b64c0	receive_statvfs+0x208	bl 0xd5ac4  → smtp_closedown
+b6f14	read_message_data+0x30	mov w0, #0xa
+b6f18	read_message_data+0x34	str w0, [sp, #0x3c]
+b6f54	read_message_data+0x70	b.eq 0xb6fd0
+b6f84	read_message_data+0xa0	bl 0x2f9c0  → fputc@plt
+b6fd4	read_message_data+0xf0	b.eq 0xb7088
+b6fe0	read_message_data+0xfc	bl 0x2f9c0  → fputc@plt
+b708c	read_message_data+0x1a8	str w19, [sp, #0x3c]
+b70bc	read_message_data+0x1d8	b.eq 0xb7134
+b70e8	read_message_data+0x204	bl 0x2f9c0  → fputc@plt
+b7134	read_message_data+0x250	mov w0, #0x2
+b713c	read_message_data+0x258	mov w0, #0x1
+b7140	read_message_data+0x25c	str w0, [sp, #0x38]
+b71bc	read_message_data+0x2d8	b.eq 0xb71d0
+b721c	read_message_data+0x338	str w0, [sp, #0x38]
+b7228	read_message_data+0x344	b.ne 0xb7424
+b7230	read_message_data+0x34c	str w0, [sp, #0x38]
+b7238	read_message_data+0x354	cmp w19, #0x2e
+b7244	read_message_data+0x360	str w0, [sp, #0x38]
+b7258	read_message_data+0x374	str w0, [sp, #0x38]
+b7264	read_message_data+0x380	b.ne 0xb728c
+b7288	read_message_data+0x3a4	b 0xb7428
+b728c	read_message_data+0x3a8	str wzr, [sp, #0x38]
+b7294	read_message_data+0x3b0	adrp x0, 0x19e000
+b72dc	read_message_data+0x3f8	str w0, [sp, #0x38]
+b730c	read_message_data+0x428	bl 0x2f9c0  → fputc@plt
+b7328	read_message_data+0x444	b 0xb748c
+b732c	read_message_data+0x448	str wzr, [sp, #0x38]
+b7338	read_message_data+0x454	cmp w19, #0xa
+b7340	read_message_data+0x45c	mov w0, #0x1
+b7354	read_message_data+0x470	str w0, [sp, #0x38]
+b7384	read_message_data+0x4a0	bl 0x2f9c0  → fputc@plt
+b7398	read_message_data+0x4b4	str wzr, [sp, #0x38]
+b73a0	read_message_data+0x4bc	cmp w19, #0xa
+b73a8	read_message_data+0x4c4	mov w0, #0x1
+b73f4	read_message_data+0x510	bl 0x2ea10  → fputs@plt
+b7414	read_message_data+0x530	str w0, [sp, #0x38]
+b741c	read_message_data+0x538	str wzr, [sp, #0x38]
+b7434	read_message_data+0x550	bl 0x2f9c0  → fputc@plt
+b74b8	read_message_data+0x5d4	b.eq 0xb7534
+b74c8	read_message_data+0x5e4	ldr x0, [x0, x1, lsl #3]
+b74d0	read_message_data+0x5ec	bl 0x2ea10  → fputs@plt
+b7534	read_message_data+0x650	mov w0, #0x2
+b7538	read_message_data+0x654	ldp x19, x20, [sp, #0x10]
+b7564	read_message_data_smtp+0x20	str wzr, [sp, #0x2c]
+b75e8	read_message_data_smtp+0xa4	b.eq 0xb75fc
+b75f4	read_message_data_smtp+0xb0	b.eq 0xb761c
+b7600	read_message_data_smtp+0xbc	cmp w0, #0x2e
+b760c	read_message_data_smtp+0xc8	str w0, [sp, #0x2c]
+b7618	read_message_data_smtp+0xd4	str w0, [sp, #0x2c]
+b7628	read_message_data_smtp+0xe4	str wzr, [sp, #0x2c]
+b7684	read_message_data_smtp+0x140	b.ne 0xb784c
+b768c	read_message_data_smtp+0x148	str w0, [sp, #0x2c]
+b7694	read_message_data_smtp+0x150	adrp x0, 0x19e000
+b76ec	read_message_data_smtp+0x1a8	str wzr, [sp, #0x2c]
+b7724	read_message_data_smtp+0x1e0	bl 0x2f9c0  → fputc@plt
+b7744	read_message_data_smtp+0x200	b.eq 0xb78f4
+b774c	read_message_data_smtp+0x208	str w0, [sp, #0x2c]
+b7754	read_message_data_smtp+0x210	ldr w0, [sp, #0x34]
+b7760	read_message_data_smtp+0x21c	mov w0, #0x1
+b7778	read_message_data_smtp+0x234	str w0, [sp, #0x2c]
+b7788	read_message_data_smtp+0x244	b.ne 0xb77a4
+b77a8	read_message_data_smtp+0x264	str w0, [sp, #0x2c]
+b77b0	read_message_data_smtp+0x26c	ldr w0, [sp, #0x34]
+b77bc	read_message_data_smtp+0x278	mov w0, #0x1
+b7810	read_message_data_smtp+0x2cc	bl 0x2f9c0  → fputc@plt
+b7838	read_message_data_smtp+0x2f4	str w0, [sp, #0x2c]
+b7844	read_message_data_smtp+0x300	str w0, [sp, #0x2c]
+b788c	read_message_data_smtp+0x348	bl 0x2f9c0  → fputc@plt
+b78f0	read_message_data_smtp+0x3ac	bl 0x1074c0  → cutthrough_data_puts
+b7904	read_message_data_smtp+0x3c0	blr x1
+b7914	read_message_data_smtp+0x3d0	b.ne 0xb7570
+b7918	read_message_data_smtp+0x3d4	mov w0, #0x2
+b791c	read_message_data_smtp+0x3d8	mov w1, w0
+b7970	read_message_bdat_smtp+0x24	str wzr, [sp, #0x2c]
+b79a4	read_message_bdat_smtp+0x58	b.eq 0xb79d0
+b79bc	read_message_bdat_smtp+0x70	b.eq 0xb79d8
+b79c8	read_message_bdat_smtp+0x7c	b.eq 0xb79e0
+b79d0	read_message_bdat_smtp+0x84	mov w0, #0x2
+b79d8	read_message_bdat_smtp+0x8c	mov w0, #0x6
+b79f8	read_message_bdat_smtp+0xac	bl 0x30950  → fseek@plt
+b7a04	read_message_bdat_smtp+0xb8	mov w0, #0x6
+b7a10	read_message_bdat_smtp+0xc4	bl 0x303a0  → fgetc@plt
+b7a1c	read_message_bdat_smtp+0xd0	mov w0, #0x1
+b7a28	read_message_bdat_smtp+0xdc	cmn w0, #0x1
+b7a58	read_message_bdat_smtp+0x10c	bl 0xd4edc  → bdat_ungetc
+b7a5c	read_message_bdat_smtp+0x110	b 0xb7cf8
+b7a88	read_message_bdat_smtp+0x13c	bl 0xd4edc  → bdat_ungetc
+b7a90	read_message_bdat_smtp+0x144	str w0, [sp, #0x30]
+b7ae4	read_message_bdat_smtp+0x198	b.eq 0xb7af4
+b7aec	read_message_bdat_smtp+0x1a0	mov w0, #0x1
+b7af0	read_message_bdat_smtp+0x1a4	str w0, [sp, #0x2c]
+b7af4	read_message_bdat_smtp+0x1a8	ldr w0, [sp, #0x34]
+b7afc	read_message_bdat_smtp+0x1b0	b.ne 0xb7b54
+b7b00	read_message_bdat_smtp+0x1b4	str wzr, [sp, #0x2c]
+b7b5c	read_message_bdat_smtp+0x210	b.ne 0xb7c40
+b7b60	read_message_bdat_smtp+0x214	mov w0, #0x2
+b7b64	read_message_bdat_smtp+0x218	str w0, [sp, #0x2c]
+b7b78	read_message_bdat_smtp+0x22c	bl 0xd4edc  → bdat_ungetc
+b7b80	read_message_bdat_smtp+0x234	adrp x0, 0x19e000
+b7bd8	read_message_bdat_smtp+0x28c	str wzr, [sp, #0x2c]
+b7c10	read_message_bdat_smtp+0x2c4	bl 0x2f9c0  → fputc@plt
+b7c30	read_message_bdat_smtp+0x2e4	b.eq 0xb7cf4
+b7c38	read_message_bdat_smtp+0x2ec	str w0, [sp, #0x2c]
+b7c80	read_message_bdat_smtp+0x334	bl 0x2f9c0  → fputc@plt
+b7cfc	read_message_bdat_smtp+0x3b0	mov w1, w0
+b7dfc	read_message_bdat_smtp_wire+0xd0	bl 0xd4b84  → bdat_getbuf
+b7ec0	read_message_bdat_smtp_wire+0x194	mov w0, #0x1
+b7ec8	read_message_bdat_smtp_wire+0x19c	mov w0, #0x6
+b7f84	receive_swallow_smtp+0x18	b.le 0xb7fbc
+b7fa0	receive_swallow_smtp+0x34	bl 0xb7544  → read_message_data_smtp
+b7fac	receive_swallow_smtp+0x40	bl 0xb7d2c  → read_message_bdat_smtp_wire
+b9ec0	receive_msg+0x12c0	bl 0xd4c2c  → bdat_flush_data
+b9f14	receive_msg+0x1314	ldr x0, [x0, #0x778]  → message_ended @ 0x1b5a6c
+bc480	receive_msg+0x3880	bl 0xb7544  → read_message_data_smtp
+bc4bc	receive_msg+0x38bc	bl 0xb794c  → read_message_bdat_smtp
+bd620	receive_msg+0x4a20	bl 0x39f14  → acl_check
+bec84	receive_msg+0x6084	b.le 0xbecf8
+bece0	receive_msg+0x60e0	add x0, x0, #0x3f0  → '250- %u byte chunk, total %d\r\n250 OK id=%s\r\n' @ 0x1583f0
+bece4	receive_msg+0x60e4	bl 0xd4f24  → smtp_printf
+becec	receive_msg+0x60ec	ldr x0, [x0, #0xc98]  → chunking_state @ 0x1a3200
+becf0	receive_msg+0x60f0	str wzr, [x0]
+bed20	receive_msg+0x6120	add x0, x0, #0x420  → '250 OK id=%s\r\n' @ 0x158420
+d3c14	smtp_command_timeout_exit+0x0	stp x29, x30, [sp, #-0x20]!
+d3d44	smtp_data_timeout_exit+0x0	stp x29, x30, [sp, #-0x20]!
+d4628	bdat_getc+0x2c	ldr x0, [x0, #0xd08]  → chunking_data_left @ 0x1b5554
+d462c	bdat_getc+0x30	ldr w0, [x0]
+d465c	bdat_getc+0x60	str w3, [x2]
+d4660	bdat_getc+0x64	blr x1
+d46ac	bdat_getc+0xb0	b.ne 0xd47b4
+d47ac	bdat_getc+0x1b0	bl 0xd8d8c  → synprot_error
+d47b0	bdat_getc+0x1b4	b 0xd48c4
+d47c0	bdat_getc+0x1c4	cmp w0, #0x2
+d47c4	bdat_getc+0x1c8	b.ne 0xd47f8
+d47f0	bdat_getc+0x1f4	mov w0, #-0x2
+d4814	bdat_getc+0x218	bl 0xd4f24  → smtp_printf
+d4820	bdat_getc+0x224	str wzr, [x0]
+d4868	bdat_getc+0x26c	bl 0xd554c  → smtp_read_command
+d4870	bdat_getc+0x274	b.eq 0xd4944
+d4890	bdat_getc+0x294	b.eq 0xd49bc
+d48a0	bdat_getc+0x2a4	b.eq 0xd4958
+d48b0	bdat_getc+0x2b4	add x3, x0, #0x2b8  → 'only BDAT permissible after non-LAST BDAT' @ 0x15c2b8
+d48c0	bdat_getc+0x2c4	bl 0xd8d8c  → synprot_error
+d48cc	bdat_getc+0x2d0	bl 0xd554c  → smtp_read_command
+d48d4	bdat_getc+0x2d8	b.eq 0xd48fc
+d48f8	bdat_getc+0x2fc	bl 0xdac7c  → smtp_quit_handler
+d48fc	bdat_getc+0x300	mov w0, #-0x1
+d4904	bdat_getc+0x308	bl 0xdae20  → smtp_rset_handler
+d4908	bdat_getc+0x30c	mov w0, #-0x3
+d4914	bdat_getc+0x318	add x3, x0, #0x2e8  → 'only RSET accepted now' @ 0x15c2e8
+d4924	bdat_getc+0x328	bl 0xd8d8c  → synprot_error
+d492c	bdat_getc+0x330	b.le 0xd48c4
+d4930	bdat_getc+0x334	mov w0, #-0x1
+d4940	bdat_getc+0x344	bl 0xdac7c  → smtp_quit_handler
+d4944	bdat_getc+0x348	mov w0, #-0x1
+d494c	bdat_getc+0x350	bl 0xdae20  → smtp_rset_handler
+d4950	bdat_getc+0x354	mov w0, #-0x3
+d49b4	bdat_getc+0x3b8	bl 0xd4f24  → smtp_printf
+d49b8	bdat_getc+0x3bc	b 0xd4860
+d4a04	bdat_getc+0x408	bl 0xd8d8c  → synprot_error
+d4a08	bdat_getc+0x40c	mov w0, #-0x3
+d4a34	bdat_getc+0x438	bl 0xec5ac  → strcmpic
+d4a40	bdat_getc+0x444	mov w0, #0x2
+d4a48	bdat_getc+0x44c	mov w0, #0x1
+d4a54	bdat_getc+0x458	str w0, [x1]
+d4a6c	bdat_getc+0x470	str w1, [x0]
+d4ad4	bdat_getc+0x4d8	b.ne 0xd4ae0
+d4ad8	bdat_getc+0x4dc	mov w0, #-0x2
+d4af4	bdat_getc+0x4f8	bl 0xd8d8c  → synprot_error
+d4af8	bdat_getc+0x4fc	b 0xd48c4
+d4afc	bdat_getc+0x500	bl 0xd4cf8  → bdat_push_receive_functions
+d4c60	bdat_flush_data+0x34	bl 0xd4b84  → bdat_getbuf
+d4c7c	bdat_flush_data+0x50	b.ne 0xd4c4c
+d4c94	bdat_flush_data+0x68	str wzr, [x0]
+d555c	smtp_read_command+0x10	str wzr, [sp, #0x30]
+d5560	smtp_read_command+0x14	str wzr, [sp, #0x34]
+d5588	smtp_read_command+0x3c	mov w0, #0x3fff
+d5590	smtp_read_command+0x44	b.le 0xd55ac
+d55a4	smtp_read_command+0x58	mov w0, #0x13
+d55b4	smtp_read_command+0x68	b.ne 0xd55c8
+d55bc	smtp_read_command+0x70	str w0, [sp, #0x34]
+d55c0	smtp_read_command+0x74	mov w0, #0x3f
+d55c4	smtp_read_command+0x78	str w0, [sp, #0x2c]
+d55dc	smtp_read_command+0x90	str w2, [sp, #0x30]
+d55f0	smtp_read_command+0xa4	strb w1, [x0]
+d5614	smtp_read_command+0xc8	b.eq 0xd5624
+d561c	smtp_read_command+0xd0	cmn w0, #0x1
+d5658	smtp_read_command+0x10c	b.ne 0xd5670
+d565c	smtp_read_command+0x110	mov w0, #0x12
+d567c	smtp_read_command+0x130	bl 0x2fb00  → __ctype_b_loc@plt
+d56b8	smtp_read_command+0x16c	b.ne 0xd5664
+d570c	smtp_read_command+0x1c0	cmp w0, #0x0
+d5710	smtp_read_command+0x1c4	b.eq 0xd571c
+d5714	smtp_read_command+0x1c8	mov w0, #0x15
+d5720	smtp_read_command+0x1d4	add x0, x0, #0xb78  → cmd_list @ 0x1a6b78
+d5754	smtp_read_command+0x208	ldr w0, [x0, #0x8]
+d5760	smtp_read_command+0x214	bl 0xec524  → strncmpic
+d5768	smtp_read_command+0x21c	b.ne 0xd5a20
+d5794	smtp_read_command+0x248	b.eq 0xd57e8
+d57bc	smtp_read_command+0x270	b.eq 0xd57e8
+d57e0	smtp_read_command+0x294	cmp w0, #0x20
+d57e4	smtp_read_command+0x298	b.ne 0xd5a20
+d5a10	smtp_read_command+0x4c4	ldrsh w0, [x0, #0xc]
+d5a3c	smtp_read_command+0x4f0	b.lo 0xd572c
+d5ab8	smtp_read_command+0x56c	mov w0, #0x13
+d5abc	smtp_read_command+0x570	ldp x29, x30, [sp], #0x40
+d5ad4	smtp_closedown+0x10	ldr x0, [x0, #0x7e8]  → smtp_in @ 0x1b5e50
+d5ae0	smtp_closedown+0x1c	b.eq 0xd5bc8
+d5ae8	smtp_closedown+0x24	ldr x0, [x0, #0xf98]  → smtp_batched_input @ 0x1b52d8
+d5af4	smtp_closedown+0x30	b.ne 0xd5bc8
+d5af8	smtp_closedown+0x34	bl 0xb7f6c  → receive_swallow_smtp
+d5b0c	smtp_closedown+0x48	bl 0xd4f24  → smtp_printf
+d5b10	smtp_closedown+0x4c	mov w1, #-0x1
+d5b18	smtp_closedown+0x54	bl 0xd554c  → smtp_read_command
+d5b20	smtp_closedown+0x5c	b.eq 0xd5bd0
+d5b30	smtp_closedown+0x6c	b.eq 0xd5b98
+d5b34	smtp_closedown+0x70	cmp w0, #0x10
+d5b6c	smtp_closedown+0xa8	bl 0xd4f24  → smtp_printf
+d5b94	smtp_closedown+0xd0	b 0xd5bd8
+d5ba4	smtp_closedown+0xe0	bl 0xd4f24  → smtp_printf
+d5bbc	smtp_closedown+0xf8	bl 0xd4f24  → smtp_printf
+d5bc4	smtp_closedown+0x100	b 0xd5b10
+d5bcc	smtp_closedown+0x108	b 0xd5bdc
+d5bd4	smtp_closedown+0x110	b 0xd5bdc
+d5bdc	smtp_closedown+0x118	ldp x29, x30, [sp], #0x20
+d5be0	smtp_closedown+0x11c	ret
+d6884	smtp_reset+0x38	str w1, [x0]
+d6a60	smtp_reset+0x214	str xzr, [x0]
+d6e90	smtp_setup_batch_msg+0x80	bl 0xd684c  → smtp_reset
+d6eb0	smtp_setup_batch_msg+0xa0	b.eq 0xd7548
+d6ec0	smtp_setup_batch_msg+0xb0	b.eq 0xd7528
+d6ed0	smtp_setup_batch_msg+0xc0	b.eq 0xd751c
+d6ee0	smtp_setup_batch_msg+0xd0	b.eq 0xd74ec
+d6ef0	smtp_setup_batch_msg+0xe0	b.eq 0xd7508
+d6ef8	smtp_setup_batch_msg+0xe8	b.gt 0xd7568
+d6f00	smtp_setup_batch_msg+0xf0	b.eq 0xd6f6c
+d6f10	smtp_setup_batch_msg+0x100	b.eq 0xd721c
+d6f20	smtp_setup_batch_msg+0x110	b.eq 0xd6fa4
+d6f30	smtp_setup_batch_msg+0x120	b.gt 0xd7568
+d6f38	smtp_setup_batch_msg+0x128	b.ge 0xd74ec
+d6f48	smtp_setup_batch_msg+0x138	b.ge 0xd6f5c
+d6f68	smtp_setup_batch_msg+0x158	bl 0xd6368  → check_helo
+d6f80	smtp_setup_batch_msg+0x170	bl 0xd684c  → smtp_reset
+d6fe4	smtp_setup_batch_msg+0x1d4	add x1, x0, #0x5c8  → '503 Sender already given' @ 0x15c5c8
+d6fec	smtp_setup_batch_msg+0x1dc	bl 0x9f9ac  → moan_smtp_batch
+d7038	smtp_setup_batch_msg+0x228	bl 0xd684c  → smtp_reset
+d7144	smtp_setup_batch_msg+0x334	str x1, [x0]
+d7220	smtp_setup_batch_msg+0x410	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+d7240	smtp_setup_batch_msg+0x430	add x1, x0, #0x690  → '503 No sender yet given' @ 0x15c690
+d7248	smtp_setup_batch_msg+0x438	bl 0x9f9ac  → moan_smtp_batch
+d7448	smtp_setup_batch_msg+0x638	bl 0xb698c  → receive_add_recipient
+d7460	smtp_setup_batch_msg+0x650	b.eq 0xd7478
+d7474	smtp_setup_batch_msg+0x664	b.gt 0xd74cc
+d749c	smtp_setup_batch_msg+0x68c	add x1, x0, #0x758  → '503 MAIL FROM:<sender> command must precede DATA' @ 0x15c758
+d74a4	smtp_setup_batch_msg+0x694	bl 0x9f9ac  → moan_smtp_batch
+d74bc	smtp_setup_batch_msg+0x6ac	add x1, x0, #0x790  → '503 RCPT TO:<recipient> must precede DATA' @ 0x15c790
+d74c4	smtp_setup_batch_msg+0x6b4	bl 0x9f9ac  → moan_smtp_batch
+d74cc	smtp_setup_batch_msg+0x6bc	mov w0, #0x3
+d7500	smtp_setup_batch_msg+0x6f0	str w1, [x0]
+d751c	smtp_setup_batch_msg+0x70c	mov w0, #0x2
+d7540	smtp_setup_batch_msg+0x730	bl 0x9f9ac  → moan_smtp_batch
+d7560	smtp_setup_batch_msg+0x750	bl 0x9f9ac  → moan_smtp_batch
+d7580	smtp_setup_batch_msg+0x770	bl 0x9f9ac  → moan_smtp_batch
+d759c	smtp_setup_batch_msg+0x78c	sub w0, w0, #0x2
+d75cc	smtp_setup_batch_msg+0x7bc	ret
+d79ac	smtp_start_session+0xf4	bfi w0, w2, #6, #1
+d79b0	smtp_start_session+0xf8	strb w0, [x1]
+d7b94	smtp_start_session+0x2dc	and w1, w1, #0xfffffffd
+d7b98	smtp_start_session+0x2e0	strb w1, [x0]
+d8604	smtp_start_session+0xd4c	bl 0xd4f24  → smtp_printf
+d882c	smtp_start_session+0xf74	bl 0x39f14  → acl_check
+d88a8	smtp_start_session+0xff0	bl 0xf5f20  → tls_server_start
+d88b8	smtp_start_session+0x1000	bl 0xd75d0  → smtp_log_tls_fail
+d88d4	smtp_start_session+0x101c	add x0, x0, #0xcb0  → '220' @ 0x15ccb0
+d8cc4	smtp_start_session+0x140c	mov w0, #0x0
+d8d1c	smtp_start_session+0x1464	bl 0xd4f24  → smtp_printf
+d8d54	smtp_start_session+0x149c	mov w0, #0x1
+d8e5c	synprot_error+0xd0	str w0, [sp, #0x5c]
+d9c30	smtp_handle_acl_fail+0x868	bl 0xd9cdc  → smtp_notquit_exit
+dadb4	smtp_quit_handler+0x138	add x0, x0, #0x618  → '221' @ 0x15d618
+dadd8	smtp_quit_handler+0x15c	add x0, x0, #0x450  → '221 %s closing connection\r\n' @ 0x15c450
+dae90	smtp_rset_handler+0x70	bl 0xd4f24  → smtp_printf
+daeac	smtp_rset_handler+0x8c	cmp w0, #0x0
+daeb0	smtp_rset_handler+0x90	b.le 0xdaec0
+daebc	smtp_rset_handler+0x9c	str wzr, [x0]
+daf5c	smtp_setup_msg+0x30	str wzr, [sp, #0x60]
+dafa4	smtp_setup_msg+0x78	bl 0xd684c  → smtp_reset
+dafc0	smtp_setup_msg+0x94	ldrb w0, [x0, #0x1]
+dafc4	smtp_setup_msg+0x98	and w0, w0, #0x8
+dafd0	smtp_setup_msg+0xa4	b.eq 0xdafdc
+dafd4	smtp_setup_msg+0xa8	mov w0, #0x0
+dafdc	smtp_setup_msg+0xb0	mov w0, #-0x1
+dafe8	smtp_setup_msg+0xbc	str w0, [x1]
+db098	smtp_setup_msg+0x16c	bl 0xd6e10  → smtp_setup_batch_msg
+db1bc	smtp_setup_msg+0x290	ldrb w0, [x0]
+db1e8	smtp_setup_msg+0x2bc	b.ne 0xdb20c
+db200	smtp_setup_msg+0x2d4	bl 0xd8d8c  → synprot_error
+db21c	smtp_setup_msg+0x2f0	b.eq 0xdb240
+db234	smtp_setup_msg+0x308	bl 0xd8d8c  → synprot_error
+db244	smtp_setup_msg+0x318	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+db268	smtp_setup_msg+0x33c	bl 0xd8d8c  → synprot_error
+db2b0	smtp_setup_msg+0x384	bl 0x39f14  → acl_check
+db4ec	smtp_setup_msg+0x5c0	bl 0xda620  → smtp_in_auth
+db508	smtp_setup_msg+0x5dc	bl 0xd4f24  → smtp_printf
+db610	smtp_setup_msg+0x6e4	bl 0xd8d8c  → synprot_error
+db684	smtp_setup_msg+0x758	and w1, w1, #0xfffffff7
+db6f8	smtp_setup_msg+0x7cc	orr w1, w1, #0x8
+db724	smtp_setup_msg+0x7f8	bl 0xd6368  → check_helo
+db740	smtp_setup_msg+0x814	bl 0xd4f24  → smtp_printf
+dba88	smtp_setup_msg+0xb5c	bl 0xd4f24  → smtp_printf
+dbba8	smtp_setup_msg+0xc7c	bl 0xd93c8  → smtp_handle_acl_fail
+dbbc0	smtp_setup_msg+0xc94	b 0xe0070
+dbc20	smtp_setup_msg+0xcf4	and w1, w1, #0xfffffffd
+dbc24	smtp_setup_msg+0xcf8	strb w1, [x0]
+dbe90	smtp_setup_msg+0xf64	b.eq 0xdc4bc
+dc3ac	smtp_setup_msg+0x1480	add x1, x0, #0xa40  → '-CHUNKING\r\n' @ 0x15da40
+dc3cc	smtp_setup_msg+0x14a0	strb w1, [x0, #0x1]
+dc3d8	smtp_setup_msg+0x14ac	str wzr, [x0]
+dc3ec	smtp_setup_msg+0x14c0	b.ge 0xdc448
+dc400	smtp_setup_msg+0x14d4	b.eq 0xdc448
+dc424	smtp_setup_msg+0x14f8	add x1, x0, #0xa50  → '-STARTTLS\r\n' @ 0x15da50
+dc440	smtp_setup_msg+0x1514	orr w1, w1, #0x2
+dc444	smtp_setup_msg+0x1518	strb w1, [x0]
+dc610	smtp_setup_msg+0x16e4	orr w1, w1, #0x40
+dc614	smtp_setup_msg+0x16e8	strb w1, [x0]
+dc6d0	smtp_setup_msg+0x17a4	bl 0xd684c  → smtp_reset
+dc764	smtp_setup_msg+0x1838	and w0, w0, #0x40
+dc770	smtp_setup_msg+0x1844	b.ne 0xdc80c
+dc78c	smtp_setup_msg+0x1860	b.ne 0xdc7a4
+dc794	smtp_setup_msg+0x1868	ldr x0, [x0, #0x4e0]  → hosts_require_helo @ 0x1a3cd8
+dc798	smtp_setup_msg+0x186c	bl 0x10b938  → verify_check_host
+dc7a0	smtp_setup_msg+0x1874	b.ne 0xdc7d8
+dc7b0	smtp_setup_msg+0x1884	bl 0xd4f24  → smtp_printf
+dc7d4	smtp_setup_msg+0x18a8	b 0xe0070
+dc810	smtp_setup_msg+0x18e4	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+dc81c	smtp_setup_msg+0x18f0	b.eq 0xdc840
+dc834	smtp_setup_msg+0x1908	bl 0xd8d8c  → synprot_error
+dc854	smtp_setup_msg+0x1928	b.ne 0xdc878
+dc86c	smtp_setup_msg+0x1940	bl 0xd8d8c  → synprot_error
+dc8a8	smtp_setup_msg+0x197c	b.le 0xdc8e0
+dc8b8	smtp_setup_msg+0x198c	bl 0xd4f24  → smtp_printf
+dc8dc	smtp_setup_msg+0x19b0	b 0xe0070
+dc8f4	smtp_setup_msg+0x19c8	bl 0xd684c  → smtp_reset
+dd220	smtp_setup_msg+0x22f4	bl 0xd8d8c  → synprot_error
+dd240	smtp_setup_msg+0x2314	str x1, [x0]
+dd310	smtp_setup_msg+0x23e4	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+dd4a8	smtp_setup_msg+0x257c	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+dd4f0	smtp_setup_msg+0x25c4	bl 0x39f14  → acl_check
+dd5a8	smtp_setup_msg+0x267c	bl 0xd4f24  → smtp_printf
+dd668	smtp_setup_msg+0x273c	bl 0xd93c8  → smtp_handle_acl_fail
+dd678	smtp_setup_msg+0x274c	str xzr, [x0]
+dd76c	smtp_setup_msg+0x2840	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+dd774	smtp_setup_msg+0x2848	cmp x0, #0x0
+dd778	smtp_setup_msg+0x284c	b.ne 0xdd800
+dd7b0	smtp_setup_msg+0x2884	bl 0xd4f24  → smtp_printf
+dd7d4	smtp_setup_msg+0x28a8	bl 0xd8d8c  → synprot_error
+dd82c	smtp_setup_msg+0x2900	bl 0xd8d8c  → synprot_error
+ddc88	smtp_setup_msg+0x2d5c	bl 0xd8d8c  → synprot_error
+ddd90	smtp_setup_msg+0x2e64	bl 0xd4f24  → smtp_printf
+dddfc	smtp_setup_msg+0x2ed0	bl 0xd4f24  → smtp_printf
+dde40	smtp_setup_msg+0x2f14	str w0, [sp, #0x5c]
+ddf88	smtp_setup_msg+0x305c	bl 0x39f14  → acl_check
+de008	smtp_setup_msg+0x30dc	bl 0xd4f24  → smtp_printf
+de014	smtp_setup_msg+0x30e8	bl 0xb698c  → receive_add_recipient
+de098	smtp_setup_msg+0x316c	cmp w0, #0x7
+de0d0	smtp_setup_msg+0x31a4	bl 0xd4f24  → smtp_printf
+de0f4	smtp_setup_msg+0x31c8	str w0, [sp, #0x60]
+de23c	smtp_setup_msg+0x3310	bl 0xd93c8  → smtp_handle_acl_fail
+de2a8	smtp_setup_msg+0x337c	b.eq 0xde2cc
+de2c0	smtp_setup_msg+0x3394	bl 0xd8d8c  → synprot_error
+de2f4	smtp_setup_msg+0x33c8	bl 0x2fb20  → __isoc99_sscanf@plt
+de314	smtp_setup_msg+0x33e8	bl 0xd8d8c  → synprot_error
+de344	smtp_setup_msg+0x3418	bl 0xec5ac  → strcmpic
+de350	smtp_setup_msg+0x3424	mov w0, #0x2
+de358	smtp_setup_msg+0x342c	mov w0, #0x1
+de364	smtp_setup_msg+0x3438	str w0, [x1]
+de37c	smtp_setup_msg+0x3450	str w1, [x0]
+de3e8	smtp_setup_msg+0x34bc	b 0xde464
+de478	smtp_setup_msg+0x354c	ldr w0, [sp, #0x60]
+de480	smtp_setup_msg+0x3554	b.ne 0xde68c
+de488	smtp_setup_msg+0x355c	ldr x0, [x0, #0x858]  → recipients_count @ 0x1b5c18
+de490	smtp_setup_msg+0x3564	cmp w0, #0x0
+de494	smtp_setup_msg+0x3568	b.gt 0xde68c
+de5f4	smtp_setup_msg+0x36c8	bl 0xd4f24  → smtp_printf
+de664	smtp_setup_msg+0x3738	bl 0xd8d8c  → synprot_error
+de684	smtp_setup_msg+0x3758	bl 0xd4c2c  → bdat_flush_data
+de68c	smtp_setup_msg+0x3760	ldr w0, [sp, #0x5c]
+de6a8	smtp_setup_msg+0x377c	b.eq 0xde6f4
+de6b4	smtp_setup_msg+0x3788	str xzr, [x0]
+de6d0	smtp_setup_msg+0x37a4	bl 0xd4f24  → smtp_printf
+de6ec	smtp_setup_msg+0x37c0	bl 0xd4c2c  → bdat_flush_data
+de704	smtp_setup_msg+0x37d8	b.le 0xde710
+de70c	smtp_setup_msg+0x37e0	b 0xde838
+de7a0	smtp_setup_msg+0x3874	bl 0x39f14  → acl_check
+de7dc	smtp_setup_msg+0x38b0	b.eq 0xde804
+de7f8	smtp_setup_msg+0x38cc	bl 0xd93c8  → smtp_handle_acl_fail
+de800	smtp_setup_msg+0x38d4	b 0xe0070
+de834	smtp_setup_msg+0x3908	bl 0xd4f24  → smtp_printf
+de854	smtp_setup_msg+0x3928	bl 0xd4cf8  → bdat_push_receive_functions
+de89c	smtp_setup_msg+0x3970	mov w0, #0x3
+de9bc	smtp_setup_msg+0x3a90	bl 0x39f14  → acl_check
+dea6c	smtp_setup_msg+0x3b40	add x0, x0, #0x2f0  → '250 <%s> is deliverable' @ 0x15e2f0
+deb8c	smtp_setup_msg+0x3c60	bl 0xd4f24  → smtp_printf
+dec0c	smtp_setup_msg+0x3ce0	bl 0x39f14  → acl_check
+dec38	smtp_setup_msg+0x3d0c	bl 0xd93c8  → smtp_handle_acl_fail
+dece0	smtp_setup_msg+0x3db4	bl 0x108104  → verify_address
+ded78	smtp_setup_msg+0x3e4c	and w0, w0, #0x2
+ded84	smtp_setup_msg+0x3e58	b.ne 0xdeda8
+ded9c	smtp_setup_msg+0x3e70	bl 0xd8d8c  → synprot_error
+dede4	smtp_setup_msg+0x3eb8	bl 0x39f14  → acl_check
+dee10	smtp_setup_msg+0x3ee4	bl 0xd93c8  → smtp_handle_acl_fail
+dee24	smtp_setup_msg+0x3ef8	bl 0xd3a78  → incomplete_transaction_log
+dee3c	smtp_setup_msg+0x3f10	bl 0xd684c  → smtp_reset
+dee44	smtp_setup_msg+0x3f18	str wzr, [sp, #0x5c]
+deefc	smtp_setup_msg+0x3fd0	bl 0xf5f20  → tls_server_start
+def14	smtp_setup_msg+0x3fe8	ldr x0, [x0, #0x830]  → tls_remember_esmtp @ 0x1b5228
+def20	smtp_setup_msg+0x3ff4	b.ne 0xdefb0
+def58	smtp_setup_msg+0x402c	bfxil w0, w2, #0, #1
+def80	smtp_setup_msg+0x4054	bfi w0, w2, #3, #1
+defa8	smtp_setup_msg+0x407c	bfi w0, w2, #6, #1
+defac	smtp_setup_msg+0x4080	strb w0, [x1]
+deffc	smtp_setup_msg+0x40d0	str xzr, [x0]
+df0c8	smtp_setup_msg+0x419c	str xzr, [x0]
+df0ec	smtp_setup_msg+0x41c0	str xzr, [x0]
+df134	smtp_setup_msg+0x4208	cmp w0, #0x1
+df138	smtp_setup_msg+0x420c	b.ne 0xdf150
+df148	smtp_setup_msg+0x421c	bl 0xd4f24  → smtp_printf
+df14c	smtp_setup_msg+0x4220	b 0xe0070
+df174	smtp_setup_msg+0x4248	b 0xdf2bc
+df178	smtp_setup_msg+0x424c	mov w1, #-0x1
+df180	smtp_setup_msg+0x4254	bl 0xd554c  → smtp_read_command
+df188	smtp_setup_msg+0x425c	b.eq 0xdf1c0
+df18c	smtp_setup_msg+0x4260	cmp w0, #0x12
+df190	smtp_setup_msg+0x4264	b.ne 0xdf2a8
+df1b0	smtp_setup_msg+0x4284	bl 0xd9cdc  → smtp_notquit_exit
+df28c	smtp_setup_msg+0x4360	bl 0xd4f24  → smtp_printf
+df2a0	smtp_setup_msg+0x4374	str w0, [sp, #0x58]
+df2b4	smtp_setup_msg+0x4388	bl 0xd4f24  → smtp_printf
+df2c4	smtp_setup_msg+0x4398	b.le 0xdf178
+df2d0	smtp_setup_msg+0x43a4	bl 0xf9330  → tls_close
+df2e0	smtp_setup_msg+0x43b4	bl 0xdac7c  → smtp_quit_handler
+df2e4	smtp_setup_msg+0x43b8	mov w0, #0x2
+df2f0	smtp_setup_msg+0x43c4	bl 0xdae20  → smtp_rset_handler
+df308	smtp_setup_msg+0x43dc	bl 0xd684c  → smtp_reset
+df310	smtp_setup_msg+0x43e4	str wzr, [sp, #0x5c]
+df370	smtp_setup_msg+0x4444	add x0, x0, #0x300  → '250 OK\r\n' @ 0x15c300
+df374	smtp_setup_msg+0x4448	bl 0xd4f24  → smtp_printf
+df3d8	smtp_setup_msg+0x44ac	bl 0xd4f24  → smtp_printf
+df430	smtp_setup_msg+0x4504	bl 0xd4f24  → smtp_printf
+df440	smtp_setup_msg+0x4514	bl 0xd4f24  → smtp_printf
+df4bc	smtp_setup_msg+0x4590	bl 0xd4f24  → smtp_printf
+df4f8	smtp_setup_msg+0x45cc	bl 0xd9cdc  → smtp_notquit_exit
+df6b4	smtp_setup_msg+0x4788	mov w0, #0x1
+df714	smtp_setup_msg+0x47e8	ldr x0, [x0, #0xb90]  → sender_address @ 0x1b5d38
+df738	smtp_setup_msg+0x480c	bl 0xd8d8c  → synprot_error
+df79c	smtp_setup_msg+0x4870	bl 0x39f14  → acl_check
+df8fc	smtp_setup_msg+0x49d0	bl 0xd8d8c  → synprot_error
+dfc88	smtp_setup_msg+0x4d5c	bl 0xd4f24  → smtp_printf
+dfcc0	smtp_setup_msg+0x4d94	mov w1, #0x1f5
+dfcc8	smtp_setup_msg+0x4d9c	bl 0xd8d8c  → synprot_error
+dfce8	smtp_setup_msg+0x4dbc	bl 0xd8d8c  → synprot_error
+dfcfc	smtp_setup_msg+0x4dd0	bl 0xd4f24  → smtp_printf
+dfe4c	smtp_setup_msg+0x4f20	bl 0xd9cdc  → smtp_notquit_exit
+dff2c	smtp_setup_msg+0x5000	bl 0xd9cdc  → smtp_notquit_exit
+dff64	smtp_setup_msg+0x5038	cmp w0, w1
+dffd8	smtp_setup_msg+0x50ac	bl 0xd9cdc  → smtp_notquit_exit
+e0030	smtp_setup_msg+0x5104	mov w1, #0x1f4
+e0038	smtp_setup_msg+0x510c	bl 0xd8d8c  → synprot_error
+e0060	smtp_setup_msg+0x5134	b 0xe0070
+e0088	smtp_setup_msg+0x515c	b.le 0xdb0e8
+e0090	smtp_setup_msg+0x5164	sub w0, w0, #0x2
+e2eac	smtp_read_response+0x0	stp x29, x30, [sp, #-0x60]!
+e2fd4	smtp_read_response+0x128	bl 0xe2c30  → read_response_line
+e2fe8	smtp_read_response+0x13c	mov w0, #0x0
+e2fec	smtp_read_response+0x140	b 0xe31e8
+e3064	smtp_read_response+0x1b8	b.le 0xe3130
+e3090	smtp_read_response+0x1e4	b.eq 0xe3130
+e30c0	smtp_read_response+0x214	b.eq 0xe3130
+e30f0	smtp_read_response+0x244	b.eq 0xe3130
+e3104	smtp_read_response+0x258	b.eq 0xe3144
+e3118	smtp_read_response+0x26c	b.eq 0xe3144
+e312c	smtp_read_response+0x280	b.eq 0xe3144
+e3138	smtp_read_response+0x28c	mov w0, #-0x13
+e3150	smtp_read_response+0x2a4	cmp w0, #0x2d
+e3154	smtp_read_response+0x2a8	b.ne 0xe3198
+e317c	smtp_read_response+0x2d0	strb w1, [x0]
+e3194	smtp_read_response+0x2e8	b 0xe2fb8
+e31b4	smtp_read_response+0x308	ldr x0, [sp, #0x20]
+e31c4	smtp_read_response+0x318	cmp w0, w1
+e31c8	smtp_read_response+0x31c	cset w0, eq
+e31e8	smtp_read_response+0x33c	mov w1, w0
+f62d8	tls_server_start+0x3b8	add x0, x0, #0xde8  → '220 TLS go ahead\r\n' @ 0x165de8
+f62dc	tls_server_start+0x3bc	bl 0xd4f24  → smtp_printf
+105090	cutthrough_multi+0x254	add x2, x0, #0x6f0  → 'RCPT TO:<%.1000s>\r\n' @ 0x1686f0
+1050a0	cutthrough_multi+0x264	bl 0xe2858  → smtp_write_command
+1050c8	cutthrough_multi+0x28c	bl 0x1075e4  → cutthrough_response
+105440	do_callout+0x0	sub sp, sp, #0x160
+1056bc	do_callout+0x27c	bl 0x104608  → cached_callout_lookup
+1056d4	do_callout+0x294	bl 0x107c30  → cancel_cutthrough_connection
+1057fc	do_callout+0x3bc	bl 0x123170  → smtp_deliver_init
+1058fc	do_callout+0x4bc	bl 0x104e3c  → cutthrough_multi
+105bd4	do_callout+0x794	bl 0x126fc8  → smtp_setup_conn
+105c6c	do_callout+0x82c	bl 0x126fc8  → smtp_setup_conn
+105e6c	do_callout+0xa2c	bl 0x129f8c  → smtp_write_mail_and_rcpt_cmds
+105ef0	do_callout+0xab0	bl 0xe2858  → smtp_write_command
+105f20	do_callout+0xae0	bl 0xe2eac  → smtp_read_response
+105f7c	do_callout+0xb3c	add x0, x0, #0x930  → 'problem after random/rset/mfrom; reopen conn\n' @ 0x168930
+106188	do_callout+0xd48	bl 0x129f8c  → smtp_write_mail_and_rcpt_cmds
+106204	do_callout+0xdc4	add x1, x1, #0x390  → 'mail' @ 0x168390
+1062dc	do_callout+0xe9c	bl 0x107c30  → cancel_cutthrough_connection
+10632c	do_callout+0xeec	bl 0xe2858  → smtp_write_command
+10635c	do_callout+0xf1c	bl 0xe2eac  → smtp_read_response
+1063ac	do_callout+0xf6c	add x0, x0, #0x9d8  → 'postmaster@%.1000s' @ 0x1689d8
+106458	do_callout+0x1018	bl 0x129f8c  → smtp_write_mail_and_rcpt_cmds
+106494	do_callout+0x1054	add x2, x0, #0x9f0  → 'RCPT TO:<postmaster>\r\n' @ 0x1689f0
+1064a0	do_callout+0x1060	bl 0xe2858  → smtp_write_command
+1064d0	do_callout+0x1090	bl 0xe2eac  → smtp_read_response
+10682c	do_callout+0x13ec	ldr x0, [x0, #0xdd0]  → cutthrough @ 0x1a3210
+106a0c	do_callout+0x15cc	add x0, x0, #0xab0  → 'cutthrough delivery' @ 0x168ab0
+106a50	do_callout+0x1610	ldr x1, [x0, #0xdd0]  → cutthrough @ 0x1a3210
+106c44	do_callout+0x1804	ldr x0, [x0, #0xdd0]  → cutthrough @ 0x1a3210
+106d4c	do_callout+0x190c	bl 0x107c30  → cancel_cutthrough_connection
+106d7c	do_callout+0x193c	bl 0xe2858  → smtp_write_command
+106dac	do_callout+0x196c	bl 0xe2eac  → smtp_read_response
+106f3c	do_callout+0x1afc	bl 0x104bdc  → cache_callout_write
+1070bc	do_callout+0x1c7c	ret
+1074b0	cutthrough_puts+0x54	bl 0x107c30  → cancel_cutthrough_connection
+1074f4	cutthrough_data_puts+0x34	bl 0x10745c  → cutthrough_puts
+107590	cutthrough_flush_send+0x28	bl 0x107c30  → cancel_cutthrough_connection
+1076b8	cutthrough_response+0xd4	bl 0x107c30  → cancel_cutthrough_connection
+107824	cutthrough_predata+0x58	add x0, x0, #0xde0  → 'DATA\r\n' @ 0x168de0
+107828	cutthrough_predata+0x5c	bl 0x10745c  → cutthrough_puts
+10782c	cutthrough_predata+0x60	bl 0x107568  → cutthrough_flush_send
+107848	cutthrough_predata+0x7c	bl 0x1075e4  → cutthrough_response
+107850	cutthrough_predata+0x84	cmp w0, #0x33
+107854	cutthrough_predata+0x88	cset w0, eq
+1078f0	cutthrough_headers_send+0x0	stp x29, x30, [sp, #-0x60]!
+107c6c	cancel_cutthrough_connection+0x3c	bl 0x107a5c  → close_cutthrough_connection
+107d18	release_cutthrough_connection+0x60	ldr x0, [x0, #0xdd0]  → cutthrough @ 0x1a3210
+107dd0	cutthrough_finaldot+0x54	bl 0x10745c  → cutthrough_puts
+107e24	cutthrough_finaldot+0xa8	bl 0x1075e4  → cutthrough_response
+107e5c	cutthrough_finaldot+0xe0	b.eq 0x107ebc
+107e6c	cutthrough_finaldot+0xf0	b.eq 0x107e7c
+107e74	cutthrough_finaldot+0xf8	b.eq 0x107ea0
+107e98	cutthrough_finaldot+0x11c	bl 0x107a5c  → close_cutthrough_connection
+107eb4	cutthrough_finaldot+0x138	bl 0x4a6cc  → delivery_log
+107ed0	cutthrough_finaldot+0x154	bl 0x4a6cc  → delivery_log
+124084	smtp_reap_banner+0xb4	mov w3, #0x32
+124090	smtp_reap_banner+0xc0	bl 0xe2eac  → smtp_read_response
+12411c	smtp_reap_ehlo+0x50	b.ne 0x124150
+124130	smtp_reap_ehlo+0x64	b.eq 0x124150
+12414c	smtp_reap_ehlo+0x80	b.eq 0x124158
+124168	smtp_reap_ehlo+0x9c	strb w1, [x0, #0x5c]
+124aac	smtp_reap_early_pipe+0xc0	bl 0x123fd0  → smtp_reap_banner
+124b64	smtp_reap_early_pipe+0x178	bl 0x1240cc  → smtp_reap_ehlo
+124dec	sync_responses+0x48	str wzr, [sp, #0x44]
+124ee4	sync_responses+0x140	bl 0xe2eac  → smtp_read_response
+124f0c	sync_responses+0x168	add x0, x0, #0x970  → 'bad response for MAIL\n' @ 0x178970
+124ffc	sync_responses+0x258	bl 0x123f04  → smtp_discard_responses
+125140	sync_responses+0x39c	bl 0xe2eac  → smtp_read_response
+125150	sync_responses+0x3ac	orr w0, w0, #0x1
+125154	sync_responses+0x3b0	str w0, [sp, #0x44]
+1253f8	sync_responses+0x654	cmp w0, #0x35
+125408	sync_responses+0x664	strh w1, [x0, #0x19e]
+125410	sync_responses+0x66c	orr w0, w0, #0x2
+125414	sync_responses+0x670	str w0, [sp, #0x44]
+12541c	sync_responses+0x678	ldr x0, [sp, #0x50]
+125424	sync_responses+0x680	strh w1, [x0, #0x19e]
+1254d0	sync_responses+0x72c	cmp w0, #0x34
+125704	sync_responses+0x960	b.gt 0x1250c0
+12577c	sync_responses+0x9d8	mov w3, #0x33
+125788	sync_responses+0x9e4	bl 0xe2eac  → smtp_read_response
+1257b0	sync_responses+0xa0c	cmp w0, #0x0
+1257bc	sync_responses+0xa18	and w0, w0, #0x1
+1257c4	sync_responses+0xa20	b.eq 0x125864
+12585c	sync_responses+0xab8	mov w0, #-0x3
+1258d4	sync_responses+0xb30	add x0, x0, #0xa98  → '%s\nerror for DATA ignored: pipelining is in use and there were no good recipients\n' @ 0x178a98
+1258dc	sync_responses+0xb38	ldr w0, [sp, #0x44]
+125904	sync_responses+0xb60	mov w0, w1
+125910	sync_responses+0xb6c	ret
+126320	smtp_auth+0x61c	add x0, x0, #0xc90  → 'authentication required but %s' @ 0x178c90
+126354	smtp_auth+0x650	mov w0, #0x1
+12635c	smtp_auth+0x658	mov w0, #0x0
+126a98	smtp_chunk_cmd_callback+0x88	add x0, x0, #0xd00  → ' LAST' @ 0x178d00
+126abc	smtp_chunk_cmd_callback+0xac	bl 0xe2858  → smtp_write_command
+126acc	smtp_chunk_cmd_callback+0xbc	b.ge 0x126ad8
+126bec	smtp_chunk_cmd_callback+0x1dc	bl 0x124da4  → sync_responses
+126d18	smtp_chunk_cmd_callback+0x308	bl 0xe2eac  → smtp_read_response
+126d20	smtp_chunk_cmd_callback+0x310	b.ne 0x126db8
+126fc8	smtp_setup_conn+0x0	mov x12, #0x10d0
+127980	smtp_setup_conn+0x9b8	bl 0xe23d8  → smtp_connect
+1279a4	smtp_setup_conn+0x9dc	b.ge 0x127a48
+127a28	smtp_setup_conn+0xa60	bl 0x12365c  → set_errno_nohost
+127b20	smtp_setup_conn+0xb58	b.ne 0x127ce8
+127b6c	smtp_setup_conn+0xba4	bl 0x123fd0  → smtp_reap_banner
+127b74	smtp_setup_conn+0xbac	b.eq 0x1294ac
+127d18	smtp_setup_conn+0xd50	bl 0x10b8f8  → verify_check_given_host
+127d94	smtp_setup_conn+0xdcc	b 0x128794
+127dec	smtp_setup_conn+0xe24	add x0, x0, #0xff0  → 'LHLO' @ 0x178ff0
+127df8	smtp_setup_conn+0xe30	add x0, x0, #0xff8  → 'EHLO' @ 0x178ff8
+127e20	smtp_setup_conn+0xe58	bl 0xe2858  → smtp_write_command
+127edc	smtp_setup_conn+0xf14	bl 0xe2858  → smtp_write_command
+127ef4	smtp_setup_conn+0xf2c	bl 0x124da4  → sync_responses
+127f58	smtp_setup_conn+0xf90	bl 0x1240cc  → smtp_reap_ehlo
+127f64	smtp_setup_conn+0xf9c	b 0x1294d0
+127f84	smtp_setup_conn+0xfbc	add x0, x0, #0x60  → 'not sending EHLO (host matches hosts_avoid_esmtp)\n' @ 0x179060
+127fc0	smtp_setup_conn+0xff8	b.ne 0x1281a4
+128070	smtp_setup_conn+0x10a8	bl 0xe2858  → smtp_write_command
+128088	smtp_setup_conn+0x10c0	mov w3, #0x32
+128098	smtp_setup_conn+0x10d0	bl 0xe2eac  → smtp_read_response
+1280a8	smtp_setup_conn+0x10e0	b.ne 0x1281a4
+128238	smtp_setup_conn+0x1270	bl 0x1266dc  → ehlo_response
+12855c	smtp_setup_conn+0x1594	add x0, x0, #0xf8  → 'continued connection, %s TLS\n' @ 0x1790f8
+128564	smtp_setup_conn+0x159c	mov w0, #0x0
+128568	smtp_setup_conn+0x15a0	b 0x1299a8
+12856c	smtp_setup_conn+0x15a4	adrp x0, 0x19f000
+12859c	smtp_setup_conn+0x15d4	add x0, x0, #0x118  → 'continued connection, no TLS\n' @ 0x179118
+1285a4	smtp_setup_conn+0x15dc	adrp x0, 0x19f000
+128634	smtp_setup_conn+0x166c	add x2, x0, #0x138  → 'STARTTLS\r\n' @ 0x179138
+128640	smtp_setup_conn+0x1678	bl 0xe2858  → smtp_write_command
+128674	smtp_setup_conn+0x16ac	bl 0x124da4  → sync_responses
+128700	smtp_setup_conn+0x1738	mov w3, #0x32
+128710	smtp_setup_conn+0x1748	bl 0xe2eac  → smtp_read_response
+128718	smtp_setup_conn+0x1750	b.ne 0x128790
+128728	smtp_setup_conn+0x1760	b.ne 0x128754
+12873c	smtp_setup_conn+0x1774	cmp w0, #0x34
+128750	smtp_setup_conn+0x1788	b.ne 0x128a78
+128754	smtp_setup_conn+0x178c	ldr x1, [sp, #0x48]
+1287dc	smtp_setup_conn+0x1814	bl 0xf7a1c  → tls_client_start
+1287e0	smtp_setup_conn+0x1818	cmp w0, #0x0
+128810	smtp_setup_conn+0x1848	add x0, x0, #0x148  → 'TLS session fail: %s\n' @ 0x179148
+128aa0	smtp_setup_conn+0x1ad8	b.lt 0x128ddc
+128c64	smtp_setup_conn+0x1c9c	b.eq 0x128cbc
+128cb0	smtp_setup_conn+0x1ce8	bl 0x123fd0  → smtp_reap_banner
+128cdc	smtp_setup_conn+0x1d14	add x0, x0, #0xff0  → 'LHLO' @ 0x178ff0
+128d08	smtp_setup_conn+0x1d40	add x0, x0, #0xff8  → 'EHLO' @ 0x178ff8
+128d18	smtp_setup_conn+0x1d50	add x0, x0, #0x250  → 'HELO' @ 0x179250
+128d7c	smtp_setup_conn+0x1db4	bl 0xe2858  → smtp_write_command
+128db8	smtp_setup_conn+0x1df0	b 0x128f04
+128dc0	smtp_setup_conn+0x1df8	bl 0x1240cc  → smtp_reap_ehlo
+128dc8	smtp_setup_conn+0x1e00	b.eq 0x1294c4
+128ddc	smtp_setup_conn+0x1e14	ldr x0, [sp, #0x48]
+128df4	smtp_setup_conn+0x1e2c	b.ne 0x128e34
+128e88	smtp_setup_conn+0x1ec0	add x0, x0, #0x2a0  → 'a TLS session is required, but %s' @ 0x1792a0
+128ff4	smtp_setup_conn+0x202c	bl 0x1266dc  → ehlo_response
+129284	smtp_setup_conn+0x22bc	add x0, x0, #0x328  → 'PRDR usable\n' @ 0x179328
+1293f0	smtp_setup_conn+0x2428	bl 0x125d04  → smtp_auth
+129418	smtp_setup_conn+0x2450	b.eq 0x129434
+129424	smtp_setup_conn+0x245c	b.eq 0x1294cc
+1294a4	smtp_setup_conn+0x24dc	mov w0, #0x0
+12a02c	smtp_write_mail_and_rcpt_cmds+0xa0	add x2, x1, #0x440  → 'MAIL FROM:<%s>%s\r\n' @ 0x179440
+12a038	smtp_write_mail_and_rcpt_cmds+0xac	bl 0xe2858  → smtp_write_command
+12a0c0	smtp_write_mail_and_rcpt_cmds+0x134	bl 0xe2eac  → smtp_read_response
+12a2f0	smtp_write_mail_and_rcpt_cmds+0x364	add x2, x1, #0x458  → 'RCPT TO:<%s>%s%s\r\n' @ 0x179458
+12a2fc	smtp_write_mail_and_rcpt_cmds+0x370	bl 0xe2858  → smtp_write_command
+12a330	smtp_write_mail_and_rcpt_cmds+0x3a4	bl 0x124da4  → sync_responses
+12aae4	smtp_deliver+0x14c	bl 0x126fc8  → smtp_setup_conn
+12aaf4	smtp_deliver+0x15c	b.eq 0x12ab28
+12adac	smtp_deliver+0x414	adrp x0, 0x19e000
+12ae90	smtp_deliver+0x4f8	bl 0x129f8c  → smtp_write_mail_and_rcpt_cmds
+12ae98	smtp_deliver+0x500	b.eq 0x12aec8
+12afdc	smtp_deliver+0x644	add x0, x0, #0xdf4  → pipelining_active @ 0x209df4
+12b004	smtp_deliver+0x66c	add x2, x0, #0x5b0  → 'DATA\r\n' @ 0x1795b0
+12b010	smtp_deliver+0x678	bl 0xe2858  → smtp_write_command
+12b058	smtp_deliver+0x6c0	bl 0x124da4  → sync_responses
+12b358	smtp_deliver+0x9c0	add x0, x0, #0xa10  → smtp_chunk_cmd_callback @ 0x126a10
+12b458	smtp_deliver+0xac0	add x0, x0, #0x5e0  → '         will write message using CHUNKING\n' @ 0x1795e0
+12b664	smtp_deliver+0xccc	bl 0x8b158  → dkim_transport_write_message
+12b728	smtp_deliver+0xd90	bl 0xe2858  → smtp_write_command
+12b888	smtp_deliver+0xef0	bl 0x124da4  → sync_responses
+12b9e0	smtp_deliver+0x1048	mov w3, #0x33
+12b9ec	smtp_deliver+0x1054	bl 0xe2eac  → smtp_read_response
+12ba44	smtp_deliver+0x10ac	cmp w0, #0x32
+12ba58	smtp_deliver+0x10c0	ldr x0, [sp, #0x118]
+12ba80	smtp_deliver+0x10e8	b 0x12bbf4
+12bb20	smtp_deliver+0x1188	mov w3, #0x32
+12bb2c	smtp_deliver+0x1194	bl 0xe2eac  → smtp_read_response
+12bcdc	smtp_deliver+0x1344	cmp w0, #0x100
+12bcfc	smtp_deliver+0x1364	b.ne 0x12bd1c
+12bd44	smtp_deliver+0x13ac	bl 0xe2eac  → smtp_read_response
+12bd4c	smtp_deliver+0x13b4	b.ne 0x12bed0
+12bd94	smtp_deliver+0x13fc	add x19, x0, #0x670  → 'PRDR' @ 0x179670
+12bda0	smtp_deliver+0x1408	add x19, x0, #0x678  → 'LMTP' @ 0x179678
+12c248	smtp_deliver+0x18b0	b.ne 0x12bcd4
+12c258	smtp_deliver+0x18c0	and w0, w0, #0x4
+12c264	smtp_deliver+0x18cc	b.eq 0x12c5fc
+12c284	smtp_deliver+0x18ec	mov w3, #0x32
+12c290	smtp_deliver+0x18f8	bl 0xe2eac  → smtp_read_response
+12c6d0	smtp_deliver+0x1d38	bl 0x1236a8  → check_response
+12c838	smtp_deliver+0x1ea0	add x1, x0, #0x730  → 'MAIL' @ 0x179730
+12ccbc	smtp_deliver+0x2324	bl 0x10058c  → transport_check_waiting
+12cce0	smtp_deliver+0x2348	b.eq 0x12ceb0
+12cce8	smtp_deliver+0x2350	add x2, x0, #0x7c8  → 'RSET\r\n' @ 0x1797c8
+12ccf4	smtp_deliver+0x235c	bl 0xe2858  → smtp_write_command
+12cdac	smtp_deliver+0x2414	mov w3, #0x32
+12cdb8	smtp_deliver+0x2420	bl 0xe2eac  → smtp_read_response
+12cdf0	smtp_deliver+0x2458	b.ne 0x12ceb0
+12ce34	smtp_deliver+0x249c	bl 0x1236a8  → check_response
+12ceb0	smtp_deliver+0x2518	ldr x0, [sp, #0x118]
+12cec8	smtp_deliver+0x2530	b.eq 0x12d378
+12ceec	smtp_deliver+0x2554	b.eq 0x12cf64
+12cf60	smtp_deliver+0x25c8	b 0x12adac
+12cfe8	smtp_deliver+0x2650	bl 0xf9330  → tls_close
+12d070	smtp_deliver+0x26d8	bl 0xe2858  → smtp_write_command
+12d0a4	smtp_deliver+0x270c	bl 0xe2eac  → smtp_read_response
+12d110	smtp_deliver+0x2778	b 0x12d9c4
+12d248	smtp_deliver+0x28b0	bl 0x1014e0  → transport_pass_socket
+12d2dc	smtp_deliver+0x2944	bl 0x12a4f4  → smtp_proxy_tls
+12d3f8	smtp_deliver+0x2a60	bl 0xe2858  → smtp_write_command
+12d560	smtp_deliver+0x2bc8	bl 0xe2eac  → smtp_read_response
+12d880	smtp_deliver+0x2ee8	bl 0x30000  → close@plt
+12da4c	smtp_deliver+0x30b4	ret
+12f198	smtp_transport_entry+0x14cc	bl 0x12a998  → smtp_deliver
+1379ec	pdkim_feed+0x1c	b.ne 0x1379fc
+1379f4	pdkim_feed+0x24	bl 0x1373c4  → pdkim_body_complete
+1379f8	pdkim_feed+0x28	b 0x137d14
+137a24	pdkim_feed+0x54	and x0, x0, #0x10
+137a50	pdkim_feed+0x80	b.ne 0x137a9c
+137a7c	pdkim_feed+0xac	strb w1, [x0]
+137ac4	pdkim_feed+0xf4	strb w1, [x0]
+137adc	pdkim_feed+0x10c	orr w1, w0, #0x4
+137ae4	pdkim_feed+0x114	str w1, [x0]
+137af4	pdkim_feed+0x124	b.ne 0x137b14
+137b00	pdkim_feed+0x130	and w1, w0, #0xfffffffb
+137b10	pdkim_feed+0x140	bl 0x137464  → pdkim_bodyline_complete
+137b30	pdkim_feed+0x160	ldrb w0, [sp, #0x37]
+137b44	pdkim_feed+0x174	orr w1, w0, #0x4
+137b4c	pdkim_feed+0x17c	str w1, [x0]
+137b50	pdkim_feed+0x180	b 0x137c98
+137b74	pdkim_feed+0x1a4	b.ne 0x137ba0
+137b90	pdkim_feed+0x1c0	bl 0xed1b0  → string_catn
+137bac	pdkim_feed+0x1dc	and x0, x0, #0x8
+137bbc	pdkim_feed+0x1ec	bl 0x137758  → pdkim_header_complete
+137be0	pdkim_feed+0x210	and w0, w0, #0xffffffe3
+137be4	pdkim_feed+0x214	orr w1, w0, #0x10
+137bec	pdkim_feed+0x21c	str w1, [x0]
+137c20	pdkim_feed+0x250	and w0, w0, #0xfffffff3
+137c24	pdkim_feed+0x254	orr w1, w0, #0x8
+137c2c	pdkim_feed+0x25c	str w1, [x0]
+137c40	pdkim_feed+0x270	and x0, x0, #0x8
+137c48	pdkim_feed+0x278	b.eq 0x137c98
+137c54	pdkim_feed+0x284	b.eq 0x137c84
+137c60	pdkim_feed+0x290	b.eq 0x137c84
+137c68	pdkim_feed+0x298	bl 0x137758  → pdkim_header_complete
+137c8c	pdkim_feed+0x2bc	and w1, w0, #0xfffffff7
+137ce0	pdkim_feed+0x310	bl 0xed1b0  → string_catn
+13a3e0	pdkim_init_context+0x20	bl 0x2f280  → memset@plt
+13a400	pdkim_init_context+0x40	str w0, [x1]
+1a3200	data	chunking_state = -1
+1a4918	data	priv_state = 3
+1a4924	data	cstate_stack_ptr = -1
+1a4928	data	next_cstate[0][0] = 0
+1a492c	data	next_cstate[0][1] = 1
+1a4930	data	next_cstate[0][2] = 2
+1a4934	data	next_cstate[0][3] = 2
+1a4938	data	next_cstate[1][0] = 2
+1a493c	data	next_cstate[1][1] = 2
+1a4940	data	next_cstate[1][2] = 0
+1a4944	data	next_cstate[1][3] = 1
+1a4948	data	next_cstate[2][0] = 2
+1a494c	data	next_cstate[2][1] = 2
+1a4950	data	next_cstate[2][2] = 2
+1a4954	data	next_cstate[2][3] = 2
+1a6108	data	cond_list  .ifdef  expanded 0, unchanged 1, depth change +1
+1a6120	data	cond_list  .ifndef  expanded 1, unchanged 0, depth change +1
+1a6138	data	cond_list  .elifdef  expanded 2, unchanged 3, depth change +0
+1a6150	data	cond_list  .elifndef  expanded 3, unchanged 2, depth change +0
+1a6168	data	cond_list  .else  expanded 2, unchanged 2, depth change +0
+1a6180	data	cond_list  .endif  expanded 0, unchanged 0, depth change -1
+1a62f8	data	ends[0] = '\n'
+1a6308	data	ends[2] = '\n'
+1a6310	data	ends[3] = '.\n'
+1a6318	data	ends[4] = '.\n'
+1a6b78	data	cmd_list  'rset'  length 4, ID 12
+1a6b90	data	cmd_list  'helo'  length 4, ID 0
+1a6ba8	data	cmd_list  'ehlo'  length 4, ID 1
+1a6bc0	data	cmd_list  'auth'  length 4, ID 15
+1a6bd8	data	cmd_list  'starttls'  length 8, ID 7
+1a6c08	data	cmd_list  'mail from:'  length 10, ID 10
+1a6c20	data	cmd_list  'rcpt to:'  length 8, ID 11
+1a6c38	data	cmd_list  'data'  length 4, ID 2
+1a6c50	data	cmd_list  'bdat'  length 4, ID 14
+1a6c68	data	cmd_list  'quit'  length 4, ID 16
+1a6c80	data	cmd_list  'noop'  length 4, ID 5
+1a6c98	data	cmd_list  'etrn'  length 4, ID 6
+1a6cb0	data	cmd_list  'vrfy'  length 4, ID 3
+1a6cc8	data	cmd_list  'expn'  length 4, ID 4
+1a6ce0	data	cmd_list  'help'  length 4, ID 17
+1f62b8	data	cstate = 0 (BSS)

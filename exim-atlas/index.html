@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore 21 finite-state models extracted from an AArch64 Exim executable. Inspect the machine code, follow SMTP exchanges and replay minimality proofs.">
+<title>Exim State Atlas</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="styles.css">
+<script defer src="machines.js"></script><script defer src="binary.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="shell">
+<a class="brand" href="#explore"><img src="mark.svg" alt="" width="36" height="36"><strong>Exim</strong> State Atlas</a>
+<nav aria-label="Main"><a href="#explore" data-page="explore">Explorer</a><a href="#index" data-page="index">Binary index</a><a href="#method" data-page="method">Extraction</a><a href="#proof" data-page="proof">Minimality</a></nav>
+<a class="button source" href="#files"><svg viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>Files</a>
+</div></header>
+<main class="shell" id="main"><p>Loading the state tables…</p></main>
+<noscript>The interactive atlas requires JavaScript. <a href="exim-fsm.zip">Download the extraction with Markdown tables</a>.</noscript>
+<footer class="shell"><span>Exim State Atlas &nbsp; / &nbsp; ELF64 · AArch64</span><a href="#method">How the models were extracted</a><a href="#files">Data and scripts</a></footer>
+<dialog id="modal"><div id="dialogBody"></div></dialog>
+</body></html>

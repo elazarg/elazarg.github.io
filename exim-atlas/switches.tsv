@@ -1,0 +1,557 @@
+symbol	branch	table	origin	default	index	label	entry	displacement_words	target
+acl_check_condition	367b4	13c9e0	367b8	38288	0	acl	13c9e0	3	367c4
+acl_check_condition	367b4	13c9e0	367b8	38288	1	add_header	13c9e4	0	367b8
+acl_check_condition	367b4	13c9e0	367b8	38288	2	authenticated	13c9e8	36	36848
+acl_check_condition	367b4	13c9e0	367b8	38288	3	condition	13c9ec	56	36898
+acl_check_condition	367b4	13c9e0	367b8	38288	4	continue	13c9f0	1725	382ac
+acl_check_condition	367b4	13c9e0	367b8	38288	5	control	13c9f4	147	36a04
+acl_check_condition	367b4	13c9e0	367b8	38288	6	delay	13c9f8	1028	377c8
+acl_check_condition	367b4	13c9e0	367b8	38288	7	dkim_signers	13c9fc	1144	37998
+acl_check_condition	367b4	13c9e0	367b8	38288	8	dkim_status	13ca00	1165	379ec
+acl_check_condition	367b4	13c9e0	367b8	38288	9	dnslists	13ca04	1178	37a20
+acl_check_condition	367b4	13c9e0	367b8	38288	10	domains	13ca08	1185	37a3c
+acl_check_condition	367b4	13c9e0	367b8	38288	11	encrypted	13ca0c	1202	37a80
+acl_check_condition	367b4	13c9e0	367b8	38288	12	endpass	13ca10	1716	38288
+acl_check_condition	367b4	13c9e0	367b8	38288	13	hosts	13ca14	1255	37b54
+acl_check_condition	367b4	13c9e0	367b8	38288	14	local_parts	13ca18	1299	37c04
+acl_check_condition	367b4	13c9e0	367b8	38288	15	log_message	13ca1c	1716	38288
+acl_check_condition	367b4	13c9e0	367b8	38288	16	log_reject_target	13ca20	1316	37c48
+acl_check_condition	367b4	13c9e0	367b8	38288	17	logwrite	13ca24	1384	37d58
+acl_check_condition	367b4	13c9e0	367b8	38288	18	message	13ca28	1716	38288
+acl_check_condition	367b4	13c9e0	367b8	38288	19	queue	13ca2c	1497	37f1c
+acl_check_condition	367b4	13c9e0	367b8	38288	20	ratelimit	13ca30	1540	37fc8
+acl_check_condition	367b4	13c9e0	367b8	38288	21	recipients	13ca34	1546	37fe0
+acl_check_condition	367b4	13c9e0	367b8	38288	22	remove_header	13ca38	1561	3801c
+acl_check_condition	367b4	13c9e0	367b8	38288	23	seen	13ca3c	1564	38028
+acl_check_condition	367b4	13c9e0	367b8	38288	24	sender_domains	13ca40	1570	38040
+acl_check_condition	367b4	13c9e0	367b8	38288	25	senders	13ca44	1598	380b0
+acl_check_condition	367b4	13c9e0	367b8	38288	26	set	13ca48	1615	380f4
+acl_check_condition	367b4	13c9e0	367b8	38288	27	udpsend	13ca4c	1687	38214
+acl_check_condition	367b4	13c9e0	367b8	38288	28	verify	13ca50	1692	38228
+acl_check_condition	36acc	13ca54	36ad0	382c4	0	allow_auth_unadvertised	13ca54	0	36ad0
+acl_check_condition	36acc	13ca54	36ad0	382c4	1	caseful_local_part	13ca58	137	36cf4
+acl_check_condition	36acc	13ca54	36ad0	382c4	2	caselower_local_part	13ca5c	143	36d0c
+acl_check_condition	36acc	13ca54	36ad0	382c4	3	cutthrough_delivery	13ca60	678	37568
+acl_check_condition	36acc	13ca54	36ad0	382c4	4	debug	13ca64	478	37248
+acl_check_condition	36acc	13ca54	36ad0	382c4	5	dkim_disable_verify	13ca68	6	36ae8
+acl_check_condition	36acc	13ca54	36ad0	382c4	6	dscp	13ca6c	12	36b00
+acl_check_condition	36acc	13ca54	36ad0	382c4	7	enforce_sync	13ca70	149	36d24
+acl_check_condition	36acc	13ca54	36ad0	382c4	8	error	13ca74	135	36cec
+acl_check_condition	36acc	13ca54	36ad0	382c4	9	fakedefer	13ca78	186	36db8
+acl_check_condition	36acc	13ca54	36ad0	382c4	10	fakereject	13ca7c	182	36da8
+acl_check_condition	36acc	13ca54	36ad0	382c4	11	freeze	13ca80	234	36e78
+acl_check_condition	36acc	13ca54	36ad0	382c4	12	no_callout_flush	13ca84	176	36d90
+acl_check_condition	36acc	13ca54	36ad0	382c4	13	no_delay_flush	13ca88	170	36d78
+acl_check_condition	36acc	13ca54	36ad0	382c4	14	no_enforce_sync	13ca8c	154	36d38
+acl_check_condition	36acc	13ca54	36ad0	382c4	15	no_multiline_responses	13ca90	158	36d48
+acl_check_condition	36acc	13ca54	36ad0	382c4	16	no_pipelining	13ca94	164	36d60
+acl_check_condition	36acc	13ca54	36ad0	382c4	17	queue	13ca98	287	36f4c
+acl_check_condition	36acc	13ca54	36ad0	382c4	18	submission	13ca9c	347	3703c
+acl_check_condition	36acc	13ca54	36ad0	382c4	19	suppress_local_fixups	13caa0	672	37550
+main	632c0	146208	632c4	66ed0	0	'A'	146208	0	632c4
+main	632c0	146208	632c4	66ed0	1	'B'	14620c	28	63334
+main	632c0	146208	632c4	66ed0	2	'C'	146210	826	63fac
+main	632c0	146208	632c4	66ed0	3	'D'	146214	877	64078
+main	632c0	146208	632c4	66ed0	4	'E'	146218	1142	6449c
+main	632c0	146208	632c4	66ed0	5	'F'	14621c	1209	645a8
+main	632c0	146208	632c4	66ed0	6	'G'	146220	1393	64888
+main	632c0	146208	632c4	66ed0	7	'H'	146224	3843	66ed0
+main	632c0	146208	632c4	66ed0	8	'I'	146228	3843	66ed0
+main	632c0	146208	632c4	66ed0	9	'J'	14622c	3843	66ed0
+main	632c0	146208	632c4	66ed0	10	'K'	146230	3843	66ed0
+main	632c0	146208	632c4	66ed0	11	'L'	146234	1444	64954
+main	632c0	146208	632c4	66ed0	12	'M'	146238	1490	64a0c
+main	632c0	146208	632c4	66ed0	13	'N'	14623c	2316	656f4
+main	632c0	146208	632c4	66ed0	14	'O'	146240	2345	65768
+main	632c0	146208	632c4	66ed0	15	'P'	146244	3843	66ed0
+main	632c0	146208	632c4	66ed0	16	'Q'	146248	3843	66ed0
+main	632c0	146208	632c4	66ed0	17	'R'	14624c	3548	66a34
+main	632c0	146208	632c4	66ed0	18	'S'	146250	3548	66a34
+main	632c0	146208	632c4	66ed0	19	'T'	146254	3689	66c68
+main	632c0	146208	632c4	66ed0	20	'U'	146258	3846	66edc
+main	632c0	146208	632c4	66ed0	21	'V'	14625c	3843	66ed0
+main	632c0	146208	632c4	66ed0	22	'W'	146260	3843	66ed0
+main	632c0	146208	632c4	66ed0	23	'X'	146264	3787	66df0
+main	632c0	146208	632c4	66ed0	24	'Y'	146268	3843	66ed0
+main	632c0	146208	632c4	66ed0	25	'Z'	14626c	3843	66ed0
+main	632c0	146208	632c4	66ed0	26	'['	146270	3843	66ed0
+main	632c0	146208	632c4	66ed0	27	'\\'	146274	3843	66ed0
+main	632c0	146208	632c4	66ed0	28	']'	146278	3843	66ed0
+main	632c0	146208	632c4	66ed0	29	'^'	14627c	3843	66ed0
+main	632c0	146208	632c4	66ed0	30	'_'	146280	3843	66ed0
+main	632c0	146208	632c4	66ed0	31	'`'	146284	3843	66ed0
+main	632c0	146208	632c4	66ed0	32	'a'	146288	3843	66ed0
+main	632c0	146208	632c4	66ed0	33	'b'	14628c	36	63354
+main	632c0	146208	632c4	66ed0	34	'c'	146290	3843	66ed0
+main	632c0	146208	632c4	66ed0	35	'd'	146294	1050	6432c
+main	632c0	146208	632c4	66ed0	36	'e'	146298	1161	644e8
+main	632c0	146208	632c4	66ed0	37	'f'	14629c	1252	64654
+main	632c0	146208	632c4	66ed0	38	'g'	1462a0	3843	66ed0
+main	632c0	146208	632c4	66ed0	39	'h'	1462a4	1396	64894
+main	632c0	146208	632c4	66ed0	40	'i'	1462a8	1431	64920
+main	632c0	146208	632c4	66ed0	41	'j'	1462ac	3843	66ed0
+main	632c0	146208	632c4	66ed0	42	'k'	1462b0	3843	66ed0
+main	632c0	146208	632c4	66ed0	43	'l'	1462b4	3843	66ed0
+main	632c0	146208	632c4	66ed0	44	'm'	1462b8	2309	656d8
+main	632c0	146208	632c4	66ed0	45	'n'	1462bc	2342	6575c
+main	632c0	146208	632c4	66ed0	46	'o'	1462c0	2360	657a4
+main	632c0	146208	632c4	66ed0	47	'p'	1462c4	3103	66340
+main	632c0	146208	632c4	66ed0	48	'q'	1462c8	3193	664a8
+main	632c0	146208	632c4	66ed0	49	'r'	1462cc	3843	66ed0
+main	632c0	146208	632c4	66ed0	50	's'	1462d0	3843	66ed0
+main	632c0	146208	632c4	66ed0	51	't'	1462d4	3724	66cf4
+main	632c0	146208	632c4	66ed0	52	'u'	1462d8	3843	66ed0
+main	632c0	146208	632c4	66ed0	53	'v'	1462dc	3759	66d80
+main	632c0	146208	632c4	66ed0	54	'w'	1462e0	3843	66ed0
+main	632c0	146208	632c4	66ed0	55	'x'	1462e4	3780	66dd4
+main	632c0	146208	632c4	66ed0	56	'y'	1462e8	3843	66ed0
+main	632c0	146208	632c4	66ed0	57	'z'	1462ec	3802	66e2c
+main	63388	1462f0	6338c	63f78	0	'F'	1462f0	66	63494
+main	63388	1462f0	6338c	63f78	1	'G'	1462f4	763	63f78
+main	63388	1462f0	6338c	63f78	2	'H'	1462f8	763	63f78
+main	63388	1462f0	6338c	63f78	3	'I'	1462fc	322	63894
+main	63388	1462f0	6338c	63f78	4	'J'	146300	763	63f78
+main	63388	1462f0	6338c	63f78	5	'K'	146304	763	63f78
+main	63388	1462f0	6338c	63f78	6	'L'	146308	763	63f78
+main	63388	1462f0	6338c	63f78	7	'M'	14630c	763	63f78
+main	63388	1462f0	6338c	63f78	8	'N'	146310	763	63f78
+main	63388	1462f0	6338c	63f78	9	'O'	146314	763	63f78
+main	63388	1462f0	6338c	63f78	10	'P'	146318	496	63b4c
+main	63388	1462f0	6338c	63f78	11	'Q'	14631c	763	63f78
+main	63388	1462f0	6338c	63f78	12	'R'	146320	763	63f78
+main	63388	1462f0	6338c	63f78	13	'S'	146324	573	63c80
+main	63388	1462f0	6338c	63f78	14	'T'	146328	763	63f78
+main	63388	1462f0	6338c	63f78	15	'U'	14632c	763	63f78
+main	63388	1462f0	6338c	63f78	16	'V'	146330	677	63e20
+main	63388	1462f0	6338c	63f78	17	'W'	146334	763	63f78
+main	63388	1462f0	6338c	63f78	18	'X'	146338	763	63f78
+main	63388	1462f0	6338c	63f78	19	'Y'	14633c	763	63f78
+main	63388	1462f0	6338c	63f78	20	'Z'	146340	763	63f78
+main	63388	1462f0	6338c	63f78	21	'['	146344	763	63f78
+main	63388	1462f0	6338c	63f78	22	'\\'	146348	763	63f78
+main	63388	1462f0	6338c	63f78	23	']'	14634c	763	63f78
+main	63388	1462f0	6338c	63f78	24	'^'	146350	763	63f78
+main	63388	1462f0	6338c	63f78	25	'_'	146354	763	63f78
+main	63388	1462f0	6338c	63f78	26	'`'	146358	763	63f78
+main	63388	1462f0	6338c	63f78	27	'a'	14635c	763	63f78
+main	63388	1462f0	6338c	63f78	28	'b'	146360	763	63f78
+main	63388	1462f0	6338c	63f78	29	'c'	146364	763	63f78
+main	63388	1462f0	6338c	63f78	30	'd'	146368	0	6338c
+main	63388	1462f0	6338c	63f78	31	'e'	14636c	32	6340c
+main	63388	1462f0	6338c	63f78	32	'f'	146370	111	63548
+main	63388	1462f0	6338c	63f78	33	'g'	146374	763	63f78
+main	63388	1462f0	6338c	63f78	34	'h'	146378	239	63748
+main	63388	1462f0	6338c	63f78	35	'i'	14637c	312	6386c
+main	63388	1462f0	6338c	63f78	36	'j'	146380	763	63f78
+main	63388	1462f0	6338c	63f78	37	'k'	146384	763	63f78
+main	63388	1462f0	6338c	63f78	38	'l'	146388	763	63f78
+main	63388	1462f0	6338c	63f78	39	'm'	14638c	375	63968
+main	63388	1462f0	6338c	63f78	40	'n'	146390	410	639f4
+main	63388	1462f0	6338c	63f78	41	'o'	146394	763	63f78
+main	63388	1462f0	6338c	63f78	42	'p'	146398	430	63a44
+main	63388	1462f0	6338c	63f78	43	'q'	14639c	763	63f78
+main	63388	1462f0	6338c	63f78	44	'r'	1463a0	546	63c14
+main	63388	1462f0	6338c	63f78	45	's'	1463a4	593	63cd0
+main	63388	1462f0	6338c	63f78	46	't'	1463a8	607	63d08
+main	63388	1462f0	6338c	63f78	47	'u'	1463ac	763	63f78
+main	63388	1462f0	6338c	63f78	48	'v'	1463b0	634	63d74
+main	63388	1462f0	6338c	63f78	49	'w'	1463b4	711	63ea8
+find_variable	70070	147ef0	70074	7096c	0		147ef0	9	70098
+find_variable	70070	147ef0	70074	7096c	1		147ef4	0	70074
+find_variable	70070	147ef0	70074	7096c	2		147ef8	20	700c4
+find_variable	70070	147ef0	70074	7096c	3		147efc	43	70120
+find_variable	70070	147ef0	70074	7096c	4		147f00	31	700f0
+find_variable	70070	147ef0	70074	7096c	5		147f04	55	70150
+find_variable	70070	147ef0	70074	7096c	6		147f08	73	70198
+find_variable	70070	147ef0	70074	7096c	7		147f0c	239	70430
+find_variable	70070	147ef0	70074	7096c	8		147f10	239	70430
+find_variable	70070	147ef0	70074	7096c	9		147f14	215	703d0
+find_variable	70070	147ef0	70074	7096c	10		147f18	227	70400
+find_variable	70070	147ef0	70074	7096c	11		147f1c	153	702d8
+find_variable	70070	147ef0	70074	7096c	12		147f20	193	70378
+find_variable	70070	147ef0	70074	7096c	13		147f24	511	70870
+find_variable	70070	147ef0	70074	7096c	14		147f28	389	70688
+find_variable	70070	147ef0	70074	7096c	15		147f2c	392	70694
+find_variable	70070	147ef0	70074	7096c	16		147f30	395	706a0
+find_variable	70070	147ef0	70074	7096c	17		147f34	398	706ac
+find_variable	70070	147ef0	70074	7096c	18		147f38	401	706b8
+find_variable	70070	147ef0	70074	7096c	19		147f3c	410	706dc
+find_variable	70070	147ef0	70074	7096c	20		147f40	404	706c4
+find_variable	70070	147ef0	70074	7096c	21		147f44	407	706d0
+find_variable	70070	147ef0	70074	7096c	22		147f48	413	706e8
+find_variable	70070	147ef0	70074	7096c	23		147f4c	84	701c4
+find_variable	70070	147ef0	70074	7096c	24		147f50	122	7025c
+find_variable	70070	147ef0	70074	7096c	25		147f54	94	701ec
+find_variable	70070	147ef0	70074	7096c	26		147f58	524	708a4
+find_variable	70070	147ef0	70074	7096c	27		147f5c	542	708ec
+find_variable	70070	147ef0	70074	7096c	28		147f60	561	70938
+find_variable	70070	147ef0	70074	7096c	29		147f64	571	70960
+eval_condition	71718	148598	7171c	731b0	0	<	148598	448	71e1c
+eval_condition	71718	148598	7171c	731b0	1	<=	14859c	448	71e1c
+eval_condition	71718	148598	7171c	731b0	2	=	1485a0	448	71e1c
+eval_condition	71718	148598	7171c	731b0	3	==	1485a4	448	71e1c
+eval_condition	71718	148598	7171c	731b0	4	>	1485a8	448	71e1c
+eval_condition	71718	148598	7171c	731b0	5	>=	1485ac	448	71e1c
+eval_condition	71718	148598	7171c	731b0	6	acl	1485b0	326	71c34
+eval_condition	71718	148598	7171c	731b0	7	and	1485b4	1000	726bc
+eval_condition	71718	148598	7171c	731b0	8	bool	1485b8	1449	72dc0
+eval_condition	71718	148598	7171c	731b0	9	bool_lax	1485bc	1449	72dc0
+eval_condition	71718	148598	7171c	731b0	10	crypteq	1485c0	448	71e1c
+eval_condition	71718	148598	7171c	731b0	11	def	1485c4	0	7171c
+eval_condition	71718	148598	7171c	731b0	12	eq	1485c8	448	71e1c
+eval_condition	71718	148598	7171c	731b0	13	eqi	1485cc	448	71e1c
+eval_condition	71718	148598	7171c	731b0	14	exists	1485d0	185	71a00
+eval_condition	71718	148598	7171c	731b0	15	first_delivery	1485d4	148	7196c
+eval_condition	71718	148598	7171c	731b0	16	forall	1485d8	1133	728d0
+eval_condition	71718	148598	7171c	731b0	17	forall_json	1485dc	1142	728f4
+eval_condition	71718	148598	7171c	731b0	18	forall_jsons	1485e0	1153	72920
+eval_condition	71718	148598	7171c	731b0	19	forany	1485e4	1137	728e0
+eval_condition	71718	148598	7171c	731b0	20	forany_json	1485e8	1147	72908
+eval_condition	71718	148598	7171c	731b0	21	forany_jsons	1485ec	1159	72938
+eval_condition	71718	148598	7171c	731b0	22	ge	1485f0	448	71e1c
+eval_condition	71718	148598	7171c	731b0	23	gei	1485f4	448	71e1c
+eval_condition	71718	148598	7171c	731b0	24	gt	1485f8	448	71e1c
+eval_condition	71718	148598	7171c	731b0	25	gti	1485fc	448	71e1c
+eval_condition	71718	148598	7171c	731b0	26	inlist	148600	448	71e1c
+eval_condition	71718	148598	7171c	731b0	27	inlisti	148604	448	71e1c
+eval_condition	71718	148598	7171c	731b0	28	isip	148608	185	71a00
+eval_condition	71718	148598	7171c	731b0	29	isip4	14860c	185	71a00
+eval_condition	71718	148598	7171c	731b0	30	isip6	148610	185	71a00
+eval_condition	71718	148598	7171c	731b0	31	ldapauth	148614	185	71a00
+eval_condition	71718	148598	7171c	731b0	32	le	148618	448	71e1c
+eval_condition	71718	148598	7171c	731b0	33	lei	14861c	448	71e1c
+eval_condition	71718	148598	7171c	731b0	34	lt	148620	448	71e1c
+eval_condition	71718	148598	7171c	731b0	35	lti	148624	448	71e1c
+eval_condition	71718	148598	7171c	731b0	36	match	148628	448	71e1c
+eval_condition	71718	148598	7171c	731b0	37	match_address	14862c	447	71e18
+eval_condition	71718	148598	7171c	731b0	38	match_domain	148630	447	71e18
+eval_condition	71718	148598	7171c	731b0	39	match_ip	148634	447	71e18
+eval_condition	71718	148598	7171c	731b0	40	match_local_part	148638	447	71e18
+eval_condition	71718	148598	7171c	731b0	41	or	14863c	1000	726bc
+eval_condition	71718	148598	7171c	731b0	42	pam	148640	185	71a00
+eval_condition	71718	148598	7171c	731b0	43	pwcheck	148644	185	71a00
+eval_condition	71718	148598	7171c	731b0	44	queue_running	148648	166	719b4
+eval_condition	71718	148598	7171c	731b0	45	radius	14864c	185	71a00
+eval_condition	71718	148598	7171c	731b0	46	saslauthd	148650	1772	732cc
+eval_condition	720c8	148654	720cc	72694	0	<	148654	21	72120
+eval_condition	720c8	148654	720cc	72694	1	<=	148658	28	7213c
+eval_condition	720c8	148654	720cc	72694	2	=	14865c	0	720cc
+eval_condition	720c8	148654	720cc	72694	3	==	148660	0	720cc
+eval_condition	720c8	148654	720cc	72694	4	>	148664	7	720e8
+eval_condition	720c8	148654	720cc	72694	5	>=	148668	14	72104
+eval_condition	720c8	148654	720cc	72694	6	acl	14866c	370	72694
+eval_condition	720c8	148654	720cc	72694	7	and	148670	370	72694
+eval_condition	720c8	148654	720cc	72694	8	bool	148674	370	72694
+eval_condition	720c8	148654	720cc	72694	9	bool_lax	148678	370	72694
+eval_condition	720c8	148654	720cc	72694	10	crypteq	14867c	1162	732f4
+eval_condition	720c8	148654	720cc	72694	11	def	148680	370	72694
+eval_condition	720c8	148654	720cc	72694	12	eq	148684	65	721d0
+eval_condition	720c8	148654	720cc	72694	13	eqi	148688	73	721f0
+eval_condition	720c8	148654	720cc	72694	14	exists	14868c	370	72694
+eval_condition	720c8	148654	720cc	72694	15	first_delivery	148690	370	72694
+eval_condition	720c8	148654	720cc	72694	16	forall	148694	370	72694
+eval_condition	720c8	148654	720cc	72694	17	forall_json	148698	370	72694
+eval_condition	720c8	148654	720cc	72694	18	forall_jsons	14869c	370	72694
+eval_condition	720c8	148654	720cc	72694	19	forany	1486a0	370	72694
+eval_condition	720c8	148654	720cc	72694	20	forany_json	1486a4	370	72694
+eval_condition	720c8	148654	720cc	72694	21	forany_jsons	1486a8	370	72694
+eval_condition	720c8	148654	720cc	72694	22	ge	1486ac	97	72250
+eval_condition	720c8	148654	720cc	72694	23	gei	1486b0	105	72270
+eval_condition	720c8	148654	720cc	72694	24	gt	1486b4	81	72210
+eval_condition	720c8	148654	720cc	72694	25	gti	1486b8	89	72230
+eval_condition	720c8	148654	720cc	72694	26	inlist	1486bc	283	72538
+eval_condition	720c8	148654	720cc	72694	27	inlisti	1486c0	283	72538
+eval_condition	720c8	148654	720cc	72694	28	isip	1486c4	370	72694
+eval_condition	720c8	148654	720cc	72694	29	isip4	1486c8	370	72694
+eval_condition	720c8	148654	720cc	72694	30	isip6	1486cc	370	72694
+eval_condition	720c8	148654	720cc	72694	31	ldapauth	1486d0	370	72694
+eval_condition	720c8	148654	720cc	72694	32	le	1486d4	49	72190
+eval_condition	720c8	148654	720cc	72694	33	lei	1486d8	57	721b0
+eval_condition	720c8	148654	720cc	72694	34	lt	1486dc	35	72158
+eval_condition	720c8	148654	720cc	72694	35	lti	1486e0	42	72174
+eval_condition	720c8	148654	720cc	72694	36	match	1486e4	113	72290
+eval_condition	720c8	148654	720cc	72694	37	match_address	1486e8	139	722f8
+eval_condition	720c8	148654	720cc	72694	38	match_domain	1486ec	154	72334
+eval_condition	720c8	148654	720cc	72694	39	match_ip	1486f0	169	72370
+eval_condition	720c8	148654	720cc	72694	40	match_local_part	1486f4	232	7246c
+expand_string_internal	76064	14a338	76068	7aae0	0	acl	14a338	0	76068
+expand_string_internal	76064	14a338	76068	7aae0	1	authresults	14a33c	84	761b8
+expand_string_internal	76064	14a338	76068	7aae0	2	certextract	14a340	3484	796d8
+expand_string_internal	76064	14a338	76068	7aae0	3	dlfunc	14a344	4634	7a8d0
+expand_string_internal	76064	14a338	76068	7aae0	4	env	14a348	4640	7a8e8
+expand_string_internal	76064	14a338	76068	7aae0	5	extract	14a34c	2592	788e8
+expand_string_internal	76064	14a338	76068	7aae0	6	filter	14a350	3679	799e4
+expand_string_internal	76064	14a338	76068	7aae0	7	hash	14a354	1973	77f3c
+expand_string_internal	76064	14a338	76068	7aae0	8	hmac	14a358	2118	78180
+expand_string_internal	76064	14a338	76068	7aae0	9	if	14a35c	135	76284
+expand_string_internal	76064	14a338	76068	7aae0	10	length	14a360	1973	77f3c
+expand_string_internal	76064	14a338	76068	7aae0	11	listextract	14a364	3186	79230
+expand_string_internal	76064	14a338	76068	7aae0	12	listquote	14a368	3423	795e4
+expand_string_internal	76064	14a338	76068	7aae0	13	lookup	14a36c	240	76428
+expand_string_internal	76064	14a338	76068	7aae0	14	map	14a370	3679	799e4
+expand_string_internal	76064	14a338	76068	7aae0	15	nhash	14a374	1973	77f3c
+expand_string_internal	76064	14a338	76068	7aae0	16	perl	14a378	589	7699c
+expand_string_internal	76064	14a338	76068	7aae0	17	prvs	14a37c	595	769b4
+expand_string_internal	76064	14a338	76068	7aae0	18	prvscheck	14a380	743	76c04
+expand_string_internal	76064	14a338	76068	7aae0	19	readfile	14a384	1116	771d8
+expand_string_internal	76064	14a338	76068	7aae0	20	readsocket	14a388	1183	772e4
+expand_string_internal	76064	14a338	76068	7aae0	21	reduce	14a38c	3679	799e4
+expand_string_internal	76064	14a338	76068	7aae0	22	run	14a390	1519	77824
+expand_string_internal	76064	14a338	76068	7aae0	23	sg	14a394	2357	7853c
+expand_string_internal	76064	14a338	76068	7aae0	24	sort	14a398	4167	7a184
+expand_string_internal	76064	14a338	76068	7aae0	25	substr	14a39c	1973	77f3c
+expand_string_internal	76064	14a338	76068	7aae0	26	tr	14a3a0	1897	77e0c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	0	from_utf8	14a3a4	1601	7c664
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	1	local_part	14a3a8	1068	7be10
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	2	quote_local_part	14a3ac	1267	7c12c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	3	reverse_ip	14a3b0	2473	7d404
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	4	time_eval	14a3b4	1979	7cc4c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	5	time_interval	14a3b8	2014	7ccd8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	6	address	14a3bc	1068	7be10
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	7	addresses	14a3c0	1114	7bec8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	8	base32	14a3c4	0	7ad60
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	9	base32d	14a3c8	66	7ae68
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	10	base62	14a3cc	122	7af48
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	11	base62d	14a3d0	152	7afc0
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	12	base64	14a3d4	2045	7cd54
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	13	base64d	14a3d8	2070	7cdb8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	14	domain	14a3dc	1068	7be10
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	15	escape	14a3e0	1886	7cad8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	16	escape8bit	14a3e4	1895	7cafc
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	17	eval	14a3e8	1931	7cb8c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	18	eval10	14a3ec	1931	7cb8c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	19	expand	14a3f0	213	7b0b4
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	20	h	14a3f4	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	21	hash	14a3f8	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	22	headerwrap	14a3fc	592	7b6a0
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	23	hex2b64	14a400	652	7b790
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	24	hexquote	14a404	771	7b96c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	25	ipv6denorm	14a408	1000	7bd00
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	26	ipv6norm	14a40c	1000	7bd00
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	27	l	14a410	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	28	lc	14a414	250	7b148
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	29	length	14a418	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	30	listcount	14a41c	810	7ba08
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	31	listnamed	14a420	846	7ba98
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	32	mask	14a424	860	7bad0
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	33	md5	14a428	304	7b220
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	34	nh	14a42c	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	35	nhash	14a430	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	36	quote	14a434	1267	7c12c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	37	randint	14a438	2450	7d3a8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	38	rfc2047	14a43c	1553	7c5a4
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	39	rfc2047d	14a440	1570	7c5e8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	40	rxquote	14a444	1518	7c518
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	41	s	14a448	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	42	sha1	14a44c	357	7b2f4
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	43	sha2	14a450	410	7b3c8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	44	sha256	14a454	410	7b3c8
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	45	sha3	14a458	511	7b55c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	46	stat	14a45c	2272	7d0e0
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	47	str2b64	14a460	2045	7cd54
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	48	strlen	14a464	2097	7ce24
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	49	substr	14a468	2111	7ce5c
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	50	uc	14a46c	277	7b1b4
+expand_string_internal	7ad5c	14a3a4	7ad60	7d474	51	utf8clean	14a470	1678	7c798
+read_command	814ec	14b4d4	814f0	82684	0	add	14b4d4	0	814f0
+read_command	814ec	14b4d4	814f0	82684	1	defer	14b4d8	468	81c40
+read_command	814ec	14b4d4	814f0	82684	2	deliver	14b4dc	30	81568
+read_command	814ec	14b4d4	814f0	82684	3	elif	14b4e0	405	81b44
+read_command	814ec	14b4d4	814f0	82684	4	else	14b4e4	405	81b44
+read_command	814ec	14b4d4	814f0	82684	5	endif	14b4e8	405	81b44
+read_command	814ec	14b4d4	814f0	82684	6	finish	14b4ec	549	81d84
+read_command	814ec	14b4d4	814f0	82684	7	fail	14b4f0	471	81c4c
+read_command	814ec	14b4d4	814f0	82684	8	freeze	14b4f4	474	81c58
+read_command	814ec	14b4d4	814f0	82684	9	headers	14b4f8	0	814f0
+read_command	814ec	14b4d4	814f0	82684	10	if	14b4fc	584	81e10
+read_command	814ec	14b4d4	814f0	82684	11	logfile	14b500	30	81568
+read_command	814ec	14b4d4	814f0	82684	12	logwrite	14b504	30	81568
+read_command	814ec	14b4d4	814f0	82684	13	mail	14b508	772	82100
+read_command	814ec	14b4d4	814f0	82684	14	noerror	14b50c	1099	8261c
+read_command	814ec	14b4d4	814f0	82684	15	pipe	14b510	30	81568
+read_command	814ec	14b4d4	814f0	82684	16	save	14b514	30	81568
+read_command	814ec	14b4d4	814f0	82684	17	seen	14b518	1045	82544
+read_command	814ec	14b4d4	814f0	82684	18	testprint	14b51c	30	81568
+read_command	814ec	14b4d4	814f0	82684	19	unseen	14b520	1045	82544
+read_command	814ec	14b4d4	814f0	82684	20	vacation	14b524	772	82100
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	0	'\t'	155470	119	ae398
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	1	'\n'	155474	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	2	'\x0b'	155478	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	3	'\x0c'	15547c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	4	'\r'	155480	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	5	'\x0e'	155484	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	6	'\x0f'	155488	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	7	'\x10'	15548c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	8	'\x11'	155490	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	9	'\x12'	155494	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	10	'\x13'	155498	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	11	'\x14'	15549c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	12	'\x15'	1554a0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	13	'\x16'	1554a4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	14	'\x17'	1554a8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	15	'\x18'	1554ac	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	16	'\x19'	1554b0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	17	'\x1a'	1554b4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	18	'\x1b'	1554b8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	19	'\x1c'	1554bc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	20	'\x1d'	1554c0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	21	'\x1e'	1554c4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	22	'\x1f'	1554c8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	23	' '	1554cc	119	ae398
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	24	'!'	1554d0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	25	'"'	1554d4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	26	'#'	1554d8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	27	'$'	1554dc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	28	'%'	1554e0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	29	'&'	1554e4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	30	"'"	1554e8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	31	'('	1554ec	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	32	')'	1554f0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	33	'*'	1554f4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	34	'+'	1554f8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	35	','	1554fc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	36	'-'	155500	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	37	'.'	155504	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	38	'/'	155508	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	39	'0'	15550c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	40	'1'	155510	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	41	'2'	155514	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	42	'3'	155518	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	43	'4'	15551c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	44	'5'	155520	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	45	'6'	155524	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	46	'7'	155528	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	47	'8'	15552c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	48	'9'	155530	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	49	':'	155534	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	50	';'	155538	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	51	'<'	15553c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	52	'='	155540	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	53	'>'	155544	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	54	'?'	155548	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	55	'@'	15554c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	56	'A'	155550	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	57	'B'	155554	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	58	'C'	155558	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	59	'D'	15555c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	60	'E'	155560	54	ae294
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	61	'F'	155564	60	ae2ac
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	62	'G'	155568	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	63	'H'	15556c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	64	'I'	155570	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	65	'J'	155574	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	66	'K'	155578	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	67	'L'	15557c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	68	'M'	155580	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	69	'N'	155584	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	70	'O'	155588	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	71	'P'	15558c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	72	'Q'	155590	72	ae2dc
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	73	'R'	155594	78	ae2f4
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	74	'S'	155598	84	ae30c
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	75	'T'	15559c	66	ae2c4
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	76	'U'	1555a0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	77	'V'	1555a4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	78	'W'	1555a8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	79	'X'	1555ac	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	80	'Y'	1555b0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	81	'Z'	1555b4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	82	'['	1555b8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	83	'\\'	1555bc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	84	']'	1555c0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	85	'^'	1555c4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	86	'_'	1555c8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	87	'`'	1555cc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	88	'a'	1555d0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	89	'b'	1555d4	42	ae264
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	90	'c'	1555d8	36	ae24c
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	91	'd'	1555dc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	92	'e'	1555e0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	93	'f'	1555e4	24	ae21c
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	94	'g'	1555e8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	95	'h'	1555ec	12	ae1ec
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	96	'i'	1555f0	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	97	'j'	1555f4	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	98	'k'	1555f8	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	99	'l'	1555fc	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	100	'm'	155600	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	101	'n'	155604	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	102	'o'	155608	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	103	'p'	15560c	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	104	'q'	155610	0	ae1bc
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	105	'r'	155614	48	ae27c
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	106	's'	155618	18	ae204
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	107	't'	15561c	30	ae234
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	108	'u'	155620	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	109	'v'	155624	109	ae370
+readconf_one_rewrite	ae1b8	155470	ae1bc	ae370	110	'w'	155628	6	ae1d4
+print_ol	b0a18	155b68	b0a1c	b154c	0		155b68	0	b0a1c
+print_ol	b0a18	155b68	b0a1c	b154c	1		155b6c	21	b0a70
+print_ol	b0a18	155b68	b0a1c	b154c	2		155b70	140	b0c4c
+print_ol	b0a18	155b68	b0a1c	b154c	3		155b74	35	b0aa8
+print_ol	b0a18	155b68	b0a1c	b154c	4		155b78	85	b0b70
+print_ol	b0a18	155b68	b0a1c	b154c	5		155b7c	154	b0c84
+print_ol	b0a18	155b68	b0a1c	b154c	6		155b80	564	b12ec
+print_ol	b0a18	155b68	b0a1c	b154c	7		155b84	688	b14dc
+print_ol	b0a18	155b68	b0a1c	b154c	8		155b88	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	9		155b8c	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	10		155b90	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	11		155b94	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	12		155b98	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	13		155b9c	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	14		155ba0	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	15		155ba4	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	16		155ba8	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	17		155bac	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	18		155bb0	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	19		155bb4	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	20		155bb8	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	21		155bbc	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	22		155bc0	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	23		155bc4	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	24		155bc8	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	25		155bcc	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	26		155bd0	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	27		155bd4	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	28		155bd8	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	29		155bdc	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	30		155be0	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	31		155be4	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	32		155be8	619	b13c8
+print_ol	b0a18	155b68	b0a1c	b154c	33		155bec	688	b14dc
+print_ol	b0a18	155b68	b0a1c	b154c	34		155bf0	688	b14dc
+print_ol	b0a18	155b68	b0a1c	b154c	35		155bf4	640	b141c
+print_ol	b0a18	155b68	b0a1c	b154c	36		155bf8	716	b154c
+print_ol	b0a18	155b68	b0a1c	b154c	37		155bfc	0	b0a1c
+print_ol	b0a18	155b68	b0a1c	b154c	38		155c00	576	b131c
+print_ol	b0a18	155b68	b0a1c	b154c	39		155c04	282	b0e84
+print_ol	b0a18	155b68	b0a1c	b154c	40		155c08	379	b1008
+print_ol	b0a18	155b68	b0a1c	b154c	41		155c0c	416	b109c
+print_ol	b0a18	155b68	b0a1c	b154c	42		155c10	490	b11c4
+print_ol	b0a18	155b68	b0a1c	b154c	43		155c14	227	b0da8
+print_ol	b0a18	155b68	b0a1c	b154c	44		155c18	319	b0f18
+print_ol	b0a18	155b68	b0a1c	b154c	45		155c1c	703	b1518
+smtp_setup_msg	db144	15ea9c	db148	dff3c	0	helo	15ea9c	309	db61c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	1	ehlo	15eaa0	338	db690
+smtp_setup_msg	db144	15ea9c	db148	dff3c	2	data	15eaa4	3241	de3ec
+smtp_setup_msg	db144	15ea9c	db148	dff3c	3	vrfy	15eaa8	3548	de8b8
+smtp_setup_msg	db144	15ea9c	db148	dff3c	4	expn	15eaac	3731	deb94
+smtp_setup_msg	db144	15ea9c	db148	dff3c	5	noop	15eab0	4212	df318
+smtp_setup_msg	db144	15ea9c	db148	dff3c	6	etrn	15eab4	4446	df6c0
+smtp_setup_msg	db144	15ea9c	db148	dff3c	7	starttls	15eab8	3829	ded1c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	8	reserved	15eabc	4989	dff3c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	9	reserved	15eac0	4989	dff3c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	10	mail from:	15eac4	1382	dc6e0
+smtp_setup_msg	db144	15ea9c	db148	dff3c	11	rcpt to:	15eac8	2382	dd680
+smtp_setup_msg	db144	15ea9c	db148	dff3c	12	rset	15eacc	4202	df2f0
+smtp_setup_msg	db144	15ea9c	db148	dff3c	13	reserved	15ead0	4989	dff3c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	14	bdat	15ead4	3136	de248
+smtp_setup_msg	db144	15ea9c	db148	dff3c	15	auth	15ead8	0	db148
+smtp_setup_msg	db144	15ea9c	db148	dff3c	16	quit	15eadc	4196	df2d8
+smtp_setup_msg	db144	15ea9c	db148	dff3c	17	help	15eae0	4237	df37c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	18	EOF	15eae4	4319	df4c4
+smtp_setup_msg	db144	15ea9c	db148	dff3c	19	unknown / too long	15eae8	4989	dff3c
+smtp_setup_msg	db144	15ea9c	db148	dff3c	20	unexpected argument	15eaec	4827	dfcb4
+smtp_setup_msg	db144	15ea9c	db148	dff3c	21	NUL	15eaf0	4835	dfcd4
+smtp_setup_msg	db144	15ea9c	db148	dff3c	22	synchronization failure	15eaf4	4852	dfd18
+smtp_setup_msg	db144	15ea9c	db148	dff3c	23	non-mail limit	15eaf8	4933	dfe5c

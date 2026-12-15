@@ -1,0 +1,34 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Verification callouts and cut-through delivery"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Check";
+  "Check" [label="Check", tooltip="Look up callout or choose a peer. @ 105440 1056bc 1058fc"];
+  "Peer" [label="Peer", tooltip="smtp_setup_conn used for a verification connection. @ 105bd4 105c6c"];
+  "Test" [label="Test", tooltip="MAIL and RCPT for the address under test. @ 106188 106204"];
+  "Postmaster" [label="Postmaster", tooltip="Separate postmaster probe. @ 1063ac 106458"];
+  "Held" [label="Held", tooltip="Retained transport context in cutthrough. @ 106a0c 106a50 106c44"];
+  "Stream" [label="Stream", tooltip="Peer accepted DATA. @ 107824 107848 107850"];
+  "End" [label="End", tooltip="Return verification or delivery outcome. @ 106f3c 1070bc 107e98", peripheries=2];
+  "Check" -> "End" [label="cache sufficient / use cached result", tooltip="1056bc 1056d4 1070bc"];
+  "Check" -> "Peer" [label="new peer / set up connection", tooltip="1057fc 105bd4 105c6c"];
+  "Check" -> "Held" [label="use held peer / try another recipient", tooltip="1058fc 105090 1050c8"];
+  "Peer" -> "Test" [label="random probe, reset succeeds / probe then RSET and test address", tooltip="105e6c 105ef0 105f20 106188"];
+  "Peer" -> "Peer" [label="probe requires reopening / reopen connection", tooltip="105f7c 105bd4"];
+  "Peer" -> "Test" [label="ordinary check / test requested address", tooltip="106188"];
+  "Peer" -> "End" [label="no peer usable / return callout result", tooltip="105bd4 105c6c 1070bc"];
+  "Test" -> "Postmaster" [label="check postmaster / cancel cut-through, RSET and probe", tooltip="1062dc 10632c 10635c 106458"];
+  "Test" -> "Held" [label="keep connection / retain transport context", tooltip="10682c 106a0c 106c44"];
+  "Test" -> "End" [label="finish / close when needed, cache result", tooltip="106d4c 106d7c 106dac 106f3c"];
+  "Postmaster" -> "End" [label="finish / close when needed, cache result", tooltip="106d4c 106d7c 106dac 106f3c"];
+  "Postmaster" -> "End" [label="unqualified fallback / send RCPT TO:<postmaster> then finish", tooltip="106494 1064a0 1064d0 106f3c"];
+  "Held" -> "Held" [label="additional recipient / send RCPT and check reply", tooltip="105090 1050a0 1050c8"];
+  "Held" -> "Stream" [label="DATA 3xx / send DATA, begin forwarding", tooltip="107828 10782c 107848 107854"];
+  "Held" -> "End" [label="cancel or release / close or detach", tooltip="107c6c 107d18"];
+  "Stream" -> "Stream" [label="content / send header or body bytes", tooltip="1078f0 1074f4 b78f0"];
+  "Stream" -> "End" [label="final 2xx / send dot, log delivery and close", tooltip="107dd0 107e24 107e6c 107e98"];
+  "Stream" -> "End" [label="final 4xx or 5xx / send dot, log temporary or permanent rejection", tooltip="107dd0 107e24 107e5c 107e74 107eb4 107ed0"];
+  "Stream" -> "End" [label="I/O failure / cancel forwarding", tooltip="1074b0 107590 1076b8"];
+}

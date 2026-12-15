@@ -1,0 +1,33 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Pipelined RCPT result bits"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "0";
+  "0" [label="0", tooltip="No 2xx or 5xx yet. @ 124dec"];
+  "1" [label="1", tooltip="At least one 2xx. @ 125150"];
+  "2" [label="2", tooltip="At least one 5xx. @ 125410"];
+  "3" [label="3", tooltip="Both 2xx and 5xx occurred. @ 125150 125410"];
+  "End" [label="End", tooltip="Return from sync_responses. @ 125904 125910", peripheries=2];
+  "0" -> "1" [label="RCPT 2xx / mark accepted", tooltip="125140 125150 125154"];
+  "0" -> "2" [label="RCPT 5xx / mark failed", tooltip="1253f8 125408 125410 125414"];
+  "0" -> "0" [label="RCPT 4xx / mark deferred", tooltip="12541c 125424 1254d0"];
+  "0" -> "End" [label="normal return / return 0", tooltip="1258dc 125904"];
+  "0" -> "End" [label="DATA error, no earlier good recipients / return 0", tooltip="1257b0 1257bc 1257c4 1258d4 1258dc"];
+  "1" -> "1" [label="RCPT 2xx / mark accepted", tooltip="125140 125150 125154"];
+  "1" -> "3" [label="RCPT 5xx / mark failed", tooltip="1253f8 125408 125410 125414"];
+  "1" -> "1" [label="RCPT 4xx / mark deferred", tooltip="12541c 125424 1254d0"];
+  "1" -> "End" [label="normal return / return 1", tooltip="1258dc 125904"];
+  "1" -> "End" [label="DATA error, no earlier good recipients / return -3", tooltip="1257b0 1257bc 1257c4 12585c"];
+  "2" -> "3" [label="RCPT 2xx / mark accepted", tooltip="125140 125150 125154"];
+  "2" -> "2" [label="RCPT 5xx / mark failed", tooltip="1253f8 125408 125410 125414"];
+  "2" -> "2" [label="RCPT 4xx / mark deferred", tooltip="12541c 125424 1254d0"];
+  "2" -> "End" [label="normal return / return 2", tooltip="1258dc 125904"];
+  "2" -> "End" [label="DATA error, no earlier good recipients / return 2", tooltip="1257b0 1257bc 1257c4 1258d4 1258dc"];
+  "3" -> "3" [label="RCPT 2xx / mark accepted", tooltip="125140 125150 125154"];
+  "3" -> "3" [label="RCPT 5xx / mark failed", tooltip="1253f8 125408 125410 125414"];
+  "3" -> "3" [label="RCPT 4xx / mark deferred", tooltip="12541c 125424 1254d0"];
+  "3" -> "End" [label="normal return / return 3", tooltip="1258dc 125904"];
+  "3" -> "End" [label="DATA error, no earlier good recipients / return -3", tooltip="1257b0 1257bc 1257c4 12585c"];
+}

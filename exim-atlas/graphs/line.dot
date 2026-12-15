@@ -1,0 +1,21 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="SMTP command line input"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Clean";
+  "Clean" [label="Clean", tooltip="Count zero initially, NUL flag clear. @ d555c d5560"];
+  "NUL" [label="NUL", tooltip="The reader has replaced a NUL with a question mark. @ d55bc d55c4"];
+  "End" [label="End", tooltip="Stop scanning this line. @ d5714 d5720 d5abc", peripheries=2];
+  "Clean" -> "NUL" [label="NUL / store ? and increment length", tooltip="d55b4 d55bc d55c0 d55dc d55f0"];
+  "Clean" -> "Clean" [label="byte / store byte and increment length", tooltip="d55b4 d55dc d55f0"];
+  "Clean" -> "End" [label="overflow / ID 19", tooltip="d5588 d5590 d55a4"];
+  "Clean" -> "End" [label="EOF / ID 18", tooltip="d561c d5658 d565c"];
+  "Clean" -> "End" [label="LF / trim trailing whitespace and match commands", tooltip="d5614 d567c d56b8 d5710 d5720"];
+  "NUL" -> "NUL" [label="NUL / store ? and increment length", tooltip="d55b4 d55bc d55c0 d55dc d55f0"];
+  "NUL" -> "NUL" [label="byte / store byte and increment length", tooltip="d55b4 d55dc d55f0"];
+  "NUL" -> "End" [label="overflow / ID 19", tooltip="d5588 d5590 d55a4"];
+  "NUL" -> "End" [label="EOF / ID 18", tooltip="d561c d5658 d565c"];
+  "NUL" -> "End" [label="LF / ID 21", tooltip="d5614 d570c d5714"];
+}

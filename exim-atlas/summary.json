@@ -1,0 +1,169 @@
+{
+  "sha256": "8962b1345a035479f43e5ee47ee42b47ec575ac7c062b3d0a16215ed8f4b328b",
+  "entry": "0x30a70",
+  "executable_words": 274623,
+  "blocks": 64953,
+  "control_partition": [
+    2194,
+    12057,
+    27888,
+    36290,
+    38865,
+    39572,
+    39853,
+    39988,
+    40070,
+    40130,
+    40166,
+    40192,
+    40208,
+    40217,
+    40224,
+    40230,
+    40236,
+    40239,
+    40242,
+    40245,
+    40248,
+    40250,
+    40251,
+    40252,
+    40253,
+    40254,
+    40255,
+    40256,
+    40256
+  ],
+  "terminators": {
+    "bl": 16712,
+    "ret": 1748,
+    "br": 546,
+    "cbz": 4,
+    "b": 9523,
+    "b.eq": 9518,
+    "cbnz": 1,
+    "b.ne": 6781,
+    "b.ls": 263,
+    "b.le": 747,
+    "b.gt": 744,
+    "b.ge": 568,
+    "b.lt": 475,
+    "blr": 115,
+    "b.lo": 76,
+    "b.hs": 45,
+    "b.pl": 3,
+    "b.mi": 2,
+    "b.hi": 123,
+    "udf": 11210
+  },
+  "jump_tables": 13,
+  "jump_entries": 556,
+  "evidence_sites": 954,
+  "machines": {
+    "smtp": {
+      "states": 23,
+      "transitions": 133,
+      "witnesses": 253
+    },
+    "server": {
+      "states": 16,
+      "transitions": 228,
+      "witnesses": 120
+    },
+    "greeting": {
+      "states": 4,
+      "transitions": 28,
+      "witnesses": 6
+    },
+    "chunking": {
+      "states": 4,
+      "transitions": 25,
+      "witnesses": 6
+    },
+    "batch": {
+      "states": 4,
+      "transitions": 24,
+      "witnesses": 6
+    },
+    "closedown": {
+      "states": 3,
+      "transitions": 6,
+      "witnesses": 3
+    },
+    "client": {
+      "states": 19,
+      "transitions": 51,
+      "witnesses": 171
+    },
+    "replies": {
+      "states": 4,
+      "transitions": 18,
+      "witnesses": 6
+    },
+    "sync": {
+      "states": 5,
+      "transitions": 20,
+      "witnesses": 10
+    },
+    "callout": {
+      "states": 7,
+      "transitions": 19,
+      "witnesses": 21
+    },
+    "work": {
+      "states": 9,
+      "transitions": 24,
+      "witnesses": 36
+    },
+    "line": {
+      "states": 3,
+      "transitions": 10,
+      "witnesses": 3
+    },
+    "keywords": {
+      "states": 68,
+      "transitions": 1675,
+      "witnesses": 2278
+    },
+    "data": {
+      "states": 6,
+      "transitions": 25,
+      "witnesses": 15
+    },
+    "local_dot": {
+      "states": 6,
+      "transitions": 25,
+      "witnesses": 15
+    },
+    "local": {
+      "states": 4,
+      "transitions": 12,
+      "witnesses": 6
+    },
+    "bdat_body": {
+      "states": 3,
+      "transitions": 18,
+      "witnesses": 3
+    },
+    "dkim": {
+      "states": 7,
+      "transitions": 30,
+      "witnesses": 21
+    },
+    "address": {
+      "states": 5,
+      "transitions": 22,
+      "witnesses": 10
+    },
+    "config": {
+      "states": 122,
+      "transitions": 1452,
+      "witnesses": 7381
+    },
+    "priv": {
+      "states": 4,
+      "transitions": 4,
+      "witnesses": 6
+    }
+  }
+}

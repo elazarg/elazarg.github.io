@@ -1,0 +1,30 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Multiline SMTP reply reader"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Start";
+  "Start" [label="Start", tooltip="Read first response line. @ e2eac e2fd4"];
+  "Match" [label="Match", tooltip="First character matches, at least one continuation pending. @ e3150 e3194 e31b4"];
+  "Mismatch" [label="Mismatch", tooltip="First character differs, still consume the continuation. @ e3150 e3194 e31b4"];
+  "End" [label="End", tooltip="Return a Boolean result. @ e31c8 e31e8", peripheries=2];
+  "Start" -> "Match" [label="hyphen Match / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Start" -> "End" [label="final Match / true", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Start" -> "Mismatch" [label="hyphen Mismatch / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Start" -> "End" [label="final Mismatch / false", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Start" -> "End" [label="bad syntax / set error -19 and fail", tooltip="e3064 e3090 e30c0 e30f0 e3138"];
+  "Start" -> "End" [label="read failure / return false", tooltip="e2fd4 e2fe8 e2fec"];
+  "Match" -> "Match" [label="hyphen Match / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Match" -> "End" [label="final Match / true", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Match" -> "Match" [label="hyphen Mismatch / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Match" -> "End" [label="final Mismatch / true", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Match" -> "End" [label="bad syntax / set error -19 and fail", tooltip="e3064 e3090 e30c0 e30f0 e3138"];
+  "Match" -> "End" [label="read failure / return false", tooltip="e2fd4 e2fe8 e2fec"];
+  "Mismatch" -> "Mismatch" [label="hyphen Match / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Mismatch" -> "End" [label="final Match / false", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Mismatch" -> "Mismatch" [label="hyphen Mismatch / append newline and read more", tooltip="e3104 e3154 e317c e3194"];
+  "Mismatch" -> "End" [label="final Mismatch / false", tooltip="e3118 e312c e31b4 e31c4 e31c8"];
+  "Mismatch" -> "End" [label="bad syntax / set error -19 and fail", tooltip="e3064 e3090 e30c0 e30f0 e3138"];
+  "Mismatch" -> "End" [label="read failure / return false", tooltip="e2fd4 e2fe8 e2fec"];
+}

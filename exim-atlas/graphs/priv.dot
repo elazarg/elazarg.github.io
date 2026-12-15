@@ -1,0 +1,16 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Temporary privilege bookkeeping"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "3";
+  "3" [label="3", tooltip="Initial or restored. @ 1a4918 a51bc"];
+  "0" [label="0", tooltip="Drop in progress. @ a4ddc"];
+  "1" [label="1", tooltip="Temporarily dropped. @ a4fac"];
+  "2" [label="2", tooltip="Restore in progress. @ a5014"];
+  "3" -> "0" [label="drop begins / write 0", tooltip="a4da4 a4ddc"];
+  "0" -> "1" [label="drop finishes / write 1", tooltip="a4fa8 a4fac"];
+  "1" -> "2" [label="restore begins / write 2", tooltip="a4fd8 a5014"];
+  "2" -> "3" [label="restore finishes / write 3", tooltip="a51b8 a51bc"];
+}

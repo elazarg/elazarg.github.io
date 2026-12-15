@@ -1,0 +1,17 @@
+record	keyword	length	id	argument	initial_flag	target
+1a6b78	rset	4	12	0	0	df2f0
+1a6b90	helo	4	0	1	0	db61c
+1a6ba8	ehlo	4	1	1	0	db690
+1a6bc0	auth	4	15	1	1	db148
+1a6bd8	starttls	8	7	0	0	ded1c
+1a6bf0	tls_auth	0	8	0	0	dff3c
+1a6c08	mail from:	10	10	1	1	dc6e0
+1a6c20	rcpt to:	8	11	1	1	dd680
+1a6c38	data	4	2	0	1	de3ec
+1a6c50	bdat	4	14	1	1	de248
+1a6c68	quit	4	16	0	1	df2d8
+1a6c80	noop	4	5	1	0	df318
+1a6c98	etrn	4	6	1	0	df6c0
+1a6cb0	vrfy	4	3	1	0	de8b8
+1a6cc8	expn	4	4	1	0	deb94
+1a6ce0	help	4	17	1	0	df37c

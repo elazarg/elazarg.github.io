@@ -1,0 +1,36 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Batch SMTP setup"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Empty";
+  "Empty" [label="Empty", tooltip="No sender. @ db098 d6e90"];
+  "Mail" [label="Mail", tooltip="Sender stored. @ d7144 d7220"];
+  "Rcpt" [label="Rcpt", tooltip="At least one recipient. @ d7448 d7474"];
+  "End" [label="End", tooltip="Setup returned or batch processing exited. @ d759c d75cc 9fca8", peripheries=2];
+  "Empty" -> "Empty" [label="HELO or EHLO / call check_helo and fall through to reset", tooltip="d6f48 d6f68 d6f80"];
+  "Empty" -> "Empty" [label="RSET / reset envelope", tooltip="d6f00 d6f80"];
+  "Empty" -> "Empty" [label="VRFY EXPN NOOP ETRN or HELP / update batch line count", tooltip="d6ee0 d6f30 d6f38 d7500"];
+  "Empty" -> "Mail" [label="MAIL / set sender", tooltip="d6f20 d7038 d7144"];
+  "Empty" -> "End" [label="RCPT / 503 missing sender", tooltip="d7240 d7248 9fca8"];
+  "Empty" -> "End" [label="DATA / 503 missing MAIL", tooltip="d7460 d749c d74a4"];
+  "Empty" -> "End" [label="QUIT or EOF / return 0", tooltip="d6ed0 d6ef0 d751c d759c"];
+  "Empty" -> "End" [label="unsupported or malformed / batch error and exit", tooltip="d6eb0 d6ec0 d6ef8 d7540 d7560 d7580 9fca8"];
+  "Mail" -> "Empty" [label="HELO or EHLO / call check_helo and fall through to reset", tooltip="d6f48 d6f68 d6f80"];
+  "Mail" -> "Empty" [label="RSET / reset envelope", tooltip="d6f00 d6f80"];
+  "Mail" -> "Mail" [label="VRFY EXPN NOOP ETRN or HELP / update batch line count", tooltip="d6ee0 d6f30 d6f38 d7500"];
+  "Mail" -> "End" [label="MAIL / 503 duplicate sender", tooltip="d6fe4 d6fec 9fca8"];
+  "Mail" -> "Rcpt" [label="RCPT / add recipient", tooltip="d6f10 d7448"];
+  "Mail" -> "End" [label="DATA / 503 missing RCPT", tooltip="d7474 d74bc d74c4"];
+  "Mail" -> "End" [label="QUIT or EOF / return 0", tooltip="d6ed0 d6ef0 d751c d759c"];
+  "Mail" -> "End" [label="unsupported or malformed / batch error and exit", tooltip="d6eb0 d6ec0 d6ef8 d7540 d7560 d7580 9fca8"];
+  "Rcpt" -> "Empty" [label="HELO or EHLO / call check_helo and fall through to reset", tooltip="d6f48 d6f68 d6f80"];
+  "Rcpt" -> "Empty" [label="RSET / reset envelope", tooltip="d6f00 d6f80"];
+  "Rcpt" -> "Rcpt" [label="VRFY EXPN NOOP ETRN or HELP / update batch line count", tooltip="d6ee0 d6f30 d6f38 d7500"];
+  "Rcpt" -> "End" [label="MAIL / 503 duplicate sender", tooltip="d6fe4 d6fec 9fca8"];
+  "Rcpt" -> "Rcpt" [label="RCPT / add recipient", tooltip="d6f10 d7448"];
+  "Rcpt" -> "End" [label="DATA / return +1 for receipt", tooltip="d7474 d74cc d759c"];
+  "Rcpt" -> "End" [label="QUIT or EOF / return 0", tooltip="d6ed0 d6ef0 d751c d759c"];
+  "Rcpt" -> "End" [label="unsupported or malformed / batch error and exit", tooltip="d6eb0 d6ec0 d6ef8 d7540 d7560 d7580 9fca8"];
+}

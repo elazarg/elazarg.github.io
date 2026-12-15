@@ -1,0 +1,29 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="BDAT content normalization"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "BOL";
+  "BOL" [label="BOL", tooltip="Scanner value 0. Immediately becomes 1 before processing the byte. @ b7970 b7aec b7af0 Scanner value 1. A dot is an ordinary byte. @ b7ae4 b7af4"];
+  "CR" [label="CR", tooltip="Scanner value 2. @ b7b64 b7b80"];
+  "End" [label="End", tooltip="Return to receive_msg. @ b7cfc bc4bc", peripheries=2];
+  "BOL" -> "BOL" [label="x / x", tooltip="b7afc b7b5c b7c80"];
+  "BOL" -> "BOL" [label="LF / LF", tooltip="b7b00 b7c80"];
+  "BOL" -> "CR" [label="CR / hold", tooltip="b7b60 b7b64"];
+  "BOL" -> "End" [label="-1 / return 2", tooltip="b79a4 b79d0"];
+  "BOL" -> "End" [label="-3 / return 6", tooltip="b79bc b79d8"];
+  "BOL" -> "End" [label="-2 and last byte LF / return 1", tooltip="b79c8 b7a10 b7a1c"];
+  "BOL" -> "End" [label="-2 and seek failed / return 6", tooltip="b79f8 b7a04"];
+  "BOL" -> "BOL" [label="-2 needs LF / queue LF and read again", tooltip="b7a28 b7a58 b7a5c"];
+  "BOL" -> "BOL" [label="-2 needs CRLF / queue CR, arm LF insertion", tooltip="b7a88 b7a90 b7b78"];
+  "CR" -> "BOL" [label="LF / LF", tooltip="b7bd8 b7c80"];
+  "CR" -> "CR" [label="CR / LF", tooltip="b7c10 b7c30"];
+  "CR" -> "BOL" [label="x / LF x", tooltip="b7c10 b7c38 b7c80"];
+  "CR" -> "End" [label="-1 / return 2", tooltip="b79a4 b79d0"];
+  "CR" -> "End" [label="-3 / return 6", tooltip="b79bc b79d8"];
+  "CR" -> "End" [label="-2 and last byte LF / return 1", tooltip="b79c8 b7a10 b7a1c"];
+  "CR" -> "End" [label="-2 and seek failed / return 6", tooltip="b79f8 b7a04"];
+  "CR" -> "CR" [label="-2 needs LF / queue LF and read again", tooltip="b7a28 b7a58 b7a5c"];
+  "CR" -> "CR" [label="-2 needs CRLF / queue CR, arm LF insertion", tooltip="b7a88 b7a90 b7b78"];
+}

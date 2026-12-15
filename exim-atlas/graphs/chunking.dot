@@ -1,0 +1,37 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="chunking_state and the reader"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Off";
+  "Off" [label="Off", tooltip="Initial -1 or setup with no capability. @ 1a3200 dafdc dafe8"];
+  "Ready" [label="Ready", tooltip="Value 0 admits BDAT. @ dc3d8 de2a8"];
+  "More" [label="More", tooltip="Value 1 consumes a nonfinal chunk. @ de358 de364 d4a48 d4a54"];
+  "Final" [label="Final", tooltip="Value 2 consumes a LAST chunk. @ de350 de364 d4a40 d4a54"];
+  "Off" -> "Off" [label="setup flag clear / write -1", tooltip="dafc0 dafc4 dafd0 dafdc dafe8"];
+  "Off" -> "Ready" [label="setup flag set / write 0", tooltip="dafc4 dafd4 dafe8"];
+  "Off" -> "Ready" [label="advertise / set capability and write 0", tooltip="dc3ac dc3cc dc3d8"];
+  "Off" -> "Off" [label="BDAT / 503", tooltip="de2a8 de2c0"];
+  "Off" -> "Off" [label="BDAT LAST / 503", tooltip="de2a8 de2c0"];
+  "Off" -> "Off" [label="RSET / keep nonpositive value", tooltip="daeb0"];
+  "Ready" -> "Off" [label="setup flag clear / write -1", tooltip="dafc0 dafc4 dafd0 dafdc dafe8"];
+  "Ready" -> "Ready" [label="setup flag set / write 0", tooltip="dafc4 dafd4 dafe8"];
+  "Ready" -> "Ready" [label="advertise / set capability and write 0", tooltip="dc3ac dc3cc dc3d8"];
+  "Ready" -> "More" [label="BDAT / write 1 and load remaining size", tooltip="de358 de364 de37c d4a48 d4a54 d4a6c"];
+  "Ready" -> "Final" [label="BDAT LAST / write 2 and load remaining size", tooltip="de350 de364 de37c d4a40 d4a54 d4a6c"];
+  "Ready" -> "Ready" [label="RSET / keep nonpositive value", tooltip="daeb0"];
+  "More" -> "Off" [label="setup flag clear / write -1", tooltip="dafc0 dafc4 dafd0 dafdc dafe8"];
+  "More" -> "Ready" [label="setup flag set / write 0", tooltip="dafc4 dafd4 dafe8"];
+  "More" -> "More" [label="read / decrement remaining bytes", tooltip="d462c d465c d4660"];
+  "More" -> "Ready" [label="end / 250, set word to 0", tooltip="d47c4 d4814 d4820"];
+  "More" -> "Ready" [label="flush / drain and write 0", tooltip="d4c60 d4c7c d4c94"];
+  "More" -> "Ready" [label="RSET / write 0", tooltip="daeac daebc"];
+  "Final" -> "Off" [label="setup flag clear / write -1", tooltip="dafc0 dafc4 dafd0 dafdc dafe8"];
+  "Final" -> "Ready" [label="setup flag set / write 0", tooltip="dafc4 dafd4 dafe8"];
+  "Final" -> "Final" [label="read / decrement remaining bytes", tooltip="d462c d465c d4660"];
+  "Final" -> "Final" [label="end / signal -2 without clearing this word", tooltip="d47c0 d47f0 d4ad8"];
+  "Final" -> "Ready" [label="normal final reply / 250, clear word in receive_msg", tooltip="bec84 bece0 bece4 becec becf0"];
+  "Final" -> "Ready" [label="flush / drain and write 0", tooltip="d4c60 d4c7c d4c94"];
+  "Final" -> "Ready" [label="RSET / write 0", tooltip="daeac daebc"];
+}

@@ -1,0 +1,24 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Local input through EOF"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "LF";
+  "LF" [label="LF", tooltip="Previous byte LF, including initial sentinel. @ b6f14 b6f18"];
+  "Text" [label="Text", tooltip="Last byte ordinary. @ b6fe0 b708c"];
+  "CR" [label="CR", tooltip="Previous CR pending. @ b6fd4 b708c"];
+  "End" [label="End", tooltip="Return 2 on EOF. @ b7134", peripheries=2];
+  "LF" -> "CR" [label="CR / hold", tooltip="b6fd4 b708c"];
+  "LF" -> "Text" [label="x / x", tooltip="b6fe0 b708c"];
+  "LF" -> "LF" [label="LF / LF", tooltip="b6f54 b6fe0 b708c"];
+  "LF" -> "End" [label="EOF / return 2", tooltip="b70bc b7134"];
+  "Text" -> "CR" [label="CR / hold", tooltip="b6fd4 b708c"];
+  "Text" -> "Text" [label="x / x", tooltip="b6fe0 b708c"];
+  "Text" -> "LF" [label="LF / LF", tooltip="b6f54 b6fe0 b708c"];
+  "Text" -> "End" [label="EOF / append LF, return 2", tooltip="b70e8 b7134"];
+  "CR" -> "LF" [label="LF / LF", tooltip="b6f54 b6fe0 b708c"];
+  "CR" -> "Text" [label="x / LF x", tooltip="b6f84 b6fe0 b708c"];
+  "CR" -> "CR" [label="CR / LF", tooltip="b6f84 b6fd4 b708c"];
+  "CR" -> "End" [label="EOF / append LF, return 2", tooltip="b70e8 b7134"];
+}

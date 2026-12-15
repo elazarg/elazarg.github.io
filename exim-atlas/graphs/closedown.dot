@@ -1,0 +1,17 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Shutdown reader"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Enter";
+  "Enter" [label="Enter", tooltip="Check for an interactive SMTP stream. @ b64c0 d5ad4 d5ae8"];
+  "Closing" [label="Closing", tooltip="Restricted command reader. @ d5b10 d5b18"];
+  "End" [label="End", tooltip="Return to caller. @ d5bdc d5be0", peripheries=2];
+  "Enter" -> "End" [label="no stream or batched / return immediately", tooltip="d5ae0 d5af4 d5bcc"];
+  "Enter" -> "Closing" [label="interactive / swallow pending message if necessary and send 421", tooltip="d5af8 b7f84 b7fa0 b7fac d5b0c"];
+  "Closing" -> "Closing" [label="RSET / 250 Reset OK", tooltip="d5b30 d5ba4 d5bc4"];
+  "Closing" -> "End" [label="QUIT / 221 and finish", tooltip="d5b34 d5b6c d5b94"];
+  "Closing" -> "End" [label="EOF / return", tooltip="d5b20 d5bd4"];
+  "Closing" -> "Closing" [label="other / repeat 421", tooltip="d5bbc d5bc4"];
+}

@@ -1,0 +1,35 @@
+digraph exim {
+  rankdir=LR;
+  graph [labelloc=t, label="Address boundary scanning"];
+  node [shape=box, fontname="sans-serif", style=rounded];
+  edge [fontname="sans-serif", fontsize=10];
+  _entry [shape=point];
+  _entry -> "Begin";
+  "Begin" [label="Begin", tooltip="Inspect the first byte without consuming it. @ a0ee8 a0ef4 a0f08"];
+  "Scan" [label="Scan", tooltip="Test NUL, comma and newline before handling the next byte. @ a116c a1184 a1194"];
+  "Quote" [label="Quote", tooltip="Inside double quotes. @ a0f50 a0f54 a0fac"];
+  "Comment" [label="Comment", tooltip="Inside one or more parentheses. @ a0ff8 a0ffc a1090"];
+  "End" [label="End", tooltip="Return the boundary pointer. @ a11b4 a11bc", peripheries=2];
+  "Begin" -> "Scan" [label="starts @ / set r = n = 1", tooltip="a0ee8 a0eec a0ef4 a0f08"];
+  "Begin" -> "Scan" [label="other start / set r = n = 0", tooltip="a0ee8 a0eec a0ef4 a0f08"];
+  "Scan" -> "Scan" [label="escape / advance two", tooltip="a0f30 a0f38 a0f40"];
+  "Scan" -> "Quote" [label="quote / advance", tooltip="a0f4c a0f54"];
+  "Scan" -> "Comment" [label="( / d = 1", tooltip="a0ff0 a0ffc"];
+  "Scan" -> "Scan" [label="< before @ / r = 1, n = 2", tooltip="a10e8 a10f4 a1104 a1110"];
+  "Scan" -> "Scan" [label="< otherwise / r = 0, n = 1", tooltip="a10e8 a10f4 a110c a1110"];
+  "Scan" -> "Scan" [label="> / decrement n", tooltip="a1120 a1130"];
+  "Scan" -> "Scan" [label="route colon / decrement n", tooltip="a1140 a114c a115c"];
+  "Scan" -> "End" [label="comma with n <= 0 / return pointer", tooltip="a1184 a1194"];
+  "Scan" -> "Scan" [label="other / advance", tooltip="a1164 a1194 a11a4"];
+  "Scan" -> "End" [label="NUL or stopping LF / return pointer", tooltip="a1178 a11b0 a11b4"];
+  "Quote" -> "Quote" [label="escape / advance two", tooltip="a0f78 a0f80 a0fb0"];
+  "Quote" -> "Scan" [label="quote / advance", tooltip="a0f94 a0fa0 a0fa8"];
+  "Quote" -> "Quote" [label="other / advance", tooltip="a0f98 a0fb0"];
+  "Quote" -> "End" [label="NUL or stopping LF / return pointer", tooltip="a0fc4 a0fe4 a11b4"];
+  "Comment" -> "Comment" [label="escape / advance two", tooltip="a1024 a1030 a1094"];
+  "Comment" -> "Comment" [label="( / increment d", tooltip="a1040 a1050"];
+  "Comment" -> "Comment" [label=") nested / decrement d", tooltip="a1060 a1070 a107c"];
+  "Comment" -> "Scan" [label=") outer / decrement d and leave", tooltip="a107c a108c"];
+  "Comment" -> "Comment" [label="other / advance", tooltip="a1064 a1094"];
+  "Comment" -> "End" [label="NUL or stopping LF / return pointer", tooltip="a10a8 a10c8 a11b4"];
+}

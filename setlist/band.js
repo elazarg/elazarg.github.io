@@ -10,6 +10,7 @@ const band=(()=>{
  const storage='band-set-v1',validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{15,150}$/.test(id)
  let data=JSON.parse(localStorage.getItem(storage)||'null')
  let inBand=false,personal,pickerPromise,access='',until=0,busy=false,notice='',timer,invited=''
+ const last='setlist-library', invitation='setlist-invitation'
  const active=()=>inBand
  const online=()=>access&&Date.now()<until&&navigator.onLine
  function saveBand(){localStorage.setItem(storage,JSON.stringify(data))}
@@ -17,6 +18,7 @@ const band=(()=>{
   if(!navigator.onLine)return tr('Offline copy','עותק אופליין')
   if(busy)return tr('Syncing…','מסנכרן…')
   if(notice)return notice
+  if(!data&&invited)return ''
   if(!online())return tr('Connect to refresh','התחברו לעדכון')
   if(data?.queue.length)return tr('Waiting to upload','בהמתנה להעלאה')
   return tr('Synced','מסונכרן')
@@ -27,11 +29,12 @@ const band=(()=>{
  }
  function show(){
   if(!inBand){personal=list;inBand=true}
+  localStorage.setItem(last,'band');localStorage.removeItem(invitation);invited=''
   list=data.songs;listTop=0;modal.close();home()
  }
  function leave(){
   if(!inBand)return
-  inBand=false;list=personal;personal=null;listTop=0;modal.close();home()
+  localStorage.setItem(last,'personal');inBand=false;list=personal;personal=null;listTop=0;modal.close();home()
  }
  function pack(s,id){
   const body=s.body||normalize(s.text).body
@@ -94,6 +97,14 @@ const band=(()=>{
   if(data?.id===id){invited='';show();return pull()}
   data=await read(id);invited='';saveBand();show()
  }
+ async function accept(){
+  if(!invited)return pick()
+  try{await join(invited)}
+  catch(e){
+   if(e.status!==403&&e.status!==404)throw e
+   pick()
+  }
+ }
  function pick(){
   pickerPromise??=new Promise((ok,fail)=>{
    const js=document.createElement('script');js.src='https://apis.google.com/js/api.js'
@@ -110,7 +121,7 @@ const band=(()=>{
      operate(()=>join(id))
     }
    }).build()
-   modal.close();picker.setVisible(true)
+   picker.setVisible(true);modal.close()
   }).catch(()=>{pickerPromise=null;alert(tr('Could not open the file picker.','פתיחת בורר הקבצים נכשלה.'))})
  }
  async function pull(){
@@ -164,6 +175,11 @@ const band=(()=>{
   const t=tr
   const intro='<h2>'+t('Band set','סט להקה')+'</h2><p id="bandState">'+esc(status())+'</p>'
   if(!data){
+   if(invited){
+    popup('<h2>'+t('Open Band Set','פתיחת סט להקה')+'</h2><p>'+t('Sign in with the Google account that received the invitation. If Google asks you to choose a spreadsheet, select <b>Band Set</b>.','התחברו לחשבון Google שקיבל את ההזמנה. אם תתבקשו לבחור גיליון, בחרו <b>Band Set</b>.')+'</p><p id="bandState" role="status">'+esc(notice)+'</p><nav><button class="primary" id="pick">'+t('Open shared charts','פתיחת האקורדים המשותפים')+'</button></nav><small>'+t('My set is your separate private library.','הסט שלי הוא הספרייה האישית הנפרדת.')+'</small>')
+    $('#pick').onclick=()=>connect(()=>operate(accept))
+    return
+   }
    popup(intro+'<p>'+t('Use a shared Google Sheet. Only invited accounts can view or add songs. Your private library stays separate.','גיליון Google משותף לחשבונות מוזמנים בלבד. הספרייה האישית נפרדת.')+'</p><nav><button id="pick" class="primary">'+t('Open shared set','פתיחת סט משותף')+'</button></nav>'+(invited?'':'<label class="check"><input type="checkbox" id="seed">'+t('Include my current charts','כולל השירים שלי')+'</label><nav><button id="createSet">'+t('Create Band Set','יצירת סט להקה')+'</button></nav>'))
    $('#pick').onclick=()=>connect(pick)
    if($('#createSet'))$('#createSet').onclick=()=>{
@@ -189,7 +205,11 @@ const band=(()=>{
   }
  }
  function onHome(){
-  if(!inBand)return
+  if(!inBand){
+   if(invited&&!data){$('#share').textContent=tr('Open invitation','פתיחת הזמנה')}
+   else if(data){$('#share').textContent=tr('Open band set','פתיחת סט להקה');$('#share').onclick=()=>{show();if(online())later()}}
+   return
+  }
   $('#drive').hidden=true;$('#more').hidden=true
   $('h1').textContent=tr('Band set','סט להקה')
   $('.hero small').id='bandSub'
@@ -201,14 +221,20 @@ const band=(()=>{
   if(notice===tr('Refresh on return','רענון בחזרה לסט'))later()
   update()
  }
- function init(){
-  let id=location.hash.slice(6)
-  if(location.hash.startsWith('#join=')&&validId(id)){
+ function route(){
+  const id=location.hash.startsWith('#join=')?location.hash.slice(6):!data&&localStorage.getItem(invitation)
+  if(validId(id)){
    history.replaceState({},'',location.pathname)
-   invited=id
-   if(data?.id===id){invited='';show()}else if(!data)open()
+   if(data?.id===id){show();if(online())later()}
+   else if(!data){
+    invited=id;localStorage.setItem(invitation,id);home();open()
+   }
    else alert(tr('A different band set is saved. Remove its offline copy before joining another.','קיים סט אחר. הסירו את העותק המקומי לפני הצטרפות לסט חדש.'))
-  }
+  }else if(data&&(localStorage.getItem(last)==='band'||(!data.owner&&!localStorage.getItem(last))))show()
+ }
+ function init(){
+  route()
+  window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#join='))route()})
   setInterval(()=>{if(inBand&&online()&&!document.hidden&&!song&&!modal.open)operate(pull);else update()},45000)
   window.addEventListener('online',()=>{if(online()&&data)later()})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inBand&&online())later()})

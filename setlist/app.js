@@ -76,6 +76,9 @@ function edit(i){
  <nav><button class="primary">${tr('Format & play','שמירה ונגינה')}</button><button type="button" onclick="modal.close()">${tr('Cancel','ביטול')}</button></nav></form>`)
  const f=$('form')
  if(band.active()){
+ 
+ modal.querySelector('h2').textContent=tr('New band song','שיר חדש ללהקה')
+ $('#paste').textContent=tr('Paste chart','הדבקת אקורדים')
  $('#modal form .primary').textContent=tr('Add to band','הוספה ללהקה')
  }
  if($('#exportCho'))$('#exportCho').onclick=()=>exportSong(i)
@@ -105,6 +108,7 @@ function edit(i){
  if(baseChanged)delete next.capo
  prepare(next,a.text,!s.text||s.text!==a.text||baseChanged)
  }catch{return alert(tr("Empty chart","דף ריק"))}
+ if(band.active())return band.add([next])
  list[i]=next;save();modal.close();openSong(i)
  }
 }

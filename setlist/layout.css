@@ -120,3 +120,8 @@ main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 [hidden]{display:none!important}
 #tracks:empty{color:#a9b4ac}
 
+
+#bandSub{display:block;color:#baff68;background:transparent;border:0;font-size:14px;text-align:start;padding:3px 0;min-height:36px;overflow-wrap:anywhere}
+#bandSub.unsent,.tempo .pending{color:#ffc779}
+.tempo .pending[hidden]{display:none}
+#modal form:has(.primary) nav:last-child{position:sticky;bottom:-18px;background:#181e1f;padding:10px 0;margin-bottom:0}

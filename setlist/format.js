@@ -38,17 +38,20 @@ function combine(top,lower){
  return (result+text.slice(cursor)).trim()
 }
 function headerOf(line){
+ const change=line.match(/^\[([^\]]+)\]\s*\((key change[^)]*)\)$/i)
+ if(change)return change[1]+' · '+change[2]
  const m=line.match(/^\[([^\]]+)\]\s*:?\s*$/)
  if(m&&!isChord(m[1]))return m[1]
  if(headPattern.test(line))return line.replace(/:$/,'')
 }
 function normalize(raw){
  let meta={},out=[],tab=false,explicit=false
- let lines=raw.replace(/\r\n?/g,'\n').replace(/[\u200b\u200e\u200f\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/\t/g,'    ').replace(/\[(?:\/?(?:ch|tab))\]/gi,'').split('\n')
+ let lines=raw.replace(/^(Tuning:.*?)(?=Key:|Capo:)/gim,'$1\n').replace(/^(Key:.*?)(?=Capo:)/gim,'$1\n').replace(/\r\n?/g,'\n').replace(/[\u200b\u200e\u200f\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/\t/g,'    ').replace(/\[(?:\/?(?:ch|tab))\]/gi,'').split('\n')
  const closeTab=()=>{if(tab)out.push('{end_of_tab}');tab=false}
  for(let i=0;i<lines.length;i++){
   let l=lines[i],v=l.trim()
-  if(/^tuning:/i.test(v))v=v.replace(/capo:\s*$/i,'').trim()
+  if(/^capo:\s*$/i.test(v)){meta.capo='';continue}
+  if(v==='X'&&!lines.slice(i+1).some(x=>x.trim())){meta.endMark=v;continue}
   if(/^\{(?:sot|start_of_tab)\}$/i.test(v)){explicit=true;continue}
   if(/^\{(?:eot|end_of_tab)\}$/i.test(v)){explicit=false;closeTab();continue}
   if(explicit||letterTab.test(v)){
@@ -94,9 +97,9 @@ function normalize(raw){
 function prepare(s,raw,initial=false){
  let {body,meta}=normalize(raw)
  if(!body.trim())throw Error('Empty chart')
- s.text=raw;s.body=body;s.format='ChordPro/2';s.meta=meta
+ s.text=raw;s.body=body;s.format='ChordPro/3';s.meta=meta
  if(initial){
-  let capo=parseInt(meta.capo,10)
+  let capo=parseInt(s.baseCapo||meta.capo,10)
   s.sourceCapo=capo>=0&&capo<=11?capo:0
   if(s.capo==null){s.capo=s.sourceCapo;if(!meta.capo&&!meta.tuning&&!body.includes('{start_of_tab}'))chooseCapo(s)}
   if(+meta.tempo>=20&&+meta.tempo<=400)s.bpm=+meta.tempo
@@ -109,7 +112,7 @@ function prepare(s,raw,initial=false){
 }
 function migrate(){
  let dirty=false
- for(let s of list)if(s.text&&(!s.body||s.format!=='ChordPro/2')){
+ for(let s of list)if(s.text&&(!s.body||s.format!=='ChordPro/3')){
   try{prepare(s,s.text,!s.format);dirty=true}catch{}
  }
  if(dirty)save()
@@ -128,6 +131,8 @@ function lyricLine(l){
  str+=l.slice(idx);flush()
  let vocals=parts.some(p=>/[a-zA-Zא-ת]{2}/.test(p.str.replace(/N\.C\./g,'')))
  if(!vocals)return '<div class="changes">'+parts.map(p=>(p.c?chord(p.c):'')+esc(p.str)).join('')+'</div>'
+ const tail=[]
+ while(parts.length>1&&!parts.at(-1).str.trim()&&parts.at(-1).c)tail.unshift(parts.pop().c)
  const rtl=/[א-ת]/.test(l)
  const words=[]
  let word=null,afterSpace=true
@@ -147,7 +152,7 @@ function lyricLine(l){
  return '<div class="vocal" dir="'+(rtl?'rtl':'ltr')+'">'+words.map(({text,marks})=>{
   let cues=marks.map(m=>'<span class="cue" data-at="'+m.at+'">'+chord(m.c)+'</span>').join('')
   return '<span class="unit">'+(cues?'<span class="cues">'+cues+'</span>':'')+'<span class="word">'+esc(text)+'</span></span>'
- }).join('')+'</div>'
+ }).join('')+'</div>'+(tail.length?'<div class="changes tail">'+tail.map(chord).join('')+'</div>':'')
 }
 function alignCues(){
  const first=$('.word')
@@ -168,6 +173,22 @@ function alignCues(){
   }
  }
 }
+function setupLine(){
+ const meta=song.meta||{}
+ let key=meta.key||''
+ const musical=parse(key)
+ if(musical&&song.shift)key=names[(pitch(musical[1])+song.shift+120)%12]+musical[2]
+ const parts=[]
+ if(key)parts.push(tr('Key ','סולם ')+key)
+ if(meta.tuning)parts.push(meta.tuning)
+ if(!song.baseCapo&&meta.capo===''){
+  const first=chartChords(song)[0]
+  const possible=first&&musical&&first[2]===musical[2]?(pitch(musical[1])-pitch(first[1])+12)%12:0
+  parts.push(possible>0&&possible<=5?tr('Check chart capo · possible ','בדקו קאפו במקור · ייתכן ')+possible:tr('Check chart capo','בדקו קאפו במקור'))
+ }
+ else parts.push(tr('Chart capo ','קאפו במקור ')+(song.sourceCapo||0))
+ return '<div class="setup" dir="ltr">'+parts.map(esc).join('  ·  ')+'</div>'
+}
 function page(){
  let lines=(song.body||song.text).split('\n'),html='',number=0
  for(let i=0;i<lines.length;i++){
@@ -178,11 +199,12 @@ function page(){
    while(++i<lines.length&&lines[i]!=='{end_of_tab}')a.push(lines[i])
    html+='<details class="riff"><summary>'+esc(h?.[1]||tr('Tab','טאב'))+' · TAB</summary><pre>'+esc(a.join('\n'))+'</pre></details>';continue
   }
-  if(h){html+='<div class="part"><span>'+String(++number).padStart(2,'0')+'</span><b dir="auto">'+esc(h[1])+'</b></div>';continue}
-  if(song.mode==='bars'&&l.includes('|'))html+='<div>'+l.split('|').filter(v=>v.trim()).map(v=>'<span class="bar">'+lyricLine(v.trim())+'</span>').join('')+'</div>'
+  if(h){html+='<div class="part'+(/key change/i.test(h[1])?' modulate':'')+'"><span>'+String(++number).padStart(2,'0')+'</span><b dir="auto">'+esc(h[1])+'</b></div>';continue}
+  if(l.includes('|')&&song.mode!=='bars'&&l.includes('['))html+='<div class="measures">'+l.split('|').filter(v=>v.trim()).map(v=>'<div>'+lyricLine(v.trim())+'</div>').join('')+'</div>'
+  else if(song.mode==='bars'&&l.includes('|'))html+='<div>'+l.split('|').filter(v=>v.trim()).map(v=>'<span class="bar">'+lyricLine(v.trim())+'</span>').join('')+'</div>'
   else html+=lyricLine(l)
  }
- return html
+ return html+(song.meta?.endMark?'<div class="endcue">× · '+tr('End','סיום')+'</div>':'')
 }
 function exportSong(i){
  const s=list[i]

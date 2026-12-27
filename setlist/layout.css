@@ -34,3 +34,21 @@ article{max-width:720px;margin:auto}
 footer>div{gap:5px}footer button{font-size:15px}
 @media(max-width:440px){.song{gap:4px;padding:16px 0}.tempo{font-size:12px}.song b{font-size:17px}.song small{font-size:12px}.brand{font-size:16px}.brand img{width:30px}header{gap:6px}#status{font-size:12px}}
 @media(max-width:355px){.num{display:none}.song{grid-template-columns:1fr auto}.brand img{display:none}footer button{font-size:13px}}
+.setup{font-size:13px;line-height:1.55;letter-spacing:.02em;color:#b7c6c8;padding-top:5px}
+.modulate b{color:#101415;background:#ffcb91;padding:4px 10px;border-radius:6px}
+.endcue{color:#ffcb91;font-weight:bold;margin-top:20px}
+.measures{display:flex;flex-wrap:wrap;margin:7px 0;gap:6px}
+.measures>div{border-inline-start:2px solid #73817e;padding:0 6px}
+.measures .changes{gap:.26em}
+.tail{padding-bottom:12px}
+.allgrips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.allgrips button{font-weight:bold;min-width:45px;padding:5px 10px}
+#chart{padding:12px 15px;max-height:93dvh}
+#chart h2{margin:6px 0 0;padding-inline-start:46px}
+#chart svg{width:min(210px,30dvh);display:block;margin:6px auto}
+.shapeinfo,.barre{font-size:14px;color:#ffc790}
+.fretnums{font:bold 17px monospace;line-height:1.6}
+#chart nav{margin:8px 0}
+#chart small{display:block;font-size:13px}
+#chart button:disabled{color:var(--lime)}
+@media(max-width:480px){#pageTitle{font-size:16px;white-space:normal;line-height:1.15}header button{padding:6px 8px;font-size:14px}#chart{padding:9px}#chart nav button{font-size:14px}.allgrips button{min-height:40px;padding:5px 8px}}

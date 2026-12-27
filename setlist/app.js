@@ -65,6 +65,7 @@ function edit(i){
  popup(`<h2>${esc(s.title)||tr('New song','שיר חדש')}</h2>${recommendation(s)||(s.title?'<a target="_blank" rel="noreferrer" href="https://www.ultimate-guitar.com/search.php?search_type=title&amp;value='+encodeURIComponent(s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'"))+'">'+tr('Search Ultimate Guitar ↗','חיפוש ב־Ultimate Guitar ↗')+'</a>':'')}<nav>${s.text?'<button type="button" id="exportCho">ChordPro ↓</button>':'<button type="button" id="paste" class="primary">'+tr("Paste & play","הדבקה ונגינה")+'</button>'}<button type="button" id="pickFile">${tr("Open file","פתיחת קובץ")}</button></nav><form>
  <div class="row"><label>${tr('Title','שם השיר')}<input dir="auto" required name="title" value="${esc(s.title)}"></label><label>${tr('Artist','מבצע')}<input name="artist" dir="auto" value="${esc(s.artist)}"></label></div>
  <div class="row"><label>BPM<input type="number" name="bpm" required min="20" max="400" step=".1" value="${s.bpm}"></label><label>${tr('Length (m:ss)','משך (דק׳:שנ׳)')}<input dir="ltr" name="duration" required pattern="[0-9]+:[0-5][0-9]" value="${fmt(s.seconds)}"></label><label>${tr('Beats / bar','פעימות בתיבה')}<input type="number" name="meter" min="1" max="16" required value="${s.meter}"></label></div>
+ <div class="row"><label>${tr('Chart capo','קאפו במקור')}<select name="baseCapo" style="display:block;width:100%"><option value="">${tr('From source','לפי המקור')}</option>${Array.from({length:12},(_,k)=>'<option value="'+k+'" '+(s.baseCapo===String(k)?'selected':'')+'>'+k+'</option>').join('')}</select></label><small style="flex:2">${tr('Set this if the original omits the capo. The stage capo changes shapes while preserving pitch.','למילוי כשהקאפו חסר במקור. הקאפו במסך הנגינה משנה את האצבוע ושומר על גובה הצליל.')}</small></div>
  <label>${tr('Source chart','דף אקורדים')}<textarea name="text" dir="ltr" spellcheck="false" required placeholder="${tr('Paste a chord sheet or ChordPro','הדביקו דף אקורדים או ChordPro')}">${esc(s.text)}</textarea></label>
  <select name="mode"><option value="page">${tr('Scroll by length','גלילה לפי משך')}</option><option value="bars" ${s.mode==='bars'?'selected':''}>${tr('Bars by BPM','תיבות לפי BPM')}</option></select><input hidden type="file" id="txt" accept="${formats}">
  <p>${tr('For bar timing use | between bars and write repeats in full. Use [Verse] or [Chorus] on separate lines.','במצב תיבות, הפרידו תיבות בסימן | וכתבו כותרות כמו [Verse] בשורה נפרדת. כל תיבה נמשכת לפי מספר הפעימות שהוגדר. יש לכתוב חזרות במלואן.')}</p>
@@ -91,7 +92,11 @@ function edit(i){
  if(a.mode==='bars'&&!a.text.includes('|'))return alert(tr('Separate bars using |','יש לסמן תיבות באמצעות |'))
  if(i<0)i=list.length
  let next={...s,...a,bpm:+a.bpm,meter:+a.meter,seconds:m*60+sec,speed:s.bpm===+a.bpm?s.speed:null}
- try{prepare(next,a.text,!s.text||s.text!==a.text)}catch{return alert(tr("Empty chart","דף ריק"))}
+ try{
+ const baseChanged=(s.baseCapo||'')!==a.baseCapo
+ if(baseChanged)delete next.capo
+ prepare(next,a.text,!s.text||s.text!==a.text||baseChanged)
+ }catch{return alert(tr("Empty chart","דף ריק"))}
  list[i]=next;save();modal.close();openSong(i)
  }
 }
@@ -103,32 +108,8 @@ function chord(c){
  let p=parse(c);if(!p)return esc(c)
  let n=(pitch(p[1])+offset+120)%12,b=p[3]?(pitch(p[3])+offset+120)%12:null
  let label=names[n]+p[2]+(b===null?'':'/'+names[b])
+ if(offset%12===0&&(!song.spell||song.spell==='auto'))label=p[1]+p[2]+(p[3]?'/'+p[3]:'')
  return '<button class="ch" dir="ltr" data-c="'+label+'">'+label+'</button>'
-}
-function diagram(c,j=0){
- let [,root,q,b]=parse(c),n=pitch(root)
- q=({m:'minor',min:'minor',M:'major',M7:'maj7',sus:'sus4','+':'aug','°':'dim',min7:'m7','ø':'m7b5'}[q]||q||'major')
- let variants=shapes[n][q]
- if(b){
- let bass=pitch(b)
- let exact=q==='major'&&(shapes[n]['/'+sharp[bass]]||shapes[n]['/'+flat[bass]])
- variants=exact||variants?.filter(([base,f])=>{let i=f.findIndex(v=>v>=0);return ([4,9,2,7,11,4][i]+(f[i]?base+f[i]-1:0))%12===bass})
- }
- let content=tr('<p>No exact diagram available.</p>','<p>אין תרשים מדויק לאקורד הזה במאגר.</p>')
- if(variants?.length){
- const [base,frets,fingers]=variants[j]
- let svg='<svg viewBox="0 0 224 204" fill="white" font-size="15" text-anchor="middle">'
- for(let k=0;k<=5;k++){
- let x=40+k*32,y=32+k*32,v=frets[k]
- svg+='<path stroke="#899394" d="M'+x+' 32v160 M40 '+y+'h160"/>'
- if(v<=0)svg+='<text x="'+x+'" y="22">'+(v?'×':'○')+'</text>'
- }
- frets.forEach((v,k)=>{if(v>0){let x=40+k*32,y=16+v*32;svg+='<circle fill="#baff68" cx="'+x+'" cy="'+y+'" r="13"/><text x="'+x+'" y="'+(y+5)+'" fill="#101415">'+(fingers[k]||'')+'</text>'}})
- content=svg+'<text x="15" y="53">'+base+'</text></svg><div dir="ltr">'+frets.map(v=>v<0?'×':v?v+base-1:0).join(' · ')+'</div><small>'+tr('Low E to high E · Numbers show fingers','משמאל לימין מהמיתר העבה לדק · המספרים בעיגולים הם האצבעות')+'</small>'+(variants.length>1?'<nav><button id="alt">'+tr('Next shape','אצבוע נוסף')+' ('+(j+1)+'/'+variants.length+')</button></nav>':'')
- }
- chart.innerHTML='<button class="close" onclick="chart.close()">✕</button><h2 dir="ltr">'+c+'</h2>'+content
- if($('#alt'))$('#alt').onclick=()=>diagram(c,(j+1)%variants.length)
- if(!chart.open)chart.showModal()
 }
 function easy(){chooseCapo(song);render()}
 function chooseCapo(song){
@@ -146,7 +127,7 @@ function chooseCapo(song){
 }
 function stage(i){
  stop();song=list[i];pos=0;window.scrollTo(0,0)
- main.innerHTML=`<header><button onclick="history.back()">${tr('‹ Set','סט ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button onclick="edit(${i})">${tr('Edit','עריכה')}</button></header>
+ main.innerHTML=`<header><button onclick="history.back()">${tr('‹ Set','סט ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button id="showShapes">${tr('Shapes','אצבועים')}</button><button onclick="edit(${i})">${tr('Edit','עריכה')}</button></header>
  <div class="row tools" dir="ltr"><button id="minus" aria-label="${tr('Down one semitone','הורדת חצי טון')}">−</button><b class="green" id="shift"></b><button id="plus" aria-label="${tr('Up one semitone','העלאת חצי טון')}">＋</button>
  <select aria-label="${tr('Accidentals','סימני היתק')}" id="spell"><option value="auto">♯/♭</option><option value="sharp">♯</option><option value="flat">♭</option></select>
  <select id="capo" aria-label="${tr('Capo','קאפו')}">${Array.from({length:12},(_,k)=>'<option value="'+k+'">Capo '+k+'</option>').join('')}</select>
@@ -154,6 +135,11 @@ function stage(i){
  <div id="parts" dir="ltr"></div><div id="sheet" dir="ltr"><article></article></div>
  <footer><div dir="ltr"><span id="time"></span><input id="seek" aria-label="${tr('Position','מיקום')}" type="range" min="0" max="10000" value="0"></div>
  <div dir="ltr"><button id="rewind" aria-label="${tr('Start','להתחלה')}">↤</button><button class="primary" id="play">${tr('▶ Scroll','▶ גלילה')}</button><button style="white-space:nowrap" id="bpm"></button><button id="next">${tr('Next','הבא')}</button></div></footer>`
+ $('#showShapes').onclick=()=>{
+ const names=songShapes()
+ const special=names.find(c=>c.includes('/')||c.includes('m7b5'))||names.find(c=>/sus|add|#|b|^B|^F|^Cm/.test(c))
+ if(names.length)diagram(special||names[0])
+ }
  $('#sheet').onclick=e=>{if(e.target.dataset.c)diagram(e.target.dataset.c)}
  $('#minus').onclick=()=>{song.shift=Math.max(-11,(song.shift||0)-1);render()}
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
@@ -190,7 +176,8 @@ function render(){
  $('#spell').value=song.spell||'auto';$('#capo').value=song.capo||0
  $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
  $('#sheet').style.fontSize=(song.size||20)+'px'
- $('article').innerHTML=page()
+ $('article').innerHTML=setupLine()+page()
+ $('#showShapes').disabled=!$('article .ch')
  alignCues()
  const sections=[...document.querySelectorAll('.part')]
  $('#parts').innerHTML=sections.map((v,i)=>'<button data-index="'+i+'">'+esc(v.querySelector('b').textContent)+'</button>').join('')

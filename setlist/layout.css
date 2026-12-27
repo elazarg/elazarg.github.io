@@ -1,0 +1,29 @@
+body{font-family:system-ui,Arial,sans-serif}
+.lang{min-height:36px;background:transparent;margin-inline-end:auto;font-size:14px}
+.song{grid-template-columns:24px minmax(0,1fr) auto;overflow-wrap:anywhere}
+.song b{line-height:1.18}
+#parts{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:8px}
+#parts:empty{display:none}
+#parts button{min-height:32px;font-size:13px;border-radius:30px;white-space:nowrap;background:#1b2222;color:#c4ceca;padding:5px 12px}
+#parts button.current{color:var(--lime);background:#273323;border-color:#556a45}
+#sheet{border-top:1px solid var(--line);padding-top:4px}
+article{max-width:720px;margin:auto}
+.part{display:flex;align-items:center;gap:10px;letter-spacing:.06em;text-transform:uppercase;color:#ffcb91;font-size:14px;padding:21px 0 9px}
+.part:after{content:"";height:1px;flex:1;background:#39403d}
+.part span{color:#a8b5b4;font:12px monospace}
+.vocal{display:flex;flex-wrap:wrap;align-items:end;line-height:1.38;margin:0 0 .34em;letter-spacing:-.01em}
+.unit{display:inline-flex;flex-direction:column;align-items:start;justify-content:end;max-width:100%;min-width:0}
+.unit span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#sheet .ch{font:bold .91em/1.25 system-ui,sans-serif;min-height:1.5em;padding-inline-end:.26em;direction:ltr;white-space:nowrap}
+.changes{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;line-height:1.4;padding:.18em 0}
+#sheet .changes button{background:#202b24;padding:.18em .5em;border-radius:8px}
+.riff{background:#1b2223;border-radius:12px;color:#abb8b8;font-size:14px;margin:.55em 0}
+.riff pre{padding:0 10px 12px;overflow:auto;color:white}
+.bar{vertical-align:top}
+#items>div{padding:10px 0;border-top:1px solid var(--line)}
+#items label{overflow-wrap:anywhere}
+#modal h2{margin-inline-end:46px}
+#modal button{font-size:15px}
+footer>div{gap:5px}footer button{font-size:15px}
+@media(max-width:440px){.song{gap:4px;padding:16px 0}.tempo{font-size:12px}.song b{font-size:17px}.song small{font-size:12px}.brand{font-size:16px}.brand img{width:30px}header{gap:6px}#status{font-size:12px}}
+@media(max-width:355px){.num{display:none}.song{grid-template-columns:1fr auto}.brand img{display:none}footer button{font-size:13px}}

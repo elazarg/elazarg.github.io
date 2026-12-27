@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setlist · Google Drive</title><style>body{background:#101415;color:#baff68;text-align:center;margin:15vh auto;font:18px system-ui}</style><p>Returning to Setlist…</p><script>
+const query=new URLSearchParams(location.search)
+history.replaceState(null,'',location.pathname)
+const packet={state:query.get('state'),code:query.get('code')}
+if(packet.state){
+ if(window.opener)window.opener.postMessage(packet,location.origin)
+ if('BroadcastChannel' in window){
+  const c=new BroadcastChannel('setlist-'+packet.state)
+  c.postMessage(packet);setTimeout(()=>c.close(),500)
+ }
+ setTimeout(()=>window.close(),650)
+}
+setTimeout(()=>document.querySelector('p').textContent='Return to Setlist. If sign-in didn’t finish, retry in the same browser.',1200)
+</script></html>

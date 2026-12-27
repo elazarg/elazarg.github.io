@@ -65,18 +65,19 @@ const band=(()=>{
  async function req(url,method='GET',body){
   if(!online())throw Error(tr('Connect to Google Drive first.','יש להתחבר ל־Drive.'))
   const r=await fetch(url,{method,cache:'no-store',headers:{Authorization:'Bearer '+access,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000)})
-  if(r.status===401||data&&(r.status===403||r.status===404))access=''
+  if(r.status===401){sessions.expire('band');access=''}else if(data&&(r.status===403||r.status===404)){sessions.forget('band');access=''}
   if(!r.ok)throw Object.assign(Error(r.status===401?tr('Reconnect Drive','התחברו מחדש'):r.status===403||r.status===404?tr('Check sharing access or choose the shared sheet.','בדקו את ההרשאות או בחרו את הקובץ.'):tr('Google Drive error ','שגיאת Google Drive ')+r.status),{status:r.status})
   return r.json()
  }
  function connect(action){
   if(online())return action()
   if(!window.google?.accounts?.oauth2)return alert(tr('Google sign-in is loading. Check your connection and retry.','החיבור לגוגל בטעינה. בדקו את הרשת ונסו שוב.'))
-  const client=google.accounts.oauth2.initTokenClient({client_id:driveClientId,scope,include_granted_scopes:false,callback:res=>{
+  const receive=res=>{
    if(!res.access_token||!res.scope?.split(' ').includes(scope)){notice=tr('Access was not granted','לא ניתנה הרשאה');update();return}
    access=res.access_token;until=Date.now()+Number(res.expires_in)*1000-30000;notice='';action()
-  },error_callback:()=>{notice=tr('Sign-in cancelled','החיבור בוטל');update()}})
-  client.requestAccessToken({prompt:data?'':'select_account'})
+  }
+  const fail=()=>{notice=tr('Sign-in cancelled','החיבור בוטל');update()}
+  sessions.choose('band',receive,()=>google.accounts.oauth2.initTokenClient({client_id:driveClientId,scope,include_granted_scopes:false,callback:receive,error_callback:fail}).requestAccessToken({prompt:data?'':'select_account'}),fail)
  }
  function operate(fn){
   if(busy)return
@@ -227,17 +228,18 @@ const band=(()=>{
   }
   popup(intro+'<p>'+data.songs.length+t(' songs · ',' שירים · ')+(data.owner?t('Owner','בעלים'):data.canEdit?t('Editor','עורך'):t('Viewer','צופה'))+(data.queue.length?' · '+data.queue.length+t(' pending',' בהמתנה'):'')+'</p><nav><button id="switchSet" class="primary">'+(inBand?t('My set','הסט שלי'):t('Open band set','פתיחת סט להקה'))+'</button><button id="refreshSet">'+(online()?t('Sync now','סנכרון כעת'):t('Connect & sync','חיבור וסנכרון'))+'</button></nav>'+
   (data.owner?'<p>'+t('Grant Editor or Viewer access in Google Sheets, then send the join link. The link alone grants no access.','העניקו הרשאת עריכה או צפייה בגיליון ושלחו קישור הצטרפות. הקישור לבדו לא מקנה גישה.')+'</p><div class="media"><a href="https://docs.google.com/spreadsheets/d/'+data.id+'/edit" target="_blank" rel="noreferrer">'+t('Manage access ↗','ניהול גישה ↗')+'</a><button id="joinLink">'+t('Copy join link','העתקת קישור')+'</button></div>':'')+
-  '<p>'+t('Editors can add songs. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
+  '<p>'+t('Editors can add songs. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="disconnectBand">'+t('Disconnect','ניתוק')+'</button> <button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
   $('#switchSet').onclick=inBand?leave:()=>{show();if(online())later()}
   $('#refreshSet').onclick=refresh
   if($('#joinLink'))$('#joinLink').onclick=async()=>{
    const url=location.origin+location.pathname+'#join='+data.id
    try{await navigator.clipboard.writeText(url);$('#joinLink').textContent=t('Copied','הועתק')}catch{prompt(t('Copy link','העתקת קישור'),url)}
   }
+  $('#disconnectBand').onclick=()=>{sessions.forget('band');access='';notice='';open();update()}
   $('#forget').onclick=()=>{
    if(busy||data.queue.length)return alert(t('Sync pending changes first.','סנכרנו שינויים קודם.'))
    if(confirm(t('Remove this band copy from this browser? The Drive file stays intact.','למחוק את העותק מהדפדפן? הקובץ ב־Drive יישמר.'))){
-    modal.close();if(inBand)leave();data=null;access='';localStorage.removeItem(storage);home()
+    modal.close();if(inBand)leave();data=null;sessions.forget('band');access='';localStorage.removeItem(storage);home()
    }
   }
  }
@@ -273,6 +275,17 @@ const band=(()=>{
  }
  function init(){
   route()
+  async function restore(){
+   if(!data||document.hidden||!navigator.onLine||!sessions.saved('band'))return
+   const current=data.id
+   const res=await sessions.restore('band')
+   if(!res||current!==data?.id||!sessions.saved('band'))return
+   access=res.access_token;until=Date.now()+Number(res.expires_in)*1000-30000;notice=''
+   if(inBand||data.queue.length)later(0)
+  }
+  restore();setInterval(restore,45000)
+  document.addEventListener('visibilitychange',restore)
+  window.addEventListener('online',restore)
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#join='))route()})
   function resume(){
    update()

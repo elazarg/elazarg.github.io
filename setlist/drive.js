@@ -106,7 +106,7 @@ const driveSync=(()=>{
   const copy=list.slice()
   for(const [id,r] of incoming){
    const i=copy.findIndex(s=>songId(s)===id),item=JSON.parse(encode(r.song))
-   prepare(item,item.text,false)
+   if(!item.edited||!item.body)prepare(item,item.text,false)
    if(i>=0)copy[i]=item;else copy.push(item)
   }
   localStorage.setItem(key,encode(copy))
@@ -139,7 +139,7 @@ const driveSync=(()=>{
   finally{busy=false;if(again){again=false;later(500)}}
  }
  function fail(e){
-  if(e.status===401){token='';draw('login');return}
+  if(e.status===401){sessions.expire('private');token='';draw('login');return}
   last=e.message;draw('error')
   if(token&&owner&&retry++<4)later(5000*retry)
  }
@@ -150,7 +150,7 @@ const driveSync=(()=>{
    profile=(await request(api+'about?fields=user(permissionId,emailAddress)')).user
    if(!profile?.permissionId)throw Error('Missing Drive identity')
    const prior=localStorage.getItem(ownerKey)
-   if(prior&&prior!==profile.permissionId){token='';profile=null;draw('account');return}
+   if(prior&&prior!==profile.permissionId){sessions.forget('private');token='';profile=null;draw('account');return}
    owner=profile.permissionId;localStorage.setItem(ownerKey,owner)
    capture();store();await run()
   }catch(e){token='';fail(e)}
@@ -173,15 +173,24 @@ const driveSync=(()=>{
   if(token&&Date.now()<expires){
    popup('<h2>Google Drive</h2><p>'+esc(profile?.emailAddress)+'<br>'+esc(labels()[mode]||'')+' '+esc(last)+'</p><p>'+tr('This device syncs automatically while connected. Edits made offline stay here until you reconnect.','המכשיר מסתנכרן אוטומטית בזמן החיבור. שינויים ללא רשת יסתנכרנו עם החיבור מחדש.')+'</p><nav><button id="runDrive" class="primary">'+tr('Sync now','סנכרון כעת')+'</button><button id="offDrive">'+tr('Disconnect','ניתוק')+'</button></nav>')
    $('#runDrive').onclick=()=>{modal.close();run()}
-   $('#offDrive').onclick=()=>{seq++;token='';profile=null;remote.clear();modal.close();draw('login')}
+   $('#offDrive').onclick=()=>{sessions.forget('private');seq++;token='';profile=null;remote.clear();modal.close();draw('login')}
    return
   }
   if(!driveClientId)return alert(tr("Google sign-in is not configured yet.","החיבור לגוגל טרם הוגדר."))
   if(!authClient){draw('loading');load();return}
-  const prompt=owner&&mode!=='account'?'':'select_account';draw('work');authClient.requestAccessToken({prompt})
+  const prompt=owner&&mode!=='account'?'':'select_account';draw('work');sessions.choose('private',authorize,()=>authClient.requestAccessToken({prompt}),()=>draw(owner?'login':'idle'))
  }
  function init(){
   capture();draw();load()
+  async function resume(){
+   if(!owner||document.hidden||!navigator.onLine)return
+   const generation=seq
+   const res=await sessions.restore('private')
+   if(res&&generation===seq)await authorize(res)
+  }
+  resume();setInterval(resume,45000)
+  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('online',resume)
   window.addEventListener('online',()=>{load();run()})
   window.addEventListener('offline',()=>draw('offline'))
   document.addEventListener('visibilitychange',()=>{if(token&&profile&&(!document.hidden||state.pending))run()})

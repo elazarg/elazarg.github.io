@@ -125,3 +125,115 @@ main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 #bandSub.unsent,.tempo .pending{color:#ffc779}
 .tempo .pending[hidden]{display:none}
 #modal form:has(.primary) nav:last-child{position:sticky;bottom:-18px;background:#181e1f;padding:10px 0;margin-bottom:0}
+
+/* Song-first library and compact performance drawer */
+:root{--mint:#baff68;--quiet:#afbebd;--thin:#2a3334}
+button,a,input,select{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.55}
+.library header{border:0;padding-bottom:3px}
+.library .brand{font-size:16px;letter-spacing:.14em}
+.library .brand img{height:30px;width:30px}
+.library .hero{margin:12px 0 15px}
+.hero>div,.hero h1{min-width:0}
+.hero>button{flex-shrink:0;font-size:14px;min-height:42px}
+#choosePlan{border:0;background:none;display:flex;align-items:center;gap:7px;max-width:100%;min-height:37px;letter-spacing:-.04em;text-align:start;font-size:clamp(24px,6vw,34px);font-weight:730;padding:0}
+#choosePlan svg{color:var(--mint);flex:none}
+#choosePlan span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bandSub{min-height:30px;color:var(--quiet);font-size:13px;line-height:1.25;padding-top:2px}
+#bandSub.unsent{color:#ffc779}
+.lineup{font-size:14px;color:#ffcb91;margin:-7px 0 14px;overflow-wrap:anywhere}
+#tracks>.row{border-top:1px solid var(--thin);gap:0}
+#tracks .song{border:0;padding:16px 0;gap:8px;grid-template-columns:24px minmax(0,1fr) auto;border-radius:9px}
+#tracks .num{display:block;font:500 13px system-ui;color:#98a6a7;font-variant-numeric:tabular-nums}
+#tracks .tempo{text-align:right;font:500 12px system-ui;color:#9fadae}
+#tracks .tempo small{margin-top:2px;font-weight:600}
+#tracks .song b{font-size:clamp(17px,4vw,21px);font-weight:640;letter-spacing:-.02em}
+#tracks .song>span:nth-child(2)>small{display:block;font:14px/1.3 system-ui;color:#acb9ba}
+.trackMore{background:none;border:0;color:#adbcbd;font-weight:bold;padding:0;width:41px;flex:none;line-height:44px}
+.libraryActions{flex-wrap:nowrap;gap:6px}
+.libraryActions button{padding-inline:4px;font-size:14px;letter-spacing:-.02em;min-height:47px}
+#sheet .measuring{flex-wrap:nowrap!important;overflow:visible}
+#sheet .measuring>*{flex:none;max-width:none}
+#sheet .word{white-space:normal;overflow-wrap:anywhere}
+#sheet .measuring .word{white-space:nowrap}
+#panel,#modal,#jumpList,#chart,.studio{border:1px solid #354043;box-shadow:0 16px 70px #0007}
+#panel{padding-top:11px;padding-bottom:calc(12px + env(safe-area-inset-bottom));border-radius:22px}
+#panel .panelhead{top:-11px}
+#panel .panelhead button{border:0;font-size:15px;padding:8px;min-width:44px}
+#panel .setup{padding:0 0 10px;text-align:center;font-size:14px}
+#panel nav,#panel .media{margin:9px 0;gap:6px}
+#panel nav button,#panel .media a,#panel>.row:not(.panelhead) button{font-size:14px;flex:1 1 auto;padding:8px}
+#panel .easyRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel .easyRow>.row{background:#101515;border-radius:12px;display:grid;grid-template-columns:44px 1fr 44px;gap:0;padding:3px;flex-wrap:nowrap}
+#panel .easyRow button,#panel .easyRow b{font-weight:620;padding:0;background:transparent;border:0;color:var(--mint);font-size:20px}
+#panel .easyRow b,#panel #font{font-size:14px;color:white;white-space:nowrap}
+#panel details{border-top:1px solid var(--line);margin-top:10px}
+#panel summary{color:#c8d3d3;font-weight:530;font-size:15px;padding:13px 0 4px}
+#panel .extrasRow{flex-wrap:wrap;padding-top:10px}
+#panel .extrasRow>*{flex:auto;font-size:14px}
+#panel .fitOptions label{flex:auto;font-size:14px}
+.fitOptions input[type=number]{width:62px}
+#panel details>small{display:block;margin-block:10px}
+#question{font:16px/1.5 system-ui;white-space:pre-wrap;min-height:36dvh}
+@media(max-width:370px){#panel .easyRow>.row{grid-template-columns:35px 1fr 35px}#panel nav button,#panel>.row:not(.panelhead) button{font-size:13px;padding:5px}.libraryActions button{font-size:13px}#tracks .song{grid-template-columns:minmax(0,1fr) auto}#tracks .num{display:none}}
+.planChoices,.planStats,#choices{display:grid;gap:7px;margin-block:12px}
+.planChoices .pickPlan{flex:auto;display:grid;text-align:start;gap:4px;width:100%;overflow-wrap:anywhere}
+.pickPlan[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#26351f}
+.planStats{grid-template-columns:1fr auto;align-items:center}
+.pickRow{border-top:1px solid var(--line);gap:1px;padding:3px 0}
+.pickRow span{flex:1;overflow-wrap:anywhere;min-width:0;font-size:15px}
+.pickRow button{background:none;border:0;padding:3px 8px;min-width:33px;font-weight:bold}
+.pickRow button.handle{touch-action:none;color:var(--mint);cursor:grab;font-size:24px!important;padding-inline-start:0}
+.moving{opacity:.45}
+.target{background:#2e3e28;outline:1px solid var(--mint)}
+#choices button{text-align:start;padding:10px 9px;overflow-wrap:anywhere}
+#choices button span{color:var(--mint)}
+#choices button small{display:block;margin-inline-start:22px}
+.planFoot{position:sticky;bottom:calc(-15px - env(safe-area-inset-bottom));padding:10px 0 calc(8px + env(safe-area-inset-bottom));background:#181e1f}
+.planFoot .primary{flex:1}
+#findTrack{margin-top:12px}
+#order,.edMark,.edLine,.handle{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.studio{padding:calc(9px + env(safe-area-inset-top)) 14px calc(9px + env(safe-area-inset-bottom));width:min(100vw,800px);max-width:100vw;max-height:100dvh;height:100dvh;margin:auto;border:0;border-radius:0;background:#111718}
+.studio[open]{display:flex;flex-direction:column;gap:8px}
+.studioHead strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.studioHead button,.editorNav button{padding:6px 10px;font-size:14px}
+.studioHead button:first-child,.editorNav button{min-width:42px}
+.editorNav small{margin-inline-start:auto}
+#paper,#rawEdit{flex:auto;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;scrollbar-width:thin;border-block:1px solid var(--line);padding-bottom:4rem}
+#rawEdit{white-space:pre-wrap;font:16px/1.6 monospace}
+.edSection{font-size:14px;color:#ffcb91;padding:15px 0 0;font-weight:650;overflow-wrap:anywhere}
+.edLine{font:19px/3.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #20292b;padding:16px 0 0;cursor:text}
+.edSlot{position:relative;display:inline-block;width:0;line-height:1;vertical-align:baseline}
+.edMark{position:absolute;bottom:21px;inset-inline-start:0;min-height:32px;padding:2px 6px;border-radius:8px;color:var(--mint);background:#293829;border-color:#40583d;font:bold 15px/1 system-ui;touch-action:none;cursor:grab;white-space:nowrap;z-index:1}
+.edMark.chosen{background:var(--mint);color:#121919;z-index:2}
+.edLine:has(.edSlot):not(:has(.edText)) .edSlot,.edSlot:has(+.edSlot),.edSlot:has(+.edEnd){width:auto}
+.edLine:has(.edSlot):not(:has(.edText)) .edMark,.edSlot:has(+.edSlot) .edMark,.edSlot:has(+.edEnd) .edMark{position:relative;bottom:0;margin-inline-end:4px}
+.edCaret,.edGhost{position:fixed;pointer-events:none;z-index:10;background:#ffbf70}
+.edCaret{width:3px}
+.edGhost{padding:7px 11px;transform:translate(-50%,-145%);border-radius:8px;color:black;font-weight:700}
+#dock{padding:5px 2px}
+#dock small{display:block;line-height:1.5;font-size:14px}
+#edForm input{flex:1;min-width:0}
+.quickChords{display:flex;gap:6px;overflow:auto;margin-top:8px}
+.quickChords button{color:var(--mint)}
+
+
+#modal>.close{float:inline-end}
+#searchToggle{background:none;border:none;padding:7px;color:var(--quiet);width:40px}
+#searchToggle svg{display:block;margin:auto}
+#songFilter{margin-bottom:12px;flex:none}
+.edWord{display:inline-block;white-space:nowrap;max-width:100%;vertical-align:baseline}
+.edWord .edSlot:last-child{width:auto}
+.edWord .edSlot:last-child .edMark{position:relative;bottom:0;margin-inline-end:4px}
+.edWord:has(.edSlot:not(:last-child)){min-width:2.2em}
+.edWord:has(.edSlot:not(:last-child)) .edMark{font-size:14px;padding-inline:4px}
+#order .pickRow{background:#181e1f}
+#order .pickRow.target{background:#2e3e28}
+@media(max-width:360px){.library header{gap:3px}#drive{font-size:13px}.library .brand{font-size:14px}#panel .easyRow{gap:4px}}
+
+.collectionName{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
+#modal>.close{margin-inline-start:8px}
+#tracks .song .tempo small.green{font-weight:700}
+#paper{touch-action:pan-y}
+

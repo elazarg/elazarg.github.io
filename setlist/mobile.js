@@ -5,7 +5,13 @@ function mediaLinks(s){
  return '<div class="media" dir="ltr"><a target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/search/'+q+'">Spotify ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+q+'">YouTube ↗</a></div>'
 }
 function songActions(i){
- if(band.active()){popup('<h2 dir="auto">'+esc(list[i].title)+'</h2>'+mediaLinks(list[i]));return}
+ if(list[i].text){
+  const s=list[i]
+  popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>'+(plans.can()?'<button id="adjust">'+tr('Edit chart','עריכת דף')+'</button><button id="toPlan">'+tr('Add to setlist','הוספה לרשימה')+'</button>':'')+'</nav>'+(band.active()?'':recommendation(s)))
+  if($('#adjust'))$('#adjust').onclick=()=>{modal.close();arrangeChart(i)}
+  if($('#toPlan'))$('#toPlan').onclick=()=>plans.include(s)
+  return
+ }
  const s=list[i]
  popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button onclick="modal.close();edit('+i+')">'+tr('Edit','עריכה')+'</button>'+(s.text?'<button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>':'')+'</nav>'+recommendation(s))
 }
@@ -38,6 +44,16 @@ function homeTools(){
  tracks.onscroll=()=>{listTop=tracks.scrollTop}
  hold(tracks,t=>{let b=t.closest('.song');if(b)songActions(+b.dataset.track)})
  $('#more').onclick=()=>sheetDialog('#settings')
+ const search=$('#songFilter')
+ $('#searchToggle').onclick=()=>{
+  search.hidden=!search.hidden
+  if(search.hidden){search.value='';search.oninput()}else search.focus()
+ }
+ search.oninput=()=>{
+  for(const row of tracks.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+ }
+ search.onkeydown=e=>{if(e.key==='Escape')$('#searchToggle').click()}
+
 }
 function menu(){
  if(!song)return
@@ -60,10 +76,9 @@ function bindStage(i){
  const sheet=$('#sheet'),panel=$('#panel')
  $('#menu').onclick=menu
  $('#backSet').onclick=()=>{panel.close();history.back()}
- $('#editSong').hidden=band.active()
- $('#editSong').onclick=()=>{panel.close();edit(i)}
- $('#next').onclick=()=>{panel.close();stop();openSong((i+1)%list.length)}
- $('#prev').onclick=()=>{panel.close();stop();openSong((i+list.length-1)%list.length)}
+
+ $('#next').onclick=()=>{panel.close();stop();openSong(plans.next(i,1))}
+ $('#prev').onclick=()=>{panel.close();stop();openSong(plans.next(i,-1))}
  $('#rewind').onclick=()=>{panel.close();stop();pos=0;paint()}
  $('#jump').onclick=()=>{panel.close();sheetDialog('#jumpList')}
  $('#fontDown').onclick=()=>sizeAt((song.size||20)-2,sheet.clientHeight*.32,true)
@@ -108,14 +123,14 @@ function bindStage(i){
 }
 function sizeAt(size,y,persist){
  const sheet=$('#sheet')
- size=Math.min(44,Math.max(13,Math.round(size)))
+ size=Math.min(44,Math.max(song.fit?song.minSize||15:13,Math.round(size)))
  const elements=[...sheet.querySelectorAll('.vocal,.part,.changes')]
  const anchor=elements.find(el=>el.offsetTop+el.offsetHeight>sheet.scrollTop+y)
  const delta=anchor?anchor.offsetTop-sheet.scrollTop:0
  song.size=size
  sheet.style.fontSize=size+'px'
  $('#font').textContent=size+' px'
- alignCues()
+ fitRows()
  if(anchor)sheet.scrollTop=anchor.offsetTop-delta
  if(!bars.length)pos=sheet.scrollTop/Math.max(1,sheet.scrollHeight-sheet.clientHeight)
  previous=sheet.scrollTop;paint(false);sync()

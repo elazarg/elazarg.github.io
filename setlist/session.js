@@ -70,7 +70,8 @@ const sessions=(()=>{
   if(!w){onFail();alert(tr('Allow the Google sign-in popup and retry.','יש לאפשר חלון התחברות ולנסות שוב.'));return}
   const c='BroadcastChannel' in window?new BroadcastChannel('setlist-'+state):null
   let done=false
-  function clean(){done=true;window.removeEventListener('message',message);c?.close();clearTimeout(timer)}
+  function clean(){done=true;clearInterval(closed);window.removeEventListener('message',message);c?.close();clearTimeout(timer)}
+  const closed=setInterval(()=>{if(w.closed&&!done){clearInterval(closed);setTimeout(()=>{if(!done){clean();onFail()}},1200)}},750)
   const timer=setTimeout(()=>{clean();onFail()},180000)
   async function take(packet){
    if(done||packet?.state!==state)return

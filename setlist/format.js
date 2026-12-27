@@ -202,7 +202,7 @@ function alignCues(){
  const first=$('.word')
  if(!first)return
  const measure=document.createElement('canvas').getContext('2d')
- const style=getComputedStyle(first)
+ const style=getComputedStyle($('#sheet'))
  measure.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
  const gap=parseFloat(style.letterSpacing)||0
  for(const cues of document.querySelectorAll('.cues')){
@@ -212,7 +212,7 @@ function alignCues(){
    const at=+mark.dataset.at
    const target=measure.measureText(text.slice(0,at)).width+at*gap
    const pad=Math.max(0,target-last)
-   mark.style.marginInlineStart=pad+'px'
+   mark.style.marginInlineStart=(pad/parseFloat(style.fontSize))+'em'
    if(cues.children.length>1)last+=pad+mark.getBoundingClientRect().width
   }
  }

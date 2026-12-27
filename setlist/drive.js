@@ -76,13 +76,13 @@ const driveSync=(()=>{
    if(previous&&previous.version===f.version)return previous
    const doc=await request(api+'files/'+encodeURIComponent(f.id)+'?alt=media')
    if(doc.schema!==1||!Array.isArray(doc.rows)||!doc.rows.every(r=>safe(r.song)&&Number.isSafeInteger(r.rev)&&typeof r.by==='string'))throw Error('Unexpected library')
-   const entry={...f,rows:doc.rows};remote.set(f.id,entry);return entry
+   const entry={...f,rows:doc.rows,plans:mergePlans(doc.plans||[])};remote.set(f.id,entry);return entry
   }))
   return entries
  }
  const remote=new Map()
  async function write(file,rows){
-  const data=encode({schema:1,rows})
+  const data=encode({schema:1,rows,plans:state.myPlans||[]})
   const type='application/json; charset=UTF-8'
   if(file){
    await request(upload+'/'+encodeURIComponent(file.id)+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':type},body:data})
@@ -123,10 +123,14 @@ const driveSync=(()=>{
    draw('work')
    const files=await readAll()
    if(current!==seq)return
+   const merged=mergePlans(state.plans||[],...files.map(f=>f.plans))
+   const plansChanged=encode(merged)!==encode(state.plans||[])
+   state.plans=merged
    const active=apply(files)
+   if(plansChanged&&!song&&!band.active()&&!$('dialog[open]'))home()
    const mine=files.find(f=>f.name===fileName())
    const rows=Object.values(state.records).filter(r=>r.by===state.device)
-   if(rows.length&&(!mine||encode(mine.rows)!==encode(rows))){
+   if((rows.length||state.myPlans?.length)&&(!mine||encode(mine.rows)!==encode(rows)||encode(mine.plans)!==encode(state.myPlans||[]))){
     const before=encode(rows)
     await write(mine,rows)
     if(current!==seq)return
@@ -197,6 +201,10 @@ const driveSync=(()=>{
   setInterval(()=>{if(!document.hidden&&navigator.onLine&&token)run()},60000)
  }
  function show(){if(token&&Date.now()>=expires){token='';mode='login'}draw();if(token&&mode==='later')later(100)}
- return {capture,persist,init,show,click}
+ function plan(p){
+  state.myPlans=mergePlans(state.myPlans||[],p);state.plans=mergePlans(state.plans||[],p);state.pending=true
+  store();save();if(owner)later(100)
+ }
+ return {capture,persist,init,show,click,plans:()=>state.plans||[],plan}
 })()
 

@@ -12,11 +12,31 @@ const band=(()=>{
  let inBand=false,personal,pickerPromise,access='',until=0,busy=false,notice='',timer,invited=''
  const last='setlist-library', invitation='setlist-invitation'
  const active=()=>inBand
+ const pendingCount=()=>data?data.queue.length+(data.changes||[]).length+(data.outbox||[]).length:0
+ function plan(p){
+  if(!inBand||!data.canEdit)return
+  data.plans=mergePlans(data.plans||[],p);data.outbox=mergePlans(data.outbox||[],p)
+  saveBand();if(online())later(0)
+ }
+ function revise(track,body){
+  if(!inBand||!data.canEdit)return false
+  const old=data.changes||[]
+  const prior=old.find(x=>x.id===track.uid)
+  const item={id:track.uid,from:prior?.from??track.body,to:body}
+  const copy={...data,songs:list.map(s=>s===track?{...track,body,text:body}:s),changes:old.filter(x=>x.id!==track.uid)}
+  if((!data.queue.includes(track.uid)||busy)&&item.from!==body)copy.changes.push(item)
+  try{localStorage.setItem(storage,JSON.stringify(copy))}catch{alert('Device storage full. Changes were not saved.');return false}
+  data.changes=copy.changes;track.body=track.text=body
+  if(online())later(0)
+  else alert(tr('Saved on this device. Connect to sync with the band.','נשמר במכשיר. התחברו לסנכרון.'))
+  return true
+ }
  const online=()=>access&&Date.now()<until&&navigator.onLine
  function saveBand(){localStorage.setItem(storage,JSON.stringify(data))}
  function status(){
-  if(data?.queue.length){
-   const n=data.queue.length
+  if(data?.changes?.some(e=>e.conflict))return tr('Edit conflict · Band menu','התנגשות · תפריט להקה')
+  if(pendingCount()){
+   const n=pendingCount()
    if(busy)return tr('Uploading…','מעלה…')
    if(!navigator.onLine)return n+tr(' unsent · Offline',' לא נשלחו · אופליין')
    if(!data.canEdit)return tr('Unsent · Editor access needed','לא נשלח · נדרשת הרשאת עריכה')
@@ -31,20 +51,20 @@ const band=(()=>{
   return tr('Synced','מסונכרן')
  }
  function update(){
-  if($('#bandState'))$('#bandState').textContent=status()+(data?.queue.length&&notice?' · '+notice:'')
+  if($('#bandState'))$('#bandState').textContent=status()+(pendingCount()&&notice?' · '+notice:'')
   const refresh=$('#refreshSet')
   if(refresh){refresh.disabled=busy;refresh.textContent=online()?tr('Sync now','סנכרון כעת'):tr('Connect & sync','חיבור וסנכרון')}
   if(inBand&&$('#bandSub')){
    $('#bandSub').disabled=busy
-   $('#bandSub').classList.toggle('unsent',!!data.queue.length)
-   for(const el of document.querySelectorAll('.song[data-track] .pending'))el.hidden=!data.queue.includes(list[+el.closest('.song').dataset.track]?.uid)
+   $('#bandSub').classList.toggle('unsent',!!pendingCount())
+   for(const el of document.querySelectorAll('.song[data-track] .pending')){const id=list[+el.closest('.song').dataset.track]?.uid;el.hidden=!data.queue.includes(id)&&!data.changes?.some(e=>e.id===id)}
   }
-  if(inBand&&$('#bandSub'))$('#bandSub').textContent='↻ '+list.length+' · '+status()
+  if(inBand&&$('#bandSub'))$('#bandSub').textContent='↻ '+plans.playable().length+' · '+status()
  }
  function show(){
   if(!inBand){personal=list;inBand=true}
   localStorage.setItem(last,'band');localStorage.removeItem(invitation);invited=''
-  list=data.songs;listTop=0;modal.close();home()
+  list=data.songs;listTop=0;modal.close();home();if(online())later(1500)
  }
  function leave(){
   if(!inBand)return
@@ -98,14 +118,19 @@ const band=(()=>{
   if(info.trashed)throw Error(tr('This set is in the trash.','הקובץ בסל המחזור.'))
   const res=await req(api+'/'+id+'/values/Songs!A1:I?valueRenderOption=UNFORMATTED_VALUE')
   if(JSON.stringify(res.values?.[0])!==JSON.stringify(headers))throw Error(tr('Choose a Band Set created by Setlist.','בחרו קובץ להקה שנוצר בשירון.'))
-  const rows=[],seen=new Set()
+  const rows=[],seen=new Set(),positions={}
+  const sheets=(await req(api+'/'+id+'?fields=sheets(properties(sheetId,title))')).sheets||[]
+  const sheetId=sheets.find(s=>s.properties.title==='Songs')?.properties.sheetId
+  const hasPlans=sheets.some(s=>s.properties.title==='Setlists')
+  const setRows=hasPlans?(await req(api+'/'+id+'/values/Setlists!A1:A')).values||[]:[]
+  const sharedPlans=mergePlans(setRows.map(([line])=>{try{return JSON.parse(line)}catch{return null}}))
   for(const row of res.values.slice(1)){
    if(!row.length)continue
    const item=unpack(row)
    if(!item)throw Error(tr('Invalid song row in the shared sheet.','שורת שיר לא תקינה בקובץ.'))
-   if(!seen.has(item.uid)){seen.add(item.uid);rows.push(item)}
+   if(!seen.has(item.uid)){seen.add(item.uid);positions[item.uid]=res.values.indexOf(row);rows.push(item)}
   }
-  return {id,songs:rows,queue:[],canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
+  return {id,songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
  }
  async function join(id){
   if(data&&data.id!==id)throw Error(tr('Leave your current set first.','צאו מהסט הנוכחי קודם.'))
@@ -151,24 +176,54 @@ const band=(()=>{
    cloud=await read(local.id)
   }
   if(data!==local)return
+  const base=api+'/'+local.id
+  if(local.outbox?.length&&cloud.canEdit){
+   const batch=local.outbox.slice()
+   if(!cloud.hasPlans)await req(base+':batchUpdate','POST',{requests:[{addSheet:{properties:{title:'Setlists',gridProperties:{columnCount:1,rowCount:100}}}}]})
+   const unsent=batch.filter(p=>!cloud.plans.some(x=>x.change===p.change))
+   if(unsent.length)await req(base+'/values/Setlists!A:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{values:unsent.map(p=>[JSON.stringify(p)])})
+   cloud=await read(local.id)
+   local.outbox=local.outbox.filter(p=>!batch.includes(p)||!cloud.plans.some(x=>x.id===p.id&&x.rev>=p.rev))
+  }
+  for(const e of [...local.changes||[]]){
+   if(data!==local||!cloud.canEdit)break
+   const remote=cloud.songs.find(s=>s.uid===e.id)
+   if(remote?.body===e.from&&cloud.sheetId!=null){
+    const index=cloud.positions[e.id]
+    // Atomic exact match on the original cell, never overwrite a newer chart.
+    await req(base+':batchUpdate','POST',{requests:[{findReplace:{range:{sheetId:cloud.sheetId,startRowIndex:index,endRowIndex:index+1,startColumnIndex:6,endColumnIndex:7},find:e.from,replacement:e.to,matchEntireCell:true,matchCase:true,searchByRegex:false}}]})
+    cloud=await read(local.id)
+   }
+   if(cloud.songs.find(s=>s.uid===e.id)?.body===e.to){
+    local.changes=local.changes.filter(x=>x!==e)
+    const newer=local.changes.find(x=>x.id===e.id)
+    if(newer)newer.from=e.to
+   }else e.conflict=true
+  }
+  if(data!==local)return
   const old=new Map(local.songs.map(s=>[s.uid,s]))
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   const permissionsChanged=local.canEdit!==cloud.canEdit
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
-  if(song||modal.open&&!modal.querySelector('#bandState')){
+  if(song||$('dialog.studio[open]')||modal.open&&!modal.querySelector('#bandState')){
    saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
   }
+  const updatedPlans=mergePlans(cloud.plans,local.outbox||[])
+  const plansChanged=JSON.stringify(local.plans||[])!==JSON.stringify(updatedPlans)
+  local.plans=updatedPlans
   const next=cloud.songs.map(item=>{
+   const edit=local.changes?.find(x=>x.id===item.uid)
+   if(edit)item.text=item.body=edit.to
    const prior=old.get(item.uid)
-   if(prior)for(const k of ['size','capo','spell','shift','grips','speed'])if(prior[k]!=null)item[k]=prior[k]
+   if(prior)for(const k of ['size','capo','spell','shift','grips','speed','fit','minSize'])if(prior[k]!=null)item[k]=prior[k]
    return item
   })
-  for(const id of local.queue)if(old.has(id))next.push(old.get(id))
+  for(const id of [...local.queue,...(local.changes||[]).map(e=>e.id)])if(old.has(id)&&!next.some(v=>v.uid===id))next.push(old.get(id))
   const changed=JSON.stringify(next)!==JSON.stringify(local.songs)
   local.songs=next;saveBand()
   if(inBand){
    list=next
-   if(changed||permissionsChanged)home()
+   if(changed||permissionsChanged||plansChanged)home()
    if(modal.open&&modal.querySelector('#bandState'))open()
   }
  }
@@ -177,6 +232,7 @@ const band=(()=>{
   timer=setTimeout(()=>{if(busy)return later();if(data&&online())operate(pull)},ms)
  }
  function refresh(){
+  if(data?.changes?.some(e=>e.conflict)&&!modal.open)return open()
   if(!navigator.onLine){update();return}
   connect(()=>{if(busy)later();else{clearTimeout(timer);operate(pull)}})
  }
@@ -188,6 +244,7 @@ const band=(()=>{
    const next={...data,songs:list.concat(additions),queue:data.queue.concat(additions.map(s=>s.uid))}
    localStorage.setItem(storage,JSON.stringify(next))
    data=next;list=next.songs
+   localStorage.removeItem('setlist-now-'+data.id)
   }catch(e){alert(e.message);return}
   modal.close();home()
   $('#tracks').scrollTop=$('#tracks').scrollHeight
@@ -200,7 +257,7 @@ const band=(()=>{
    if(!data.queue.includes(s.uid))data.queue.push(s.uid)
   }
   data.songs=list;saveBand()
-  if(data.queue.length)later()
+  if(pendingCount())later()
  }
  function addPrivate(){
   const available=personal.filter(s=>s.text&&!list.some(t=>t.title===s.title&&t.artist===s.artist))
@@ -218,7 +275,7 @@ const band=(()=>{
     $('#pick').onclick=()=>connect(()=>operate(accept))
     return
    }
-   popup(intro+'<p>'+t('Use a shared Google Sheet. Only invited accounts can view or add songs. Your private library stays separate.','גיליון Google משותף לחשבונות מוזמנים בלבד. הספרייה האישית נפרדת.')+'</p><nav><button id="pick" class="primary">'+t('Open shared set','פתיחת סט משותף')+'</button></nav>'+(invited?'':'<label class="check"><input type="checkbox" id="seed">'+t('Include my current charts','כולל השירים שלי')+'</label><nav><button id="createSet">'+t('Create Band Set','יצירת סט להקה')+'</button></nav>'))
+   popup(intro+'<p>'+t('Drive sharing controls who can open this set. Editors can add and update charts. Your private library stays separate.','הגישה נקבעת לפי הרשאות השיתוף ב־Drive. הספרייה האישית נפרדת.')+'</p><nav><button id="pick" class="primary">'+t('Open shared set','פתיחת סט משותף')+'</button></nav>'+(invited?'':'<label class="check"><input type="checkbox" id="seed">'+t('Include my current charts','כולל השירים שלי')+'</label><nav><button id="createSet">'+t('Create Band Set','יצירת סט להקה')+'</button></nav>'))
    $('#pick').onclick=()=>connect(pick)
    if($('#createSet'))$('#createSet').onclick=()=>{
     const initial=$('#seed').checked?list.filter(s=>s.text):[]
@@ -226,9 +283,22 @@ const band=(()=>{
    }
    return
   }
-  popup(intro+'<p>'+data.songs.length+t(' songs · ',' שירים · ')+(data.owner?t('Owner','בעלים'):data.canEdit?t('Editor','עורך'):t('Viewer','צופה'))+(data.queue.length?' · '+data.queue.length+t(' pending',' בהמתנה'):'')+'</p><nav><button id="switchSet" class="primary">'+(inBand?t('My set','הסט שלי'):t('Open band set','פתיחת סט להקה'))+'</button><button id="refreshSet">'+(online()?t('Sync now','סנכרון כעת'):t('Connect & sync','חיבור וסנכרון'))+'</button></nav>'+
-  (data.owner?'<p>'+t('Grant Editor or Viewer access in Google Sheets, then send the join link. The link alone grants no access.','העניקו הרשאת עריכה או צפייה בגיליון ושלחו קישור הצטרפות. הקישור לבדו לא מקנה גישה.')+'</p><div class="media"><a href="https://docs.google.com/spreadsheets/d/'+data.id+'/edit" target="_blank" rel="noreferrer">'+t('Manage access ↗','ניהול גישה ↗')+'</a><button id="joinLink">'+t('Copy join link','העתקת קישור')+'</button></div>':'')+
-  '<p>'+t('Editors can add songs. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="disconnectBand">'+t('Disconnect','ניתוק')+'</button> <button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
+  popup(intro+'<p>'+data.songs.length+t(' songs · ',' שירים · ')+(data.owner?t('Owner','בעלים'):data.canEdit?t('Editor','עורך'):t('Viewer','צופה'))+(pendingCount()?' · '+pendingCount()+t(' pending',' בהמתנה'):'')+'</p><nav><button id="switchSet" class="primary">'+(inBand?t('My set','הסט שלי'):t('Open band set','פתיחת סט להקה'))+'</button><button id="refreshSet">'+(online()?t('Sync now','סנכרון כעת'):t('Connect & sync','חיבור וסנכרון'))+'</button></nav>'+
+  (data.owner?'<p>'+t('Check sharing in Google Sheets, then send the join link. Choose Restricted for invitation-only access.','בדקו שיתוף בגיליון ושלחו קישור הצטרפות. לגישה למוזמנים בלבד בחרו באפשרות מוגבל.')+'</p><div class="media"><a href="https://docs.google.com/spreadsheets/d/'+data.id+'/edit" target="_blank" rel="noreferrer">'+t('Manage access ↗','ניהול גישה ↗')+'</a><button id="joinLink">'+t('Copy join link','העתקת קישור')+'</button></div>':'')+
+  '<p>'+t('Editors can update charts and setlists. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="disconnectBand">'+t('Disconnect','ניתוק')+'</button> <button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
+  for(const ed of data.changes||[]){
+   if(!ed.conflict)continue
+   const track=data.songs.find(s=>s.uid===ed.id)
+   if(!track)continue
+   const n=document.createElement('section')
+   n.innerHTML='<p>'+esc(track.title)+' · '+t('The shared chart changed. Your draft is still on this device.','הדף המשותף השתנה. הטיוטה נשמרה במכשיר.')+'</p><nav><button>'+t('Export draft','ייצוא טיוטה')+'</button><button>'+t('Use band version','שימוש בגרסת הלהקה')+'</button></nav>'
+   n.querySelector('button').onclick=()=>exportSong(data.songs.indexOf(track))
+   n.querySelector('button:last-child').onclick=()=>{
+    if(!online())return refresh()
+    if(confirm('Discard the local draft and use the shared chart?')){data.changes=data.changes.filter(v=>v!==ed);saveBand();modal.close();later(0)}
+   }
+   $('#bandState').after(n)
+  }
   $('#switchSet').onclick=inBand?leave:()=>{show();if(online())later()}
   $('#refreshSet').onclick=refresh
   if($('#joinLink'))$('#joinLink').onclick=async()=>{
@@ -237,7 +307,7 @@ const band=(()=>{
   }
   $('#disconnectBand').onclick=()=>{sessions.forget('band');access='';notice='';open();update()}
   $('#forget').onclick=()=>{
-   if(busy||data.queue.length)return alert(t('Sync pending changes first.','סנכרנו שינויים קודם.'))
+   if(busy||pendingCount())return alert(t('Sync pending changes first.','סנכרנו שינויים קודם.'))
    if(confirm(t('Remove this band copy from this browser? The Drive file stays intact.','למחוק את העותק מהדפדפן? הקובץ ב־Drive יישמר.'))){
     modal.close();if(inBand)leave();data=null;sessions.forget('band');access='';localStorage.removeItem(storage);home()
    }
@@ -281,7 +351,7 @@ const band=(()=>{
    const res=await sessions.restore('band')
    if(!res||current!==data?.id||!sessions.saved('band'))return
    access=res.access_token;until=Date.now()+Number(res.expires_in)*1000-30000;notice=''
-   if(inBand||data.queue.length)later(0)
+   if(inBand||pendingCount())later(0)
   }
   restore();setInterval(restore,45000)
   document.addEventListener('visibilitychange',restore)
@@ -289,7 +359,7 @@ const band=(()=>{
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#join='))route()})
   function resume(){
    update()
-   if(data&&online()&&(inBand||data.queue.length)&&!document.hidden&&(!song||data.queue.length))later()
+   if(data&&online()&&(inBand||pendingCount())&&!document.hidden&&(!song||pendingCount()))later()
   }
   setInterval(()=>{if(!document.hidden&&!busy&&!modal.open)resume()},15000)
   window.addEventListener('pageshow',resume)
@@ -299,7 +369,7 @@ const band=(()=>{
   window.addEventListener('online',resume)
   document.addEventListener('visibilitychange',resume)
  }
- return {active,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
+ return {active,plan,plans:()=>data?.plans||[],id:()=>data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
 })()
 
 

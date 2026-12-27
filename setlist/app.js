@@ -11,8 +11,8 @@ const defaults=[
 const key='setlist-v1', esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
 let list=JSON.parse(localStorage.getItem(key)||'null')||defaults, song, offline=false, installEvent
-function save(){try{driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
-function status(){if($('#status'))$('#status').textContent=offline?tr('● Offline ready','● זמין אופליין'):tr('○ Not cached','○ ללא אישור מטמון')}
+function save(){try{if(band.active())return band.save();driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
+function status(){if($('#status')){const t=offline?tr('Offline ready','זמין אופליין'):tr('Not cached','ללא אישור מטמון');$('#status').textContent=offline?'●':'○';$('#status').title=t;$('#status').setAttribute('aria-label',t);if($('#offlineDetail'))$('#offlineDetail').textContent=t}}
 if('serviceWorker' in navigator && location.protocol!='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(console.warn)
 }
@@ -35,15 +35,17 @@ function recommendation(s,compact=false){
 }
 function home(){
  stop();song=null;window.scrollTo(0,0)
- main.innerHTML=`<header><span id="status" class="green"></span><button class="lang" onclick="language()">${he?"English":"עברית"}</button><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div></header>
- <div class="cloudline"><button id="drive" onclick="driveSync.click()">Google Drive</button><small>${tr('Private sync · use the same account on each device','סנכרון פרטי · אותו חשבון בכל מכשיר')}</small></div>
+ main.className='library'
+ main.innerHTML=`<header><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div><span id="status" class="green"></span><button id="drive" onclick="driveSync.click()">Drive</button><button id="more" aria-label="${tr('Settings','הגדרות')}">•••</button></header>
  <div class="hero row"><div><h1>${tr('My set','הסט שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(s=>s.text).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
- ${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button>${recommendation(s,true)}</div>`).join('')}
- <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''"><nav><button class="primary" onclick="$('#files').click()">${tr('Import charts','ייבוא PDF / טקסט')}</button><button onclick="install()">${tr('Install','התקנה')}</button><button onclick="backup()">${tr('Export set','ייצוא סט')}</button><button onclick="$('#load').click()">${tr('Restore set','ייבוא סט')}</button></nav>
+ <section id="tracks">${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" data-track="${i}" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button>${recommendation(s,true)}</div>`).join('')}
+ </section><nav class="libraryActions"><button onclick="$('#files').click()">${tr('Import charts','ייבוא דפים')}</button><button id="share" class="primary" onclick="band.open()">${tr('Band','להקה')}</button></nav>
+ <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''">
+ <dialog id="settings"><button class="close" onclick="$('#settings').close()">✕</button><h2>${tr('Settings','הגדרות')}</h2><span id="offlineDetail"></span><p id="driveStatus"></p><button onclick="$('#settings').close();driveSync.click()">Google Drive</button><nav><button class="lang" onclick="language()">${he?"English":"עברית"}</button><button onclick="$('#settings').close();install()">${tr('Install','התקנה')}</button><button onclick="backup()">${tr('Export set','ייצוא סט')}</button><button onclick="$('#settings').close();$('#load').click()">${tr('Restore set','ייבוא סט')}</button></nav>
  <small>UG ↗ ${tr('opens the selected chart. Import PDF, image, Word, text or ChordPro.','פותח ישירות את העיבוד הנבחר ב־Ultimate Guitar.')}</small><input hidden id="load" type="file" accept=".json">
  <div id="info"><small>${tr('Charts are available offline. Connect Google Drive on each device to sync automatically while Setlist is open. Tap Reconnect Drive when your session expires. If two devices edit the same song, the latest edit wins. Export a copy before restoring a backup.','השירים זמינים אופליין. חברו את Google Drive בכל מכשיר לסנכרון כשהשירון פתוח. בתום החיבור יש להתחבר מחדש. בעריכה מקבילה של אותו שיר, השינוי האחרון יישמר.')}</small>
- <details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div>`
- status();driveSync.show()
+ <p><a href="privacy.html" target="_blank" rel="noopener">Setlist · Privacy policy</a></p><details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div></dialog>`
+ homeTools();status();driveSync.show();band.home()
  $('#load').onchange=async e=>{
  try{const a=JSON.parse(await e.target.files[0].text())
  if(!Array.isArray(a)||!a.length||!a.every(s=>typeof s.title==='string'&&typeof s.artist==='string'&&(!s.text||typeof s.text==='string')&&['bpm','seconds','meter'].every(k=>Number.isFinite(s[k])&&s[k]>0)&&['speed','shift','capo','size','id'].every(k=>s[k]==null||Number.isFinite(s[k]))))throw Error()
@@ -58,9 +60,10 @@ function install(){
  popup(he?'<h2>התקנה בטלפון</h2><p>ב־iPhone פתחו ב־Safari ובחרו שיתוף ← הוספה למסך הבית.</p><p>באנדרואיד פתחו ב־Chrome ובחרו בתפריט ⋮ התקנת אפליקציה או הוספה למסך הבית.</p><p>פתחו מהסמל עם אינטרנט, המתינו לסימון הירוק ״זמין אופליין״ ואז בדקו במצב טיסה. כדאי לייבא את הסט אחרי ההתקנה.</p>':'<h2>Install Setlist</h2><p>On iPhone, open Safari → Share → Add to Home Screen.</p><p>On Android, open Chrome → ⋮ → Install app or Add to Home screen.</p><p>Launch once online and wait for Offline ready. Import your backup on the installed app.</p>')
 }
 if(location.hash==='#stage')history.replaceState({},'',location.pathname)
-function openSong(i){if(!list[i].text)return edit(i); if(!song)history.pushState({},'','#stage');stage(i)}
+function openSong(i){if($('#tracks'))listTop=$('#tracks').scrollTop;if(!list[i].text)return edit(i); if(!song)history.pushState({},'','#stage');stage(i)}
 window.onpopstate=()=>{modal.close();chart.close();home()}
 function edit(i){
+ if(band.active()&&(i>=0||!band.canEdit()))return
  stop()
  const s=list[i]||{title:'',artist:'',bpm:100,seconds:180,meter:4}
  popup(`<h2>${esc(s.title)||tr('New song','שיר חדש')}</h2>${recommendation(s)||(s.title?'<a target="_blank" rel="noreferrer" href="https://www.ultimate-guitar.com/search.php?search_type=title&amp;value='+encodeURIComponent(s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'"))+'">'+tr('Search Ultimate Guitar ↗','חיפוש ב־Ultimate Guitar ↗')+'</a>':'')}<nav>${s.text?'<button type="button" id="exportCho">ChordPro ↓</button>':'<button type="button" id="paste" class="primary">'+tr("Paste & play","הדבקה ונגינה")+'</button>'}<button type="button" id="pickFile">${tr("Open file","פתיחת קובץ")}</button></nav><form>
@@ -72,6 +75,9 @@ function edit(i){
  <p>${tr('For bar timing use | between bars and write repeats in full. Use [Verse] or [Chorus] on separate lines.','במצב תיבות, הפרידו תיבות בסימן | וכתבו כותרות כמו [Verse] בשורה נפרדת. כל תיבה נמשכת לפי מספר הפעימות שהוגדר. יש לכתוב חזרות במלואן.')}</p>
  <nav><button class="primary">${tr('Format & play','שמירה ונגינה')}</button><button type="button" onclick="modal.close()">${tr('Cancel','ביטול')}</button></nav></form>`)
  const f=$('form')
+ if(band.active()){
+ $('#modal form .primary').textContent=tr('Add to band','הוספה ללהקה')
+ }
  if($('#exportCho'))$('#exportCho').onclick=()=>exportSong(i)
  if($('#paste'))$('#paste').onclick=()=>pasteInto(i)
  $('#pickFile').onclick=()=>$('#txt').click()
@@ -91,6 +97,7 @@ function edit(i){
  e.preventDefault();let a=Object.fromEntries(new FormData(f)),[m,sec]=a.duration.split(':').map(Number)
  if(!a.text.trim()||!a.title.trim()||!(m*60+sec))return alert(tr('Enter a title, duration and chart.','צריך למלא שם, משך ודף אקורדים'))
  if(a.mode==='bars'&&!a.text.includes('|'))return alert(tr('Separate bars using |','יש לסמן תיבות באמצעות |'))
+ if(band.active()&&a.text.length>49000)return alert(tr('Chart exceeds 49,000 characters.','הדף ארוך מדי.'))
  if(i<0)i=list.length
  let next={...s,...a,bpm:+a.bpm,meter:+a.meter,seconds:m*60+sec,speed:s.bpm===+a.bpm?s.speed:null}
  try{
@@ -128,43 +135,39 @@ function chooseCapo(song){
 }
 function stage(i){
  stop();song=list[i];pos=0;window.scrollTo(0,0)
- main.innerHTML=`<header><button onclick="history.back()">${tr('‹ Set','סט ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button id="showShapes">${tr('Shapes','אצבועים')}</button><button onclick="edit(${i})">${tr('Edit','עריכה')}</button></header>
+ main.className='stage'
+ main.innerHTML=`<dialog id="panel">
+ <div class="row panelhead"><button id="backSet">${tr('‹ Set','סט ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
+ <div id="details"></div>
+ <nav><button id="prev">${tr('Previous','הקודם')}</button><button id="jump" class="primary">${tr('Sections','חלקים')}</button><button id="next">${tr('Next','הבא')}</button></nav>
+ <div class="row sizes" dir="ltr"><button id="fontDown">A−</button><button id="font">20 px</button><button id="fontUp">A+</button><button id="rewind">↤ ${tr('Start','התחלה')}</button></div>
  <div class="row tools" dir="ltr"><button id="minus" aria-label="${tr('Down one semitone','הורדת חצי טון')}">−</button><b class="green" id="shift"></b><button id="plus" aria-label="${tr('Up one semitone','העלאת חצי טון')}">＋</button>
  <select aria-label="${tr('Accidentals','סימני היתק')}" id="spell"><option value="auto">♯/♭</option><option value="sharp">♯</option><option value="flat">♭</option></select>
  <select id="capo" aria-label="${tr('Capo','קאפו')}">${Array.from({length:12},(_,k)=>'<option value="'+k+'">Capo '+k+'</option>').join('')}</select>
- <button id="font">Aa</button><button onclick="easy()">${tr('Easy capo','קאפו נוח')}</button><button id="reset">${tr('Reset','איפוס')}</button></div>
- <div id="parts" dir="ltr"></div><div id="sheet" dir="ltr"><article></article></div>
- <footer><div dir="ltr"><span id="time"></span><input id="seek" aria-label="${tr('Position','מיקום')}" type="range" min="0" max="10000" value="0"></div>
- <div dir="ltr"><button id="rewind" aria-label="${tr('Start','להתחלה')}">↤</button><button class="primary" id="play">${tr('▶ Scroll','▶ גלילה')}</button><button style="white-space:nowrap" id="bpm"></button><button id="next">${tr('Next','הבא')}</button></div></footer>`
+ <button onclick="easy()">${tr('Easy capo','קאפו נוח')}</button><button id="reset">${tr('Reset','איפוס')}</button></div>
+ <div class="row"><button id="showShapes">${tr('Shapes','אצבועים')}</button><button id="editSong">${tr('Edit','עריכה')}</button><small>${fmt(song.seconds)} · ${song.meter} ${tr('beats/bar','פעימות בתיבה')}</small></div>
+ <div id="shapesList" dir="ltr"></div><div id="riffs"></div>
+ ${mediaLinks(song)}
+ <small>${tr('Pinch to resize. Hold a lyric to scroll from that line. Tap a chord for fingering or a section heading to jump.','צבטו לשינוי גודל. לחיצה ארוכה על מילה מתחילה גלילה ממנה. לחצו על אקורד לאצבוע או על כותרת לניווט.')}</small>
+ </dialog><dialog id="jumpList"><button class="close" onclick="$('#jumpList').close()">✕</button><h2>${tr('Sections','חלקים')}</h2><div id="parts" dir="ltr"></div></dialog>
+ <div id="sheet" dir="ltr"><article></article></div>
+ <footer dir="ltr"><div><button id="play" aria-label="${tr('Start or pause scrolling','גלילה ועצירה')}" class="primary">▶</button><div class="progress"><input id="seek" aria-label="${tr('Position','מיקום')}" type="range" min="0" max="10000" value="0"><span id="time"></span></div><button id="bpm"></button><button id="menu" aria-label="${tr('Song controls','כלי שיר')}">•••</button></div></footer>`
  $('#showShapes').onclick=()=>{
  const names=songShapes()
  const special=names.find(c=>c.includes('/')||c.includes('m7b5'))||names.find(c=>/sus|add|#|b|^B|^F|^Cm/.test(c))
  if(names.length)diagram(special||names[0])
  }
- $('#sheet').onclick=e=>{if(e.target.dataset.c)diagram(e.target.dataset.c)}
  $('#minus').onclick=()=>{song.shift=Math.max(-11,(song.shift||0)-1);render()}
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
  $('#spell').onchange=e=>{song.spell=e.target.value;render()}
  $('#capo').onchange=e=>{song.capo=+e.target.value;render()}
- $('#font').onclick=()=>{song.size=({20:24,24:28,28:16,16:20})[song.size||20];render()}
  $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',size:20,speed:null});render()}
- $('#rewind').onclick=()=>{stop();pos=0;paint()}
  $('#play').onclick=toggle
- $('#next').onclick=()=>{stop();openSong((i+1)%list.length)}
  $('#seek').oninput=e=>{pos=e.target.value/10000;sync();paint()}
  $('#bpm').onclick=tempo
  let sheet=$('#sheet')
- function highlight(){
- const all=[...sheet.querySelectorAll('.part')]
- const i=all.findLastIndex(h=>h.offsetTop-sheet.offsetTop-sheet.scrollTop<=sheet.clientHeight*.26)
- const next=$('#parts').children[Math.max(i,0)]
- if(next&&!next.classList.contains('current')){
- $('#parts .current')?.classList.remove('current');next.classList.add('current')
- $('#parts').scrollLeft=Math.max(0,next.offsetLeft-105)
- }
- }
- sheet.addEventListener('scroll',highlight)
- sheet.addEventListener('wheel',stop);sheet.addEventListener('touchmove',stop)
+ bindStage(i)
+ sheet.addEventListener('scroll',highlightSection)
  sheet.onscroll=()=>{if(!running&&Math.abs(sheet.scrollTop-previous)>1){pos=sheet.scrollTop/Math.max(1,sheet.scrollHeight-sheet.clientHeight);paint(false)}}
  render()
 }
@@ -177,21 +180,19 @@ function render(){
  $('#spell').value=song.spell||'auto';$('#capo').value=song.capo||0
  $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
  $('#sheet').style.fontSize=(song.size||20)+'px'
- $('article').innerHTML=setupLine()+page()
+ $('article').innerHTML=page();refreshPanel()
  $('#showShapes').disabled=!$('article .ch')
  alignCues()
  const sections=[...document.querySelectorAll('.part')]
- $('#parts').innerHTML=sections.map((v,i)=>'<button data-index="'+i+'">'+esc(v.querySelector('b').textContent)+'</button>').join('')
+ $('#parts').innerHTML=sections.map((v,i)=>'<button data-index="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span> '+esc(v.querySelector('b').textContent)+'</button>').join('')
  $('#parts button')?.classList.add('current')
- $('#parts').onclick=e=>{if(!e.target.matches('button'))return
- let dest=sections[+e.target.dataset.index],sheet=$('#sheet')
- stop();sheet.scrollTop=dest.offsetTop-sheet.offsetTop
- pos=sheet.scrollTop/Math.max(1,sheet.scrollHeight-sheet.clientHeight);previous=sheet.scrollTop;paint(false)}
+ $('#parts').onclick=e=>{const b=e.target.closest('button');if(!b)return
+ $('#jumpList').close();goToLine(sections[+b.dataset.index])}
  bars=[...document.querySelectorAll('.bar')];save();resize();sync()
 }
 function resize(){if(!song)return
- $('#sheet').style.setProperty('--top',$('#sheet').getBoundingClientRect().top+'px');paint()}
-window.addEventListener('resize',()=>{if(song)render()})
+ paint();highlightSection()}
+window.addEventListener('resize',()=>{if(song)resize()})
 function duration(){return (bars.length?bars.length*song.meter*60:song.seconds*song.bpm)/(song.speed||song.bpm)}
 function sync(){start=performance.now()-pos*duration()*1000}
 function paint(scroll=true){
@@ -199,7 +200,7 @@ function paint(scroll=true){
  if(bars.length){
  let k=Math.min(bars.length-1,Math.floor(pos*bars.length)),bar=bars[k]
  if(!bar.classList.contains('active')){$('.active')?.classList.remove('active');bar.classList.add('active')}
- y=bar.offsetTop-sheet.offsetTop-sheet.clientHeight*.22
+ y=bar.offsetTop-sheet.clientHeight*.22
  }
  if(scroll){sheet.scrollTop=y;previous=sheet.scrollTop}
  $('#seek').value=pos*10000;$('#time').textContent=fmt(pos*duration())+' / '+fmt(duration())
@@ -207,12 +208,12 @@ function paint(scroll=true){
 function tick(){if(!running)return;pos=Math.min(1,(performance.now()-start)/1000/duration());paint();if(pos>=1)stop();else frame=requestAnimationFrame(tick)}
 function stop(){
  running=false;cancelAnimationFrame(frame);lock?.release();lock=null
- if($('#play'))$('#play').textContent=tr('▶ Scroll','▶ גלילה')
+ if($('#play'))$('#play').textContent='▶'
 }
 async function toggle(){
  if(running)return stop()
  if(pos>=1)pos=0
- running=true;$('#play').textContent=tr('Ⅱ Pause','Ⅱ עצירה');sync();tick()
+ running=true;$('#play').textContent='Ⅱ';sync();tick()
  try{let l=await navigator.wakeLock.request('screen');if(running)lock=l;else l.release()}catch{}
 }
 function tempo(){
@@ -222,8 +223,8 @@ function tempo(){
  rate.onchange=()=>set(+rate.value);$('#slow').onclick=()=>set(+rate.value-1);$('#fast').onclick=()=>set(+rate.value+1);$('#orig').onclick=()=>set(song.bpm)
  let taps=[];$('#tap').onclick=()=>{let t=performance.now();if(t-taps.at(-1)>3000)taps=[];taps.push(t);if(taps.length>6)taps.shift();if(taps.length>1)set(Math.round(60000*(taps.length-1)/(t-taps[0])))}
 }
-document.onkeydown=e=>{if(song&&!modal.open&&!chart.open&&e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();toggle()}}
-migrate();home();driveSync.init()
+document.onkeydown=e=>{if(song&&!$('dialog[open]')&&e.code==='Space'&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();toggle()}}
+migrate();home();driveSync.init();band.init()
 async function extract(file){
  if(!/\.pdf$/i.test(file.name))return file.text()
  const pdf=await import('./pdf.min.js')

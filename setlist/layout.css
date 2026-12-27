@@ -56,3 +56,67 @@ footer>div{gap:5px}footer button{font-size:15px}
 .cloudline small{font-size:12px;line-height:1.3}
 #drive{flex-shrink:0;font-size:14px;color:#c6f29a;padding:8px 10px;border-color:#465e42;background:#202c23;max-width:57%}
 .hero{margin-top:22px}
+
+/* Only the list or the chart scrolls. The browser page stays put. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top);padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+.library header{gap:8px;padding:10px 0}
+#status{margin-inline-end:auto}
+#drive,#more{min-height:40px;padding:6px 10px;white-space:nowrap;font-size:14px;border:0}
+#drive[data-status=synced]{background:none;color:var(--lime)}
+#drive[data-status=error]{color:#ffb88b}
+.library .hero{margin:16px 0}
+.library .hero h1{font-size:clamp(24px,6vw,32px)}
+#tracks,#sheet{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;scrollbar-width:thin;scrollbar-color:#4b5553 transparent;overflow-anchor:none}
+#tracks{border-block-end:1px solid var(--line)}
+.libraryActions{margin:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.libraryActions button{flex:1}
+#tracks .song{padding:14px 0}
+.stage{max-width:880px}
+#sheet{border:0;padding:0;scrollbar-gutter:stable}
+#sheet article{padding:0 4px 60dvh}
+#sheet .part{cursor:pointer;min-height:44px;padding:14px 0 10px}
+#sheet .part span{display:none}
+#sheet .part b{font-size:.96em}
+#sheet .vocal{margin-bottom:.45em}
+#sheet .ch{position:relative;min-height:1.7em}
+#sheet .ch:after{content:"";position:absolute;inset:-4px -6px}
+.stage footer{position:static;flex:none;padding:7px 0 calc(7px + env(safe-area-inset-bottom));background:#101415}
+.stage footer>div{gap:8px;padding:0;max-width:740px}
+.stage footer button{flex:none;min-width:44px;min-height:44px;line-height:1;font-weight:650}
+.stage #play{flex:0 0 46px;font-size:19px}
+.stage #bpm{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;background:transparent;border-color:var(--line)}
+.stage .progress{flex:1;min-width:0;text-align:center;display:grid}
+.stage #seek{display:block;margin:0;height:27px;min-height:0;border:0}
+.stage #time{font:11px/1.2 monospace;color:#bdc8c9}
+#panel,#jumpList,#settings,#modal,#chart{overscroll-behavior:contain;max-height:calc(96dvh - env(safe-area-inset-top));padding-bottom:calc(15px + env(safe-area-inset-bottom));scrollbar-width:thin}
+#panel,#jumpList{margin:auto auto 6px;width:min(540px,calc(100vw - 10px));padding-inline:14px}
+.panelhead{position:sticky;top:-18px;padding:9px 0;z-index:1;background:#181e1f}
+#panel nav{margin:10px 0}
+#panel .sizes button{flex:auto}
+#panel .tools{flex-wrap:wrap;justify-content:center;overflow:visible}
+#panel .tools>*{flex:auto;text-align:center;min-height:44px}
+#panel #shift{display:grid;place-items:center}
+#panel .row{gap:6px}
+#panel #pageTitle{white-space:normal;font-size:18px;text-align:center}
+#parts,#shapesList{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px;padding-top:10px}
+#parts{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+#parts button{min-height:50px;white-space:normal;border-radius:10px;font-size:15px;text-align:start;padding:8px}
+#parts button span{color:#91a49f;font:12px monospace}
+#shapesList button{font-weight:bold;color:var(--lime);padding:5px}
+.media{display:flex;gap:8px;margin:13px 0}
+.media a{display:flex;align-items:center;justify-content:center;min-height:46px;flex:1;background:#293033;border-radius:10px;text-decoration:none;color:#f2f5f2;font-weight:600}
+.media a:first-child{color:#86eda7}
+#riffs pre{font:14px/1.5 monospace;overflow:auto;white-space:pre}
+#chart .allgrips button{min-height:44px;min-width:46px}
+#chart svg{width:min(260px,35dvh)}
+#chart .close{position:sticky;top:0;z-index:2}
+@media(max-width:355px){.stage footer>div{gap:4px}.stage #bpm{font-size:12px}.library .brand{font-size:14px}#panel .sizes button{padding:8px}}
+@media(orientation:landscape) and (max-height:500px){#chart svg{width:170px;float:left}.library .hero{margin:4px 0}.library header{padding:3px 0}.libraryActions{margin:4px 0}.stage footer{padding-top:2px;padding-bottom:2px}}
+
+.check{display:flex;gap:10px;align-items:center;cursor:pointer}
+.check input{width:20px;min-height:22px;height:22px;accent-color:var(--lime);flex:none}
+#bandState{color:var(--lime)}
+[hidden]{display:none!important}
+#tracks:empty{color:#a9b4ac}
+

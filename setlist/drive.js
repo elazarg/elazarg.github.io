@@ -20,9 +20,12 @@ const driveSync=(()=>{
   const ui=document.getElementById('drive')
   if(!ui)return
   const m=!navigator.onLine?'offline':mode||(owner?'login':'idle')
-  ui.textContent=(m==='synced'?'✓ ':'')+labels()[m]
+  ui.textContent=({synced:'☁ ✓',offline:'☁',work:'☁ …',loading:'☁ …',pending:'☁ ↑',later:'☁ ↓',error:'☁ !',account:'☁ !'})[m]||'☁ Drive'
+  ui.dataset.status=m
+  ui.setAttribute('aria-label',labels()[m])
+  if($('#driveStatus'))$('#driveStatus').textContent=labels()[m]+' '+last
   ui.disabled=m==='loading'||m==='work'
-  ui.title=last
+  ui.title=labels()[m]+' '+last
  }
  function store(){
   // Store the local charts first. A full sync cache must never block an offline save.
@@ -41,6 +44,7 @@ const driveSync=(()=>{
  }
  const encode=v=>JSON.stringify(v)
  function capture(){
+  if(band.active())return
   let changed=false
   for(const s of list){
    if(!safe(s))continue
@@ -98,7 +102,7 @@ const driveSync=(()=>{
   }
   const incoming=Object.entries(combined).filter(([id,r])=>r!==state.records[id])
   if(!incoming.length)return true
-  if(song||modal.open||chart.open)return false
+  if(song||$('dialog[open]')||band.active())return false
   const copy=list.slice()
   for(const [id,r] of incoming){
    const i=copy.findIndex(s=>songId(s)===id),item=JSON.parse(encode(r.song))

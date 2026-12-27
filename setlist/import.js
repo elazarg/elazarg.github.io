@@ -49,6 +49,7 @@ function suggest(text,fileName=''){
  return {i,title,artist:meta.artist||''}
 }
 async function pasteInto(i){
+ if(band.active()&&i<0){try{const t=await navigator.clipboard.readText();fillText(t)}catch{$("textarea").focus()}return}
  try{
  const text=await navigator.clipboard.readText()
  if(!text.trim())throw Error()
@@ -111,11 +112,11 @@ async function batch(files){
  const done=document.createElement('button');done.className='primary';done.textContent=tr('Format & save','עיבוד ושמירה');items.append(done);done.onclick=commit
 }
 document.addEventListener('paste',e=>{
- if(song||modal.open||chart.open)return
+ if(song||modal.open||chart.open||band.active())return
  const files=[...e.clipboardData.files]
  if(files.length){e.preventDefault();batch(files);return}
  const text=e.clipboardData.getData('text/plain')
  if(text){e.preventDefault();let {i}=suggest(text);edit(i>=0&&!list[i].text?i:-1);fillText(text)}
 })
 document.addEventListener('dragover',e=>{if(!song&&!modal.open)e.preventDefault()})
-document.addEventListener('drop',e=>{if(!song&&!modal.open){e.preventDefault();batch([...e.dataTransfer.files])}})
+document.addEventListener('drop',e=>{if(!song&&!modal.open){e.preventDefault();if(band.active())return;batch([...e.dataTransfer.files])}})

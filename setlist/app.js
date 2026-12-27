@@ -14,13 +14,27 @@ if('serviceWorker' in navigator && location.protocol!='file:'){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 function popup(html){modal.innerHTML='<button class="close" onclick="modal.close()">✕</button>'+html;modal.showModal()}
 for(const d of [modal,chart])d.onclick=e=>{if(e.target===d && (e.clientY<d.getBoundingClientRect().top||e.clientY>d.getBoundingClientRect().bottom))d.close()}
+const picks=[
+ ['ariana-grande/dangerous-woman-chords-1823499',1],
+ ['reamonn/supergirl-chords-409507',2],
+ ['rihanna/umbrella-chords-531916',1],
+ ['the-rolling-stones/wild-horses-chords-860978',3],
+ ['misc-cartoons/frozen-let-it-go-chords-1445224',1],
+ ['misc-cartoons/moana-how-far-ill-go-chords-1899528',1]
+]
+function recommendation(s,compact=false){
+ const i=defaults.findIndex(d=>d.title===s.title&&d.artist===s.artist)
+ if(i<0)return ''
+ const [slug,v]=picks[i],label='Ultimate Guitar · '+s.title+' · V'+v
+ return '<a dir="ltr" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label)+'" title="'+esc(label)+'" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:54px;border-radius:10px;background:#263329;text-decoration:none;font:bold 14px Arial;padding:6px" href="https://tabs.ultimate-guitar.com/tab/'+slug+'">'+(compact?'UG ↗':'Ultimate Guitar · Chords · V'+v+' ↗')+'</a>'
+}
 function home(){
  stop();song=null;window.scrollTo(0,0)
  main.innerHTML=`<header><span id="status" class="green"></span><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div></header>
  <div class="hero row"><div><h1>הסט שלי</h1><small>${list.length} שירים · ${list.filter(s=>s.text).length} עם אקורדים</small></div><button class="primary" onclick="edit(-1)">＋ שיר חדש</button></div>
- ${list.map((s,i)=>`<button dir="ltr" class="song" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="rtl">${s.text?'<span class="green">לנגינה ◀</span>':'＋ אקורדים'}</small></span></button>`).join('')}
+ ${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="rtl">${s.text?'<span class="green">לנגינה ◀</span>':'＋ אקורדים'}</small></span></button>${recommendation(s,true)}</div>`).join('')}
  <input hidden id="files" multiple type="file" accept=".pdf,.txt,.cho,.chordpro,.pro,.crd" onchange="batch([...this.files]);this.value=''"><nav><button onclick="$('#files').click()">ייבוא PDF / טקסט</button><button onclick="install()">התקנה</button><button onclick="backup()">ייצוא סט</button><button onclick="$('#load').click()">ייבוא סט</button></nav>
- <input hidden id="load" type="file" accept=".json">
+ <small>UG ↗ פותח ישירות את העיבוד הנבחר ב־Ultimate Guitar.</small><input hidden id="load" type="file" accept=".json">
  <div id="info"><small>הדפים וההגדרות נשמרים בדפדפן הזה. להעברה לטלפון או לגיבוי, ייצאו את הסט וייבאו אותו באפליקציה המותקנת.</small>
  <details><summary>מקורות ורישיונות</summary><p>קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div>`
  status()
@@ -43,7 +57,7 @@ window.onpopstate=()=>{modal.close();chart.close();home()}
 function edit(i){
  stop()
  const s=list[i]||{title:'',artist:'',bpm:100,seconds:180,meter:4}
- popup(`<h2>${esc(s.title)||'שיר חדש'}</h2>${s.title?'<a target="_blank" rel="noreferrer" href="https://www.ultimate-guitar.com/search.php?search_type=title&amp;value='+encodeURIComponent(s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'"))+'">חיפוש ב־Ultimate Guitar ↗</a>':''}<form>
+ popup(`<h2>${esc(s.title)||'שיר חדש'}</h2>${recommendation(s)||(s.title?'<a target="_blank" rel="noreferrer" href="https://www.ultimate-guitar.com/search.php?search_type=title&amp;value='+encodeURIComponent(s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'"))+'">חיפוש ב־Ultimate Guitar ↗</a>':'')}<form>
  <div class="row"><label>שם השיר<input dir="auto" required name="title" value="${esc(s.title)}"></label><label>מבצע<input name="artist" dir="auto" value="${esc(s.artist)}"></label></div>
  <div class="row"><label>BPM<input type="number" name="bpm" required min="20" max="400" step=".1" value="${s.bpm}"></label><label>משך (דק׳:שנ׳)<input dir="ltr" name="duration" required pattern="[0-9]+:[0-5][0-9]" value="${fmt(s.seconds)}"></label><label>פעימות בתיבה<input type="number" name="meter" min="1" max="16" required value="${s.meter}"></label></div>
  <label>דף אקורדים<textarea name="text" dir="ltr" spellcheck="false" required placeholder="הדביקו דף עם אקורדים מעל המילים או בפורמט ChordPro">${esc(s.text)}</textarea></label>

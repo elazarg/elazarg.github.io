@@ -15,14 +15,27 @@ function rowChords(row){
  }
  return hits.length?hits:null
 }
+// A printed column is approximate. Only infer word anchors for two-line
+// charts. Explicit inline ChordPro placement passes through unchanged.
 function combine(top,lower){
+ const text=lower.trimEnd(),words=[...text.matchAll(/\S+/gu)]
  let result='',cursor=0
  for(const {c,x} of top){
-  let end=Math.max(cursor,Math.min(x,lower.length))
-  if(lower[end]===" "&&lower[end+1]&&x>0)end++
-  result+=lower.slice(cursor,end)+'['+c+']';cursor=end
+  let pos=Math.min(x,text.length)
+  const hit=words.find(w=>w.index+w[0].length>x)
+  const w=hit||words.at(-1)
+  if(w&&(hit||x-text.length<=4)){
+   pos=w.index
+   // Retain inner cues on common compound-word boundaries.
+   const prefix=w[0].match(/^(super|under|over|after|never|every|some|any|ever|fore|out|down|heart|night|sun|moon)(?=[a-z]{3})/i)
+   if(prefix&&Math.abs(x-pos-prefix[0].length)<=2&&hit)pos+=prefix[0].length
+   if(result&&pos<=cursor)pos=Math.min(x,text.length)
+  }
+  pos=Math.max(cursor,pos)
+  result+=text.slice(cursor,pos)+'['+c+']'
+  cursor=pos
  }
- return (result+lower.slice(cursor)).trim()
+ return (result+text.slice(cursor)).trim()
 }
 function headerOf(line){
  const m=line.match(/^\[([^\]]+)\]\s*:?\s*$/)
@@ -35,6 +48,7 @@ function normalize(raw){
  const closeTab=()=>{if(tab)out.push('{end_of_tab}');tab=false}
  for(let i=0;i<lines.length;i++){
   let l=lines[i],v=l.trim()
+  if(/^tuning:/i.test(v))v=v.replace(/capo:\s*$/i,'').trim()
   if(/^\{(?:sot|start_of_tab)\}$/i.test(v)){explicit=true;continue}
   if(/^\{(?:eot|end_of_tab)\}$/i.test(v)){explicit=false;closeTab();continue}
   if(explicit||letterTab.test(v)){
@@ -65,12 +79,22 @@ function normalize(raw){
   }else out.push(v)
  }
  closeTab()
+ const counts=new Map(),seen=new Map()
+ const heading=/^\{comment: (verse|chorus|pre-chorus|refrain|bridge|interlude|solo|בית|פזמון|מעבר)\}$/i
+ for(const line of out)if(heading.test(line))counts.set(line.toLowerCase(),(counts.get(line.toLowerCase())||0)+1)
+ for(const [i,line] of out.entries()){
+  const key=line.toLowerCase()
+  if(counts.get(key)>1){
+   seen.set(key,(seen.get(key)||0)+1)
+   out[i]=line.slice(0,-1)+' '+seen.get(key)+'}'
+  }
+ }
  return {body:out.join('\n'),meta}
 }
 function prepare(s,raw,initial=false){
  let {body,meta}=normalize(raw)
  if(!body.trim())throw Error('Empty chart')
- s.text=raw;s.body=body;s.format='ChordPro/1';s.meta=meta
+ s.text=raw;s.body=body;s.format='ChordPro/2';s.meta=meta
  if(initial){
   let capo=parseInt(meta.capo,10)
   s.sourceCapo=capo>=0&&capo<=11?capo:0
@@ -85,8 +109,8 @@ function prepare(s,raw,initial=false){
 }
 function migrate(){
  let dirty=false
- for(let s of list)if(s.text&&(!s.body||s.format!=='ChordPro/1')){
-  try{prepare(s,s.text,true);dirty=true}catch{}
+ for(let s of list)if(s.text&&(!s.body||s.format!=='ChordPro/2')){
+  try{prepare(s,s.text,!s.format);dirty=true}catch{}
  }
  if(dirty)save()
 }
@@ -104,12 +128,45 @@ function lyricLine(l){
  str+=l.slice(idx);flush()
  let vocals=parts.some(p=>/[a-zA-Zא-ת]{2}/.test(p.str.replace(/N\.C\./g,'')))
  if(!vocals)return '<div class="changes">'+parts.map(p=>(p.c?chord(p.c):'')+esc(p.str)).join('')+'</div>'
- let rtl=/[א-ת]/.test(l)
- let has=parts.some(p=>p.c)
- return '<div class="vocal '+(has?'with':'')+'" dir="'+(rtl?'rtl':'ltr')+'">'+parts.map(p=>{
-   const words=p.str.split(/(?<=\s)/u)
-   return words.map((w,i)=>'<span class="unit">'+(i===0&&p.c?chord(p.c):'')+'<span>'+esc(w)+'</span></span>').join('')
+ const rtl=/[א-ת]/.test(l)
+ const words=[]
+ let word=null,afterSpace=true
+ for(let p of parts){
+  if(p.c){
+   if(afterSpace||!word){word={text:'',marks:[]};words.push(word)}
+   word.marks.push({at:word.text.length,c:p.c})
+   afterSpace=false
+  }
+  for(const piece of p.str.match(/\s+|\S+/gu)||[]){
+   if(/^\s/.test(piece)){afterSpace=true;continue}
+   if(afterSpace||!word){word={text:'',marks:[]};words.push(word)}
+   word.text+=piece;afterSpace=false
+  }
+ }
+ // A word and all its cues share a single flex item, even on narrow phones.
+ return '<div class="vocal" dir="'+(rtl?'rtl':'ltr')+'">'+words.map(({text,marks})=>{
+  let cues=marks.map(m=>'<span class="cue" data-at="'+m.at+'">'+chord(m.c)+'</span>').join('')
+  return '<span class="unit">'+(cues?'<span class="cues">'+cues+'</span>':'')+'<span class="word">'+esc(text)+'</span></span>'
  }).join('')+'</div>'
+}
+function alignCues(){
+ const first=$('.word')
+ if(!first)return
+ const measure=document.createElement('canvas').getContext('2d')
+ const style=getComputedStyle(first)
+ measure.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+ const gap=parseFloat(style.letterSpacing)||0
+ for(const cues of document.querySelectorAll('.cues')){
+  const text=cues.nextElementSibling.textContent
+  let last=0
+  for(const mark of cues.children){
+   const at=+mark.dataset.at
+   const target=measure.measureText(text.slice(0,at)).width+at*gap
+   const pad=Math.max(0,target-last)
+   mark.style.marginInlineStart=pad+'px'
+   if(cues.children.length>1)last+=pad+mark.getBoundingClientRect().width
+  }
+ }
 }
 function page(){
  let lines=(song.body||song.text).split('\n'),html='',number=0

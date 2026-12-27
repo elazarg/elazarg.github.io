@@ -11,9 +11,16 @@ article{max-width:720px;margin:auto}
 .part{display:flex;align-items:center;gap:10px;letter-spacing:.06em;text-transform:uppercase;color:#ffcb91;font-size:14px;padding:21px 0 9px}
 .part:after{content:"";height:1px;flex:1;background:#39403d}
 .part span{color:#a8b5b4;font:12px monospace}
-.vocal{display:flex;flex-wrap:wrap;align-items:end;line-height:1.38;margin:0 0 .34em;letter-spacing:-.01em}
+.vocal{display:flex;column-gap:.255em;row-gap:.09em;flex-wrap:wrap;align-items:end;line-height:1.38;margin:0 0 .34em;letter-spacing:-.01em}
 .unit{display:inline-flex;flex-direction:column;align-items:start;justify-content:end;max-width:100%;min-width:0}
-.unit span{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.unit .word{overflow-wrap:anywhere;max-width:100%;white-space:nowrap}
+.unit .word:empty{height:1.38em}
+.unit .cues{display:flex;align-items:end}
+.unit .cue{display:flex}
+#sheet .unit .ch{padding:0;text-align:start}
+#sheet .cue+.cue{padding-inline-start:.25em}
+.vocal .unit:has(.cues){break-inside:avoid}
+@media(max-width:460px){.vocal{margin-bottom:.52em}}
 #sheet .ch{font:bold .91em/1.25 system-ui,sans-serif;min-height:1.5em;padding-inline-end:.26em;direction:ltr;white-space:nowrap}
 .changes{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;line-height:1.4;padding:.18em 0}
 #sheet .changes button{background:#202b24;padding:.18em .5em;border-radius:8px}

@@ -191,6 +191,7 @@ function render(){
  $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
  $('#sheet').style.fontSize=(song.size||20)+'px'
  $('article').innerHTML=page()
+ alignCues()
  const sections=[...document.querySelectorAll('.part')]
  $('#parts').innerHTML=sections.map((v,i)=>'<button data-index="'+i+'">'+esc(v.querySelector('b').textContent)+'</button>').join('')
  $('#parts button')?.classList.add('current')

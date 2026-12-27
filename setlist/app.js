@@ -11,7 +11,7 @@ const defaults=[
 const key='setlist-v1', esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
 let list=JSON.parse(localStorage.getItem(key)||'null')||defaults, song, offline=false, installEvent
-function save(){try{localStorage.setItem(key,JSON.stringify(list))}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
+function save(){try{driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
 function status(){if($('#status'))$('#status').textContent=offline?tr('● Offline ready','● זמין אופליין'):tr('○ Not cached','○ ללא אישור מטמון')}
 if('serviceWorker' in navigator && location.protocol!='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(console.warn)
@@ -36,13 +36,14 @@ function recommendation(s,compact=false){
 function home(){
  stop();song=null;window.scrollTo(0,0)
  main.innerHTML=`<header><span id="status" class="green"></span><button class="lang" onclick="language()">${he?"English":"עברית"}</button><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div></header>
+ <div class="cloudline"><button id="drive" onclick="driveSync.click()">Google Drive</button><small>${tr('Private sync · use the same account on each device','סנכרון פרטי · אותו חשבון בכל מכשיר')}</small></div>
  <div class="hero row"><div><h1>${tr('My set','הסט שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(s=>s.text).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
  ${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button>${recommendation(s,true)}</div>`).join('')}
  <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''"><nav><button class="primary" onclick="$('#files').click()">${tr('Import charts','ייבוא PDF / טקסט')}</button><button onclick="install()">${tr('Install','התקנה')}</button><button onclick="backup()">${tr('Export set','ייצוא סט')}</button><button onclick="$('#load').click()">${tr('Restore set','ייבוא סט')}</button></nav>
  <small>UG ↗ ${tr('opens the selected chart. Import PDF, image, Word, text or ChordPro.','פותח ישירות את העיבוד הנבחר ב־Ultimate Guitar.')}</small><input hidden id="load" type="file" accept=".json">
- <div id="info"><small>${tr('Charts stay on this device. Export your set to back it up or move it to your phone. Check scanned charts for recognition errors.','הדפים וההגדרות נשמרים בדפדפן הזה. להעברה לטלפון או לגיבוי, ייצאו את הסט וייבאו אותו באפליקציה המותקנת.')}</small>
+ <div id="info"><small>${tr('Charts are available offline. Connect Google Drive on each device to sync automatically while Setlist is open. Tap Reconnect Drive when your session expires. If two devices edit the same song, the latest edit wins. Export a copy before restoring a backup.','השירים זמינים אופליין. חברו את Google Drive בכל מכשיר לסנכרון כשהשירון פתוח. בתום החיבור יש להתחבר מחדש. בעריכה מקבילה של אותו שיר, השינוי האחרון יישמר.')}</small>
  <details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div>`
- status()
+ status();driveSync.show()
  $('#load').onchange=async e=>{
  try{const a=JSON.parse(await e.target.files[0].text())
  if(!Array.isArray(a)||!a.length||!a.every(s=>typeof s.title==='string'&&typeof s.artist==='string'&&(!s.text||typeof s.text==='string')&&['bpm','seconds','meter'].every(k=>Number.isFinite(s[k])&&s[k]>0)&&['speed','shift','capo','size','id'].every(k=>s[k]==null||Number.isFinite(s[k]))))throw Error()
@@ -222,7 +223,7 @@ function tempo(){
  let taps=[];$('#tap').onclick=()=>{let t=performance.now();if(t-taps.at(-1)>3000)taps=[];taps.push(t);if(taps.length>6)taps.shift();if(taps.length>1)set(Math.round(60000*(taps.length-1)/(t-taps[0])))}
 }
 document.onkeydown=e=>{if(song&&!modal.open&&!chart.open&&e.code==='Space'&&e.target.tagName!=='SELECT'){e.preventDefault();toggle()}}
-migrate();home()
+migrate();home();driveSync.init()
 async function extract(file){
  if(!/\.pdf$/i.test(file.name))return file.text()
  const pdf=await import('./pdf.min.js')

@@ -52,3 +52,7 @@ footer>div{gap:5px}footer button{font-size:15px}
 #chart small{display:block;font-size:13px}
 #chart button:disabled{color:var(--lime)}
 @media(max-width:480px){#pageTitle{font-size:16px;white-space:normal;line-height:1.15}header button{padding:6px 8px;font-size:14px}#chart{padding:9px}#chart nav button{font-size:14px}.allgrips button{min-height:40px;padding:5px 8px}}
+.cloudline{display:flex;align-items:center;gap:12px;margin-top:15px}
+.cloudline small{font-size:12px;line-height:1.3}
+#drive{flex-shrink:0;font-size:14px;color:#c6f29a;padding:8px 10px;border-color:#465e42;background:#202c23;max-width:57%}
+.hero{margin-top:22px}

@@ -44,9 +44,53 @@ function headerOf(line){
  if(m&&!isChord(m[1]))return m[1]
  if(headPattern.test(line))return line.replace(/:$/,'')
 }
+// Only strip a print toolbar near the top. Keep musical text before the first section.
+function cleanPrintHeader(lines,meta){
+ const first=lines.findIndex(l=>l.trim())
+ if(first<0)return
+ const end=Math.min(first+24,lines.length)
+ let start=-1,after=-1
+ for(let i=first;i<end;i++){
+  const v=lines[i].trim()
+  if(headerOf(v)||letterTab.test(v)||rowChords(v)||/\[[^\]]+\]|\{comment:/i.test(v))break
+  if(!/^transpose\b/i.test(v))continue
+  for(let j=i;j<Math.min(i+6,end);j++){
+   if(/^transpose\s+listen\s+pdf$/i.test(lines.slice(i,j+1).join(' ').trim())){
+    start=i;after=j+1;break
+   }
+  }
+  if(start>=0)break
+ }
+ if(start<0)return
+ lines.fill('',start,after)
+ const prefix=[]
+ for(let i=after;i<end;i++){
+  const v=lines[i].trim()
+  if(headerOf(v)||/^\{(?:comment|section|c):/i.test(v)||letterTab.test(v)||rowChords(v)||/\[[^\]]+\]/.test(v))break
+  if(!v)continue
+  if(/^\{?(?:title|artist|key|tempo|time|capo|tuning|duration|bpm)\s*:/i.test(v))continue
+  prefix.push(i)
+ }
+ const info=prefix.map(i=>lines[i].trim()).join(' ')
+ const stamp=info.match(/\b(\d{1,2}\/(?:2|4|8|16))\s*[,;:@-]?\s*(\d{2,3})\s*bpm\b/i)
+ if(stamp&&+stamp[2]>=20&&+stamp[2]<=400){
+  meta.time=stamp[1];meta.tempo=stamp[2]
+ }
+ // Restrict removal to publication/arrangement notes. Never discard arbitrary first lines.
+ let copyright=false
+ for(const i of prefix){
+  const v=lines[i].trim()
+  const credit=/^(?:©|\(c\)|copyright\b)/i.test(v)
+  if(credit||/^(?:\d{1,2}\s+\w+\s+\d{4}\b.*\b(?:spotify|release|drop)\b|(?:simplified\s+)?chords for (?:guitar|piano)\b|(?:\d{1,2}\/\d+\s+)?\d{2,3}\s*bpm\.?$)/i.test(v)||
+     copyright&&/\b(?:records|music|inc|ltd|licen[cs]e)\b/i.test(v)){
+   lines[i]='';copyright=copyright||credit
+  }else break
+ }
+}
 function normalize(raw){
  let meta={},out=[],tab=false,explicit=false
  let lines=raw.replace(/^(Tuning:.*?)(?=Key:|Capo:)/gim,'$1\n').replace(/^(Key:.*?)(?=Capo:)/gim,'$1\n').replace(/\r\n?/g,'\n').replace(/[\u200b\u200e\u200f\ufeff]/g,'').replace(/\u00a0/g,' ').replace(/\t/g,'    ').replace(/\[(?:\/?(?:ch|tab))\]/gi,'').split('\n')
+ cleanPrintHeader(lines,meta)
  const closeTab=()=>{if(tab)out.push('{end_of_tab}');tab=false}
  for(let i=0;i<lines.length;i++){
   let l=lines[i],v=l.trim()

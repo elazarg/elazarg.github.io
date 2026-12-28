@@ -66,26 +66,27 @@ function performanceOptions(i){
  $('#downloadChart').onclick=()=>exportSong(i)
 }
 function panelUI(){
- const p=$('#panel'),nav=p.querySelector('nav'),tools=$('.tools'),sizes=$('.sizes')
- const more=document.createElement('details')
+ const p=$('#panel'),tools=$('.tools'),sizes=$('.sizes')
+ const more=document.createElement('section')
  more.id='extras'
- more.innerHTML='<summary>'+tr('Capo, layout & chart','קאפו, תצוגה ודף')+'</summary><div class="row extrasRow"></div><div class="row fitOptions"><label class="check"><input type="checkbox" id="fit">'+tr('Fit rows to screen','התאמת שורות למסך')+'</label><label>'+tr('Min px','מינימום')+' <input type="number" min="12" max="32" id="floor"></label></div><nav><button id="sourceEdit">'+tr('Song details','פרטי שיר')+'</button><button id="downloadChart">ChordPro ↓</button></nav>'
+ more.hidden=true
+ more.innerHTML='<div class="row extrasRow"></div><div class="row fitOptions"><label class="check"><input type="checkbox" id="fit">'+tr('Fit rows to screen','התאמת שורות למסך')+'</label><label>'+tr('Min px','מינימום')+' <input type="number" min="12" max="32" id="floor"></label></div><nav><button id="sourceEdit">'+tr('Song details','פרטי שיר')+'</button><button id="downloadChart">ChordPro ↓</button></nav>'
  const old=$('#editSong').parentNode
  const meta=old.querySelector('small')
  const help=p.lastElementChild
  p.append(more)
  more.append(meta,$('#riffs'),help)
- more.querySelector('summary').after(device.chordPreference('onlyLyrics'))
+ more.prepend(device.chordPreference('onlyLyrics'))
  const restore=document.createElement('button')
  restore.id='showChords';restore.textContent=tr('Show chords','הצגת אקורדים')
  restore.onclick=()=>$('#onlyLyrics').click()
  $('#showShapes').after(restore)
  more.querySelector('.extrasRow').append($('#spell'),$('#capo'),tools.querySelector('[onclick="easy()"]'),$('#reset'))
- nav.append($('#rewind'))
+ old.append($('#rewind'))
  const easyRow=document.createElement('div')
  easyRow.className='easyRow'
  easyRow.append(tools,sizes)
- p.insertBefore(easyRow,nav)
+ p.insertBefore(easyRow,old)
  tools.setAttribute('aria-label',tr('Transpose','שינוי סולם'))
  $('#minus').title=tr('Transpose down','הנמכת סולם');$('#plus').title=tr('Transpose up','העלאת סולם')
  const shapes=$('#shapesList')

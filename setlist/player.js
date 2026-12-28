@@ -77,21 +77,21 @@ function playerUI(i){
  $('#upNext').onclick=()=>openSong(next)
  $('#upNext').title=tr('Next · ','הבא · ')+list[next].title
  $('#upNext').setAttribute('aria-label',$('#upNext').title)
- $('#upNext').disabled=next===i
+ $('#upNext').hidden=next===i||!plans.active()
  $('#menu').innerHTML=icon('sliders')
  $('#bpm').setAttribute('aria-label',tr('Scroll speed','מהירות גלילה'))
  $('#bpm').title=song.bpm+' BPM'
- const extra=$('#extras'),title=extra.querySelector('summary')
+ const extra=$('#extras')
  const quick=$('#editSong').parentElement,notes=panel.querySelector('.songNotes')
- title.textContent=tr('More','עוד')
- title.setAttribute('aria-label',tr('More · Capo, layout & chart','עוד · קאפו, תצוגה ודף'))
  quick.classList.add('quickActions')
  const insights=panel.querySelector('#insights')
  quick.prepend(insights)
- extra.append(notes,$('#editSong'),panel.querySelector('.shapeList'))
- extra.insertBefore(panel.querySelector('.shortCue'),extra.querySelector('.extrasRow'))
+ const actions=extra.querySelector('nav')
+ actions.prepend($('#editSong'),$('#takes'))
+ notes.remove()
+ extra.insertBefore(panel.querySelector('.shapeList'),actions)
+ extra.prepend(panel.querySelector('.shortCue'))
  extra.insertBefore($('#details'),extra.querySelector('.extrasRow'))
- extra.addEventListener('toggle',()=>{if(extra.open){stop();panel.scrollTop=extra.offsetTop-60}})
  const easy=panel.querySelector('.easyRow')
  easy.firstElementChild.dataset.label=tr('Shift','שינוי סולם')
  easy.lastElementChild.dataset.label=tr('Text size','גודל טקסט')
@@ -116,8 +116,8 @@ function playerUI(i){
   idea.textContent=plans.can()?tr('Add chart','הוספת דף'):tr('Insights','תובנות')
   idea.onclick=()=>plans.can()?edit(i):insights.click()
   $('#play').before(idea)
-  $('#rewind').hidden=$('#jump').hidden=true
+  $('#rewind').hidden=true
+  extra.querySelectorAll(':scope > small').forEach(n=>n.hidden=true)
  }
- for(const b of [$('#next'),$('#prev')])b.disabled=next===i
  if(!plans.can())$('#editSong').hidden=true
 }

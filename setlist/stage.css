@@ -61,8 +61,6 @@ body,.stage footer{background:var(--stage-bg)}
 #panel>.row:not(.panelhead){display:flex;gap:6px}
 #panel .media,#panel>nav{margin-block:7px}
 #panel summary{min-height:43px;padding:11px 0;font-size:14px}
-#panel #extras{margin-top:8px}
-#panel #extras[open]{padding-bottom:15px}
 #panel #extras #editSong{width:100%}
 #panel #details{font-size:14px;line-height:1.45}
 #panel .shortCue{font-size:14px}
@@ -71,8 +69,6 @@ body,.stage footer{background:var(--stage-bg)}
 .speedStep{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
 #mult{font-size:23px;font-weight:680}
 @media(orientation:landscape) and (max-height:500px){
- #panel{width:min(405px,64vw);margin:auto 5px auto auto;max-height:96dvh;border-radius:18px}
- #panel .panelhead{top:-9px}#panel .easyRow{margin-top:0}
  #panel .media,#panel>nav{margin-block:4px}
  #panel #extras{margin-top:4px}
  #pausedBar{min-height:44px}
@@ -103,18 +99,55 @@ body,.stage footer{background:var(--stage-bg)}
 #modal #order{margin-bottom:8px}
 #modal:has(#planName) .close{min-width:44px}
 
-#panel>.quickActions.row{width:calc(66.66% - 2px);position:relative;z-index:1;margin:0}
 #panel>.quickActions.row button{flex:1 1 0;min-width:0;white-space:nowrap}
-#panel #extras{margin-top:-44px;border:0}
-#panel #extras>summary{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:12px;margin-inline-start:auto;width:calc(33.33% - 4px);font-size:14px;text-align:center;background:var(--soft);padding:0;height:44px;color:var(--label)}
-#panel #extras>summary::-webkit-details-marker{display:none}
-#panel #extras>summary:after{content:"⌄";line-height:1}
-#panel #extras[open]>summary{background:var(--tint);color:var(--mint)}
-#panel #extras[open]>summary:after{content:"⌃"}
 #panel .panelhead{z-index:4}
 #panel::backdrop{background:#0005}
-#panel:has(#extras[open])::backdrop{background:#0009}
 #panel .easyRow>.row{min-width:0}
 #panel #pageTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #panel>.quickActions.row button{padding-inline:3px}
 #entrySetup[open] summary{color:var(--mint)}
+
+#panel{width:min(540px,100vw);max-width:100vw;margin:auto auto 0;padding-top:0;max-height:calc(95dvh - env(safe-area-inset-top));border-radius:22px 22px 0 0;overflow-anchor:none;overscroll-behavior:contain}
+#panel .panelhead{top:0;display:grid;grid-template-columns:1fr minmax(0,3fr) 1fr;gap:0;min-height:56px}
+#panel .panelhead button{background:none;color:var(--sub);padding:5px 0;align-self:end}
+#panel #backSet{justify-self:start;color:var(--mint)}
+#panel .panelhead button:last-child{justify-self:end}
+#panel #sheetHandle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:56px;width:100%;color:var(--label);cursor:grab;transform:none}
+#sheetHandle,#menu{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#sheetHandle:before{content:"";width:44px;height:5px;border-radius:8px;background:var(--quiet)}
+#panel #pageTitle{max-width:100%;flex:none;font-size:16px}
+#panel.dragging{overflow:hidden}
+#panel.dragging #sheetHandle{cursor:grabbing}
+#panel #sheetHandle:is(:focus-visible,:active):before{background:var(--mint)}
+#panel>.quickActions.row{width:100%;margin:0}
+#panel>.quickActions.row button[hidden],#panel #extras[hidden],#upNext[hidden]{display:none}
+#panel #extras{margin-top:12px;padding:8px 0 14px;border-top:1px solid var(--line)}
+#panel #extras>small{display:block;margin-block:10px}
+#panel #extras #editSong{width:100%}
+#panel #extras .songNotes nav:empty{display:none}
+#panel:has(#sheetHandle[aria-expanded=true])::backdrop{background:#0008}
+#pausedBar:has(#upNext[hidden]){grid-template-columns:minmax(66px,1fr) minmax(0,4fr) minmax(66px,1fr)}
+#pausedBar #toSongs{justify-self:start}
+
+#sheetHandle strong:after{content:"";display:inline-block;vertical-align:middle;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(-45deg);height:6px;width:6px;margin:3px 7px 0;color:var(--sub)}
+#sheetHandle[aria-expanded=true] strong:after{transform:rotate(135deg);margin-block:-4px 2px}
+#panel #extras>small[hidden]{display:none}
+#panel #extras>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel #extras>nav:has(#sourceEdit[hidden]):has(#editSong:not([hidden])) #downloadChart{grid-column:1/-1}
+.ideaStage #panel #extras>nav #takes{grid-column:1/-1}
+#panel .quickActions.row:has(#rewind[hidden]) #insights{width:100%}
+#panel #extras>nav button[hidden]{display:none}
+#panel .extrasRow{padding-top:0}
+#panel .extrasRow>*{padding-inline:6px;min-width:0}
+#panel .extrasRow #reset{font-size:13px}
+#panel #extras label.singerChoice{margin:0;min-height:48px;gap:10px}
+#panel #extras .fitOptions{margin-bottom:6px}
+#panel #extras .fitOptions label{font-size:15px}
+#panel #extras .fitOptions label:last-child{flex:none;font-size:13px}
+#panel #extras .fitOptions label:first-child{color:var(--label)}
+#panel #extras .fitOptions input{accent-color:var(--mint)}
+#panel #extras .singerChoice small{display:inline;margin-inline-start:6px}
+#panel #extras #details .setup{padding-block:3px 8px}
+#panel #extras>small{color:var(--sub);line-height:1.4}
+#panel #extras .shapeList{margin:0 0 10px;border-block:1px solid var(--line)}
+@media(max-width:360px){#panel .extrasRow{display:grid;grid-template-columns:1fr 1fr}#panel #extras .singerChoice small{display:block;margin:0}}

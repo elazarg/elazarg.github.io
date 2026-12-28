@@ -201,6 +201,56 @@ def setup(browser):
     return p
 
 
+def song_sheet(p):
+    # Use a touch-capable context sharing the same mock Google routes.
+    p.locator(".song").first.click()
+    p.locator("#sheet").evaluate("s=>s.scrollTop=400")
+    p.wait_for_timeout(100)
+    touch = p.context.new_cdp_session(p)
+    touch.send(
+        "Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2}
+    )
+
+    def swipe(selector, delta):
+        box = p.locator(selector).bounding_box()
+        x = box["x"] + box["width"] / 2
+        y = box["y"] + box["height"] / 2
+        for i in range(11):
+            touch.send(
+                "Input.dispatchTouchEvent",
+                {
+                    "type": "touchStart" if i == 0 else "touchMove",
+                    "touchPoints": [{"x": x, "y": y + i * delta / 10}],
+                },
+            )
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        p.wait_for_timeout(260)
+
+    p.click("#menu")
+    p.wait_for_timeout(250)
+    assert not p.is_visible("#extras")
+    assert not p.locator("#panel :is(#next,#prev,#jump)").count()
+    assert not p.is_visible("#upNext")
+    swipe("#sheetHandle", -156)
+    assert p.is_visible("#extras")
+    swipe("#sheetHandle", 110)
+    assert not p.is_visible("#extras") and p.is_visible("#panel")
+    swipe("#sheetHandle", 120)
+    assert not p.is_visible("#panel")
+    swipe("#menu", -285)
+    assert p.is_visible("#extras")
+    swipe("#sheetHandle", 390)
+    assert not p.is_visible("#panel")
+    assert p.locator("#sheet").evaluate("s=>s.scrollTop") == 400
+    p.click("#menu")
+    p.click("#sheetHandle")
+    p.wait_for_selector("#editSong")
+    p.click("#sheetHandle")
+    p.wait_for_selector("#extras", state="hidden")
+    p.keyboard.press("Escape")
+    p.wait_for_selector("#panel", state="hidden")
+
+
 def settings(p):
     p.set_viewport_size({"width": 320, "height": 568})
     p.click("#more")
@@ -639,6 +689,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            song_sheet,
             settings,
             roster_grid,
             band_members,

@@ -60,9 +60,8 @@ function homeTools(){
 
 }
 function menu(){
- if(!song)return
- $('#extras').open=false
- sheetDialog('#panel')
+ if(!song||$('#panel').open)return
+ $('#panel').openControls()
 }
 function goToLine(node,play=false){
  const sheet=$('#sheet')
@@ -79,13 +78,10 @@ function goToLine(node,play=false){
 }
 function bindStage(i){
  const sheet=$('#sheet'),panel=$('#panel')
- $('#menu').onclick=menu
+ bindSongSheet(panel)
  $('#backSet').onclick=()=>{panel.close();history.back()}
 
- $('#next').onclick=()=>{panel.close();stop();openSong(plans.next(i,1))}
- $('#prev').onclick=()=>{panel.close();stop();openSong(plans.next(i,-1))}
  $('#rewind').onclick=()=>{panel.close();stop();pos=0;paint()}
- $('#jump').onclick=()=>{panel.close();sheetDialog('#jumpList')}
  $('#fontDown').onclick=()=>sizeAt((device.size(song))-2,sheet.clientHeight*.32,true)
  $('#fontUp').onclick=()=>sizeAt((device.size(song))+2,sheet.clientHeight*.32,true)
  $('#font').onclick=()=>sizeAt(device.def(),sheet.clientHeight*.32,true)
@@ -147,7 +143,6 @@ function refreshPanel(){
  $('#details').innerHTML=setupLine()
  $('#riffs').replaceChildren(...document.querySelectorAll('#sheet .riff'))
  $('#shapesList').innerHTML=songShapes().map(n=>'<button data-c="'+esc(n)+'">'+esc(n)+'</button>').join('')
- $('#jump').disabled=!$('.part')
 }
 function highlightSection(){
  const sheet=$('#sheet')
@@ -156,4 +151,120 @@ function highlightSection(){
  if(next&&!next.classList.contains('current')){
  $('#parts .current')?.classList.remove('current');next.classList.add('current')
  }
+}
+
+// The dialog owns the gesture. The lyrics keep their own scroll position.
+function bindSongSheet(panel){
+ const handle=$('#sheetHandle'),extra=$('#extras'),launcher=$('#menu')
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let drag=null,expanded=false,animation,ignoreClick=false
+ function motion(keyframes,finish){
+  animation?.cancel()
+  if(reduce.matches){finish?.();return}
+  animation=panel.animate(keyframes,{duration:180,easing:'cubic-bezier(.22,.8,.3,1)'})
+  animation.onfinish=()=>finish?.()
+ }
+ function settle(full,animate=true){
+  const from=panel.getBoundingClientRect().height
+  expanded=full
+  panel.style.height=''
+  panel.classList.remove('dragging')
+  extra.hidden=!full
+  extra.inert=!full
+  handle.setAttribute('aria-expanded',String(full))
+  handle.title=full?tr('Collapse controls','צמצום כלים'):tr('Expand controls','הרחבת כלים')
+  handle.setAttribute('aria-label',handle.title)
+  panel.scrollTop=0
+  const to=panel.getBoundingClientRect().height
+  if(animate&&to!==from)motion([{height:from+'px'},{height:to+'px'}])
+ }
+ function dismiss(){
+  if(!panel.open)return
+  motion([{transform:'translateY(0)'},{transform:'translateY(100%)'}],()=>panel.close())
+ }
+ panel.openControls=()=>{
+  animation?.cancel()
+  sheetDialog('#panel')
+  settle(false,false)
+  motion([{transform:'translateY(100%)'},{transform:'translateY(0)'}])
+ }
+ panel.addEventListener('close',()=>{
+  animation?.cancel()
+  drag=null
+  settle(false,false)
+ })
+ launcher.onclick=menu
+ handle.onclick=()=>settle(!expanded)
+ // Capture the pointer on the grip so it can leave the dialog while pulling.
+ function begin(y,id,launch=false){
+  animation?.cancel()
+  drag={id,y,last:y,ms:performance.now(),speed:0,launch,active:false}
+ }
+ function move(y){
+  const d=drag,delta=d.y-y
+  if(!d.active){
+   if(Math.abs(delta)<7||d.launch&&delta<0)return
+   d.active=true
+   if(d.launch){panel.openControls();animation?.cancel()}
+   panel.classList.add('dragging')
+   d.start=d.launch?0:panel.offsetHeight
+   extra.hidden=false
+   extra.inert=true
+   panel.style.height='auto'
+   d.max=panel.offsetHeight
+   panel.scrollTop=0
+  }
+  const now=performance.now()
+  if(now>d.ms)d.speed=(d.last-y)/(now-d.ms)
+  d.last=y;d.ms=now
+  panel.style.height=Math.max(1,Math.min(d.max,d.start+delta))+'px'
+ }
+ function end(cancelled){
+  const d=drag
+  drag=null
+  if(!d?.active)return
+  ignoreClick=true
+  setTimeout(()=>ignoreClick=false,350)
+  panel.classList.remove('dragging')
+  extra.inert=false
+  const dy=d.y-d.last
+  const flick=performance.now()-d.ms<100&&Math.abs(d.speed)>.55
+  if(cancelled){if(d.launch)panel.close();else settle(expanded);return}
+  if(d.launch){settle(dy>230||dy>95&&flick);return}
+  if(Math.abs(dy)<(flick?16:42)){settle(expanded);return}
+  if(dy>0)settle(true)
+  else if(expanded&&-dy<d.start*.52)settle(false)
+  else dismiss()
+ }
+ for(const el of [handle,launcher]){
+  el.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||drag)return
+   ignoreClick=false
+   el.setPointerCapture(e.pointerId)
+   begin(e.clientY,e.pointerId,el===launcher)
+  })
+  el.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)move(e.clientY)})
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   el.addEventListener(type,e=>{if(drag?.id===e.pointerId)end(type!=='pointerup')})
+  }
+  el.addEventListener('click',e=>{
+   if(ignoreClick&&e.detail){e.preventDefault();e.stopImmediatePropagation();ignoreClick=false}
+  },true)
+ }
+ // Native scrolling wins in the expanded contents. At the top, pull down to collapse.
+ panel.addEventListener('touchstart',e=>{
+  if(drag?.id==='body')end(true)
+  if(drag||e.touches.length!==1||panel.scrollTop>0||e.target.closest('.panelhead,input,select,textarea,a'))return
+  begin(e.touches[0].clientY,'body')
+ },{passive:true})
+ panel.addEventListener('touchmove',e=>{
+  if(drag?.id!=='body')return
+  const y=e.touches[0].clientY
+  if(!drag.active&&(expanded||panel.scrollHeight>panel.clientHeight+1)&&y<drag.y){drag=null;return}
+  if(!e.cancelable){end(true);return}
+  if(Math.abs(y-drag.y)>=7||drag.active){e.preventDefault();move(y)}
+ },{passive:false})
+ for(const type of ['touchend','touchcancel'])panel.addEventListener(type,()=>{
+  if(drag?.id==='body')end(type==='touchcancel')
+ })
 }

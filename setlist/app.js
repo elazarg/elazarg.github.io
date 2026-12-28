@@ -200,10 +200,9 @@ function stage(i){
  if(song&&song!==list[i])takes.stop()
  rememberLine();stop();song=list[i];pos=0;window.scrollTo(0,0)
  main.className='stage'
- main.innerHTML=`<dialog id="panel">
- <div class="row panelhead"><button id="backSet">${tr('‹ Songs','שירים ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
+ main.innerHTML=`<dialog id="panel" aria-labelledby="pageTitle">
+ <div class="row panelhead"><button id="backSet">${tr('‹ Songs','שירים ›')}</button><button id="sheetHandle" aria-expanded="false" aria-controls="extras"><strong dir="auto" id="pageTitle">${esc(song.title)}</strong></button><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
  <div id="details"></div>
- <nav><button id="prev">${tr('Previous','הקודם')}</button><button id="jump" class="primary">${tr('Sections','חלקים')}</button><button id="next">${tr('Next','הבא')}</button></nav>
  <div class="row sizes" dir="ltr"><button id="fontDown">A−</button><button id="font">20 px</button><button id="fontUp">A+</button><button id="rewind">↤ ${tr('Start','התחלה')}</button></div>
  <div class="row tools" dir="ltr"><button id="minus" aria-label="${tr('Down one semitone','הורדת חצי טון')}">−</button><b class="green" id="shift"></b><button id="plus" aria-label="${tr('Up one semitone','העלאת חצי טון')}">＋</button>
  <select aria-label="${tr('Accidentals','סימני היתק')}" id="spell"><option value="auto">♯/♭</option><option value="sharp">♯</option><option value="flat">♭</option></select>

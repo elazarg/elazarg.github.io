@@ -124,6 +124,15 @@ function groupPage(refresh=true){
   const detail=r[2]||r[3]
   row.innerHTML='<button class="memberPick" aria-pressed="'+chosen.has(r[0])+'"><i aria-hidden="true">'+esc(initials)+'</i><b dir="auto">'+esc(r[1])+'</b><small dir="auto">'+esc(detail)+'</small></button><button class="profile">'+icon('heart')+faveIds(r).size+' ›</button>'
   const pick=row.querySelector('.memberPick')
+  const account=band.account(r[0])
+  if(account){
+   const name=pick.querySelector('b')
+   if(account.me)name.textContent+=tr(' · You',' · אני')
+   const badge=document.createElement('span')
+   badge.className='accountLink'
+   badge.textContent=' · '+account.role
+   if(!account.me)name.append(badge)
+  }
   pick.onclick=()=>{
    const playing=!chosen.has(r[0])
    if(can&&!band.updateRow('Members',[...r.slice(0,5),playing?'playing':'available']))return
@@ -149,6 +158,13 @@ function memberPage(person){
  popup('<h2>'+tr('Band member','חבר להקה')+'</h2><form id="memberForm" class="stack"><small>'+visibilityNote(true)+'</small><fieldset class="stack" '+(can?'':'disabled')+'>'+labels.map((name,i)=>'<label>'+name+'<input id="member'+i+'" maxlength="120" dir="auto" value="'+esc(row[i+1])+'" '+(i?'':'required')+'></label>').join('')+
   '<h3>'+tr('Favorite songs','שירים אהובים')+'</h3><input type="search" id="filterFaves" placeholder="'+tr('Search songs','חיפוש שירים')+'"><div id="faves">'+tracks.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+(liked.has(s.uid)?'checked':'')+'><span dir="auto">'+esc(s.title)+'<small>'+esc(s.artist)+'</small></span></label>').join('')+'</div></fieldset>'+
   (person&&can?'<button type="button" id="archiveMember">'+tr('Archive profile','העברה לארכיון')+'</button>':'')+'<div class="stickyActions row"><button type="button" id="cancelMember">'+tr('Back','חזרה')+'</button>'+(can?'<button class="primary">'+tr('Save to band','שמירה ללהקה')+'</button>':'')+'</div></form>')
+ const account=band.account(row[0])
+ if(account){
+  const label=document.createElement('strong')
+  label.className='accountLink'
+  label.textContent=(account.me?tr('Your Drive access','הגישה שלך ב־Drive'):tr('Drive access','גישה ב־Drive'))+' · '+account.role
+  $('#memberForm').prepend(label)
+ }
  $('#filterFaves').oninput=e=>{for(const l of $('#faves').children)l.hidden=!l.textContent.toLowerCase().includes(e.target.value.toLowerCase())}
  $('#cancelMember').onclick=done
  if($('#archiveMember'))$('#archiveMember').onclick=()=>{

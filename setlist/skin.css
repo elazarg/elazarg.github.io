@@ -166,3 +166,5 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #emptyVocals{text-align:center;margin-top:1em;color:var(--sub)}
 
 @media(max-height:620px){.groupPage section.matching{margin-top:8px;padding-block:0}#matches p{margin:0 0 6px;font-size:13px}}
+
+.accountLink{font-size:12px;font-weight:500;color:var(--mint)}

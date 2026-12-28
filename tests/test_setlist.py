@@ -57,8 +57,18 @@ def mock(rt):
                 [next(iter(c["userEnteredValue"].values())) for c in row["values"]]
             )
         res = {"spreadsheetId": sid}
+    elif "drive/v3/about" in r.url:
+        res = {"user": {"permissionId": "u1", "displayName": "Taylor Singer"}}
+    elif "drive/v3/files?" in r.url:
+        res = {"files": [{"id": sid, "name": "Band Set", "owners": [{"displayName": "Alex"}]}]}
     elif "drive/v3/" in r.url:
         res = {
+            "permissions": [
+                dict(type="user", id="u1", displayName="Taylor Singer", role="writer"),
+                dict(type="user", id="u2", displayName="Alex Bass", role="owner"),
+                dict(type="user", id="u3", displayName="Sam Guitar", role="writer"),
+                dict(type="user", id="u4", displayName="Sam Drummer", role="writer"),
+            ],
             "ownedByMe": user == "owner",
             "capabilities": {"canEdit": user != "viewer"},
         }
@@ -249,6 +259,44 @@ def song_sheet(p):
     p.wait_for_selector("#extras", state="hidden")
     p.keyboard.press("Escape")
     p.wait_for_selector("#panel", state="hidden")
+
+
+def reopen_and_copy(p):
+    global user
+    for name in ["Taylor", "Alex", "Sam"]:
+        members.append(["profile-" + name, name, "", "", "", "active"])
+    user = "owner"  # Fresh browser without an invitation URL
+    v = page()
+    user = "editor"
+    v.set_input_files("#load", {
+        "name": "test.json", "mimeType": "application/json",
+        "buffer": json.dumps([dict(title="Private draft", artist="QA", id=0,
+            bpm=100, meter=4, seconds=180, text="[C]Example line" * 10)]).encode(),
+    })
+    v.wait_for_selector("text=Private draft")
+    v.click("#share")
+    v.click("#pick")
+    v.click(".knownSet")
+    v.wait_for_selector("#addSelected")
+    assert v.is_disabled("#addSelected") and len(rows) == 7
+    v.check("#modal input[type=checkbox]")
+    v.click("#addSelected")
+    v.wait_for_selector('#bandSub:has-text("Synced")')
+    assert len(rows) == 8 and rows[-1][0] == "Private draft"
+    v.click("#share")
+    v.wait_for_selector(".memberPick")
+    assert "You" in v.locator(".memberPick").first.inner_text()
+    assert v.locator(".memberPick .accountLink").count() == 1
+    assert "Owner" in v.locator(".memberPick").nth(1).inner_text()
+    assert not v.locator(".memberPick").last.locator(".accountLink").count()
+    v.locator(".profile").first.click()
+    assert "Your Drive access" in v.inner_text("#memberForm")
+    v.click("#cancelMember")
+    v.click("#closeLibrary")
+    v.click("#choosePlan")
+    v.select_option("#collection", "personal")
+    v.click("#closeLibrary")
+    assert "Private draft" in v.inner_text("#tracks")
 
 
 def library_panels(p):
@@ -771,6 +819,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            reopen_and_copy,
             library_panels,
             song_sheet,
             settings,

@@ -138,10 +138,10 @@ const band=(()=>{
   if(waiting(text)||!text.trim()){s.text='';s.body=text;s.baseCapo='';delete s.capo}
   return s
  }
- async function req(url,method='GET',body){
+ async function req(url,method='GET',body,optional=false){
   if(!online())throw Error(tr('Connect to Google Drive first.','יש להתחבר ל־Drive.'))
   const r=await fetch(url,{method,cache:'no-store',headers:{Authorization:'Bearer '+access,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(25000)})
-  if(r.status===401){sessions.expire('band');access=''}else if(data&&(r.status===403||r.status===404)){sessions.forget('band');access=''}
+  if(r.status===401){sessions.expire('band');access=''}else if(!optional&&data&&(r.status===403||r.status===404)){sessions.forget('band');access=''}
   if(!r.ok)throw Object.assign(Error(r.status===401?tr('Reconnect Drive','התחברו מחדש'):r.status===403||r.status===404?tr('Check sharing access or choose the shared sheet.','בדקו את ההרשאות או בחרו את הקובץ.'):tr('Google Drive error ','שגיאת Google Drive ')+r.status),{status:r.status})
   return r.json()
  }
@@ -168,9 +168,47 @@ const band=(()=>{
   data={id:result.spreadsheetId,songs:rows.slice(1).map(unpack).filter(Boolean),queue:[],canEdit:true,owner:true}
   saveBand();show();await pull()
  }
+ // Drive sharing and attendance are independent. A name match only labels a
+ // profile. It never authorizes a request or marks someone as having signed in.
+ let identityToken='',identity
+ async function accountLinks(info,extra,id){
+  const users=(info.permissions||[]).filter(p=>p.type==='user'&&p.id&&!p.deleted)
+  if(identityToken!==access||!identity){
+   identityToken=access
+   try{identity=(await req('https://www.googleapis.com/drive/v3/about?fields=user(permissionId,displayName)', 'GET', undefined, true)).user}
+   catch{identity=null}
+  }
+  if(identity?.permissionId&&!users.some(p=>p.id===identity.permissionId))
+   users.push({id:identity.permissionId,displayName:identity.displayName,role:info.ownedByMe?'owner':info.capabilities?.canEdit?'writer':'reader'})
+  const people=(extra.Members?.rows||[]).filter(r=>r[0]&&r[1]&&r[5]!=='archived')
+  const links=[],used=new Set()
+  function link(row,u){
+   links.push({member:row[0],id:u.id,role:u.role})
+   used.add(u.id)
+  }
+  const previous=data?.id===id?data.accounts||[]:[]
+  for(const row of people){
+   const u=users.find(p=>!used.has(p.id)&&previous.some(a=>a.member===row[0]&&a.id===p.id))
+   if(u)link(row,u)
+  }
+  const norm=s=>(s||'').trim().normalize('NFKC').toLowerCase()
+  const matches=(row,u)=>norm(row[1])===norm(u.displayName)||norm(row[1])===norm(u.displayName).split(/\s+/)[0]
+  for(const row of people){
+   if(links.some(a=>a.member===row[0]))continue
+   const candidates=users.filter(u=>matches(row,u))
+   if(candidates.length===1&&!used.has(candidates[0].id)&&people.filter(r=>matches(r,candidates[0])).length===1)link(row,candidates[0])
+  }
+  return links.sort((a,b)=>a.member.localeCompare(b.member))
+ }
+ function account(member){
+  const a=data?.accounts?.find(a=>a.member===member)
+  if(!a)return null
+  const role=a.role==='owner'?tr('Owner','בעלים'):a.role==='writer'?tr('Editor','עריכה'):a.role==='commenter'?tr('Commenter','תגובות'):tr('Viewer','צפייה')
+  return {role,me:!!access&&identityToken===access&&a.id===identity?.permissionId}
+ }
  async function read(id){
   if(!validId(id))throw Error('Invalid spreadsheet ID')
-  const info=await req(drive+id+'?fields=id,capabilities(canEdit,canShare),ownedByMe,trashed')
+  const info=await req(drive+id+'?fields=id,capabilities(canEdit,canShare),ownedByMe,trashed,permissions(id,type,role,displayName,deleted)')
   if(info.trashed)throw Error(tr('This set is in the trash.','הקובץ בסל המחזור.'))
   const res=await req(api+'/'+id+'/values/Songs!A1:I?valueRenderOption=UNFORMATTED_VALUE')
   if(JSON.stringify(res.values?.[0])!==JSON.stringify(headers))throw Error(tr('Choose a Band Set created by Setlist.','בחרו קובץ להקה שנוצר בשירון.'))
@@ -188,7 +226,8 @@ const band=(()=>{
    if(!seen.has(item.uid)){seen.add(item.uid);positions[item.uid]=res.values.indexOf(row);rows.push(item)}
   }
   const extra=await metadata.read(req,api+'/'+id,sheets)
-  return {extra,id,receipts:new Set(log.map(p=>p?.change)),songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
+  const accounts=await accountLinks(info,extra,id)
+  return {accounts,extra,id,receipts:new Set(log.map(p=>p?.change)),songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
  }
  async function join(id){
   if(data&&data.id!==id)throw Error(tr('Leave your current set first.','צאו מהסט הנוכחי קודם.'))
@@ -204,6 +243,7 @@ const band=(()=>{
    data.plans=mergePlans(remote.plans,data.outbox)
   }
   invited='';saveBand();show()
+  if(data.canEdit&&personal.some(s=>hasPage(s)&&!list.some(t=>t.title===s.title&&t.artist===s.artist)))addPrivate()
  }
  async function accept(){
   if(!invited)return pick()
@@ -212,6 +252,31 @@ const band=(()=>{
    if(e.status!==403&&e.status!==404)throw e
    pick()
   }
+ }
+ // drive.file lists only spreadsheets already authorized for this app.
+ // New grants still go through Google's Picker.
+ async function reopen(){
+  let files
+  try{
+   const q="trashed=false and name='Band Set' and mimeType='application/vnd.google-apps.spreadsheet'"
+   files=(await req(drive.slice(0,-1)+'?'+new URLSearchParams({q,fields:'files(id,name,owners(displayName))',spaces:'drive'}))).files
+  }catch(e){if(e.status===401)throw e}
+  if(!$('#pick')||data)return
+  if(!files?.length)return pick()
+  const choices=files.filter(f=>validId(f.id))
+  const root=$('#pick').parentElement
+  root.replaceChildren()
+  for(const f of choices){
+   const button=document.createElement('button')
+   button.className='primary knownSet'
+   button.textContent=tr('Open Band Set','פתיחת סט להקה')+' · '+(f.owners?.[0]?.displayName||f.id.slice(-6))
+   button.onclick=()=>operate(()=>join(f.id))
+   root.append(button)
+  }
+  const other=document.createElement('button')
+  other.textContent=tr('Choose another spreadsheet','בחירת גיליון אחר')
+  other.onclick=pick
+  root.append(other)
  }
  function pick(){
   pickerPromise??=new Promise((ok,fail)=>{
@@ -241,6 +306,7 @@ const band=(()=>{
  async function pullLocked(){
   if(!data||!online())return
   const local=data
+  const beforeIdentity=access&&identityToken===access?identity?.permissionId:undefined
   let cloud=await read(local.id)
   if(data!==local||!fresh())return
   const pending=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
@@ -317,7 +383,8 @@ const band=(()=>{
   if(data!==local||!fresh())return
   const old=new Map(local.songs.map(s=>[s.uid,s]))
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
-  const permissionsChanged=local.canEdit!==cloud.canEdit
+  const permissionsChanged=local.canEdit!==cloud.canEdit||JSON.stringify(local.accounts)!==JSON.stringify(cloud.accounts)
+  local.accounts=cloud.accounts
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
   const group=libraryView()==='band'
   const beforeMembers=JSON.stringify(local.extra?.Members)
@@ -347,7 +414,7 @@ const band=(()=>{
   local.songs=next;saveBand()
   if(inBand)list=next
   if(inBand&&(changed||permissionsChanged||plansChanged||beforeCues!==cues(local)))home()
-  else if(group&&(changed||permissionsChanged||beforeMembers!==JSON.stringify(local.extra?.Members)))groupPage(false)
+  else if(group&&(changed||permissionsChanged||beforeIdentity!==identity?.permissionId||beforeMembers!==JSON.stringify(local.extra?.Members)))groupPage(false)
   if(modal.open&&modal.querySelector('#bandState'))open()
  }
  function later(ms=250){
@@ -390,8 +457,11 @@ const band=(()=>{
  function addPrivate(){
   const available=personal.filter(s=>(hasPage(s)||s.listed)&&!list.some(t=>t.title===s.title&&t.artist===s.artist))
   popup('<h2>'+tr('Copy to band','העתקה ללהקה')+'</h2><small>'+tr('Only titles, artists and available charts are copied. Private notes stay private.','רק שירים ודפים מועתקים. ההערות הפרטיות נשארות אצלכם.')+'</small>'+available.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'">'+esc(s.title)+'</label>').join('')+(available.length?'<button class="primary" id="addSelected">'+tr('Add selected to band','הוספת השירים ללהקה')+'</button>':tr('All your songs are already in the band library.','כל השירים כבר בסט.')))
-  if($('#addSelected'))$('#addSelected').onclick=()=>{
-   add([...modal.querySelectorAll('input:checked')].map(e=>available[+e.value]))
+  if($('#addSelected')){
+   const submit=$('#addSelected')
+   submit.disabled=true
+   for(const box of modal.querySelectorAll('input[type=checkbox]'))box.onchange=()=>submit.disabled=!modal.querySelector('input:checked')
+   submit.onclick=()=>add([...modal.querySelectorAll('input:checked')].map(e=>available[+e.value]))
   }
  }
  function open(inPanel=false){
@@ -410,7 +480,7 @@ const band=(()=>{
     return
    }
    present(intro+'<p>'+t('Drive sharing controls who can open this set. Editors can add and update charts. Your private library stays separate.','הגישה נקבעת לפי הרשאות השיתוף ב־Drive. הספרייה האישית נפרדת.')+'</p><nav><button id="pick" class="primary">'+t('Open shared set','פתיחת סט משותף')+'</button></nav>'+(invited?'':'<label class="check"><input type="checkbox" id="seed">'+t('Include my current charts','כולל השירים שלי')+'</label><nav><button id="createSet">'+t('Create Band Set','יצירת סט להקה')+'</button></nav>'))
-   $('#pick').onclick=()=>connect(pick)
+   $('#pick').onclick=()=>connect(()=>operate(reopen))
    if($('#createSet'))$('#createSet').onclick=()=>{
     const initial=$('#seed').checked?list.filter(s=>hasPage(s)||s.listed):[]
     connect(()=>operate(()=>create(initial)))
@@ -515,7 +585,7 @@ const band=(()=>{
   window.addEventListener('online',resume)
   document.addEventListener('visibilitychange',resume)
  }
- return {active,leave,show,songs:()=>data?.songs||[],refresh,membersOpen:refresh=>{update();if(refresh&&online())later(0)},updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
+ return {account,active,leave,show,songs:()=>data?.songs||[],refresh,membersOpen:refresh=>{update();if(refresh&&online())later(0)},updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
    row:(t,id)=>metadata.find(data,t,id),plan,plans:()=>data?.plans||[],id:()=>data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
 })()
 

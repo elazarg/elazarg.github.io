@@ -261,7 +261,8 @@ def library_panels(p):
         assert p.evaluate("libraryView()") == active
         assert p.evaluate("document.body.scrollWidth<=innerWidth")
         if active=="songs":
-            assert p.locator("header #share").is_visible()
+            assert p.get_by_role("button", name="Band", exact=True).is_visible()
+            assert "Band" not in p.inner_text("header #share")
         else:
             assert p.locator("#closeLibrary").is_visible()
 

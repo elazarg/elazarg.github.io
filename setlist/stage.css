@@ -155,7 +155,8 @@ body,.stage footer{background:var(--stage-bg)}
 .library header .hero{text-align:center}
 .library header #choosePlan,.library header #bandSub{margin-inline:auto;justify-content:center}
 .library header .privateInfo{justify-content:center;overflow:hidden}
-.library header #share{position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;font:600 11px system-ui;color:var(--sub);background:none;border:0;padding:0;min-height:46px}
+.library header #share{position:relative;display:flex;align-items:center;justify-content:center;color:var(--sub);background:none;border:0;padding:0;min-height:44px}
+.library header #share svg{width:23px;height:23px}
 #libraryPanel{width:min(580px,94vw);padding:0 12px 12px;overflow:hidden;background:var(--surface);border-color:var(--line)}
 #libraryPanel>section{max-height:min(82dvh,700px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #closeLibrary{position:absolute;inset-inline-end:9px;top:6px;width:42px;height:44px;background:none;color:var(--sub);padding:0;border:0;font-size:18px;z-index:2}

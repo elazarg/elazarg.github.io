@@ -251,6 +251,65 @@ def song_sheet(p):
     p.wait_for_selector("#panel", state="hidden")
 
 
+def library_tabs(p):
+    members.append(["member-table-id1", "Player", "Drums", "Drums", "", "active"])
+
+    def check(active):
+        tabs = p.locator("[role=tablist] [role=tab]")
+        assert tabs.all_inner_texts() == ["Songs", "Setlists", "Band"]
+        assert p.locator("[role=tab][aria-selected=true]").get_attribute("id") == active
+        assert p.locator("[role=tabpanel]:visible").count() == 1
+        assert (
+            p.locator("[role=tabpanel]:visible").get_attribute("aria-labelledby")
+            == active
+        )
+        assert p.locator("dialog[open]").count() == 0
+        return [el.bounding_box() for el in tabs.all()]
+
+    p.set_viewport_size({"width": 320, "height": 480})
+    initial = check("songsTab")
+    p.click("#searchToggle")
+    p.fill("#songFilter", "Test")
+    p.locator("#tracks").evaluate("el=>el.scrollTop=70")
+    p.wait_for_timeout(100)
+    p.click("#plans")
+    assert check("plans") == initial
+    p.click("#newPlan")
+    p.fill("#planName", "Friday")
+    p.click("#modal .close")
+    p.wait_for_selector(".resumePlan")
+    assert check("plans") == initial
+    p.click("#share")
+    p.wait_for_selector(".memberPick")
+    assert check("share") == initial
+    p.click(".profile")
+    p.click("#modal .close")
+    assert check("share") == initial
+    p.click("#access")
+    p.click("#modal .close")
+    assert check("share") == initial
+    p.click("#songsTab")
+    assert check("songsTab") == initial
+    assert p.input_value("#songFilter") == "Test"
+    assert p.locator("#tracks").evaluate("el=>el.scrollTop") == 70
+    p.focus("#songsTab")
+    p.keyboard.press("ArrowRight")
+    assert check("plans") == initial
+    p.select_option("#collection", "personal")
+    assert check("plans") == initial
+    p.click("#share")
+    p.click(".profile")
+    assert "Test 0" in p.inner_text("#faves")
+    p.click("#cancelMember")
+    p.click("#songsTab")
+    assert not p.is_visible("#bandSub") and p.is_visible("#drive")
+    assert check("songsTab") == initial
+    p.click("#plans")
+    p.select_option("#collection", "band")
+    p.click("#songsTab")
+    assert p.is_visible("#bandSub")
+
+
 def settings(p):
     p.set_viewport_size({"width": 320, "height": 568})
     p.click("#more")
@@ -261,8 +320,9 @@ def settings(p):
     p.uncheck("#hideChordsDevice")
     p.select_option("#listCapo", "never")
     p.click("#settings .close")
-    p.click("#share")
-    p.click("#syncBand")
+    p.click("#plans")
+    p.select_option("#collection", "personal")
+    p.click("#songsTab")
     p.click("#more")
     assert p.is_visible("#privateConfig") and not p.is_visible("#bandConfig")
     assert p.input_value("#listCapo") == "never"
@@ -294,7 +354,10 @@ def roster_grid(p):
         assert p.locator(".memberPick").count() == 7
         tile = p.locator("#addMember").bounding_box()
         assert tile["y"] + tile["height"] <= h
-        assert p.locator("#bandTools").bounding_box()["y"] >= tile["y"] + tile["height"]
+        assert (
+            p.locator("[role=tablist]").bounding_box()["y"]
+            >= tile["y"] + tile["height"]
+        )
     p.locator(".profile").first.click()
     p.wait_for_selector("#memberForm")
 
@@ -623,7 +686,7 @@ def plan_additions(p):
     p.context.set_offline(True)
     v.context.set_offline(True)
     for a, i in [(p, 1), (v, 2)]:
-        a.get_by_text("Arrange", exact=True).first.click()
+        a.click("#arrangeSet")
         a.click("#pickTab")
         a.locator(f'#choices button[data-i="{i}"]').click()
         a.click("#orderTab")
@@ -689,6 +752,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            library_tabs,
             song_sheet,
             settings,
             roster_grid,

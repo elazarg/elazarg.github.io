@@ -24,9 +24,6 @@ body,.stage footer{background:var(--stage-bg)}
 #plans.draftAvailable{position:relative}
 #plans.draftAvailable:after{content:"";background:var(--warm);width:7px;height:7px;border-radius:50%;position:absolute;top:6px;right:18%}
 .libraryActions{border-color:var(--line)}
-.libraryActions button,.libraryActions #plans{background:none;color:var(--sub)}
-.libraryActions #plans{background:var(--action);color:var(--accent-text)}
-.libraryActions button:first-child{background:none;color:var(--sub)}
 @media(max-width:370px){#tracks .libraryRow .song{grid-template-columns:minmax(0,1fr) auto;gap:4px}.library header{gap:2px}.library header .brand{display:none}}
 /* New songs */
 #entry input,#entry textarea,#entry select{display:block;width:100%;margin-top:5px;font-size:16px;min-height:44px}
@@ -151,3 +148,56 @@ body,.stage footer{background:var(--stage-bg)}
 #panel #extras>small{color:var(--sub);line-height:1.4}
 #panel #extras .shapeList{margin:0 0 10px;border-block:1px solid var(--line)}
 @media(max-width:360px){#panel .extrasRow{display:grid;grid-template-columns:1fr 1fr}#panel #extras .singerChoice small{display:block;margin:0}}
+
+/* The three library panels share a single, fixed-size tab strip. */
+.library [role=tabpanel]{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.library #songsView{display:flex;flex-direction:column;overflow:hidden}
+.library [role=tablist]{order:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none;border-top:1px solid var(--line);padding:4px 0 0;margin:0 0 calc(4px + env(safe-area-inset-bottom))}
+.library [role=tablist] [role=tab]{position:relative;min-height:54px;color:var(--sub);font-weight:550;gap:4px;border-radius:12px;background:transparent}
+.library [role=tablist] [role=tab][aria-selected=true]{color:var(--mint);font-weight:700;background:var(--tint)}
+.library [role=tab]:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.library [role=tab][aria-selected=true] svg{stroke-width:2.35}
+.library #tracks{border-bottom:0}
+.library header .miniAdd,.library header #more,.library #searchToggle{min-width:40px;min-height:44px}
+.library header .miniAdd{background:none;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--mint)}
+#newSong svg{width:24px;height:24px}
+.library #arrangeSet{color:var(--sub);font-size:14px}
+.tabHead{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tabHead h2,.bandSetup h2{font-size:clamp(19px,5.5vw,24px);font-weight:720;letter-spacing:-.035em;margin:0}
+#newPlan,#lineups{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600}
+#newPlan{margin-inline-start:auto}
+#setsView #lineups{background:none;border:0;padding-inline:0;color:var(--sub)}
+#setsView .pickPlan{flex:1;min-height:60px;padding:10px 12px}
+#setsView .pickPlan[aria-pressed=true]{background:var(--tint);border-color:var(--mint);color:var(--mint)}
+#setsView .pickPlan[aria-pressed=true] strong{color:var(--mint)}
+.scopeChoice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;color:var(--sub);font-size:14px}
+#collection{background:var(--soft);color:var(--label);border:0;font-size:15px;font-weight:650;padding:6px 10px}
+#setsView .planChoices{margin-top:10px}
+#bandView .rosterHead{gap:6px}
+#memberSync,#access{display:flex;justify-content:center;gap:5px;align-items:center;min-width:44px;height:44px;background:none;padding:0 4px;border:0;color:var(--sub);font-size:13px}
+#memberSync{margin-inline-start:auto}
+#memberSync svg,#access svg{color:inherit}
+#memberSync.unsent,#memberSync.unsent svg{color:var(--warm)}
+#memberSync svg{width:18px}
+.bandSetup{padding:16px 0}
+.bandSetup nav{display:grid;gap:10px}
+.bandSetup .check{color:var(--label)}
+@media(max-width:540px){
+ .library #arrangeSet span,#memberSync:not(.unsent) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .library header:has(#arrangeSet) .brand{display:none}
+
+}
+@media(max-width:365px){
+ #memberSync.unsent span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #memberSync.unsent:after{content:"!";font-weight:bold}
+ .library header{gap:0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .library [role=tab]{min-height:44px;flex-direction:row;padding-block:0}
+ .library [role=tablist]{padding-top:2px;margin-bottom:env(safe-area-inset-bottom)}
+ .tabHead{padding-block:3px}
+}
+
+.privateInfo{display:flex;align-items:center;gap:6px}
+.library header .privateInfo #drive{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none;min-height:20px;height:20px;line-height:18px;font-weight:500;background:none;color:var(--sub);padding:0 2px;font-size:12px}
+.library header .privateInfo #drive:is([data-status=error],[data-status=login],[data-status=pending]){color:var(--warm)}

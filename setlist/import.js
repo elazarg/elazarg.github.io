@@ -112,11 +112,11 @@ async function batch(files){
  const done=document.createElement('button');done.className='primary';done.textContent=tr('Format & save','עיבוד ושמירה');items.append(done);done.onclick=commit
 }
 document.addEventListener('paste',e=>{
- if(song||modal.open||chart.open||band.active())return
+ if(song||modal.open||chart.open||band.active()||currentTab()!=='songs'||$('#settings')?.open)return
  const files=[...e.clipboardData.files]
  if(files.length){e.preventDefault();batch(files);return}
  const text=e.clipboardData.getData('text/plain')
  if(text){e.preventDefault();let {i}=suggest(text);edit(i>=0&&!list[i].text?i:-1);fillText(text)}
 })
-document.addEventListener('dragover',e=>{if(!song&&!modal.open)e.preventDefault()})
-document.addEventListener('drop',e=>{if(!song&&!modal.open){e.preventDefault();if(band.active())return;batch([...e.dataTransfer.files])}})
+document.addEventListener('dragover',e=>{if(!song&&!modal.open&&currentTab()==='songs'&&!$('#settings')?.open)e.preventDefault()})
+document.addEventListener('drop',e=>{if(!song&&!modal.open&&currentTab()==='songs'&&!$('#settings')?.open){e.preventDefault();if(band.active())return;batch([...e.dataTransfer.files])}})

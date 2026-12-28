@@ -23,13 +23,12 @@ const plans=(()=>{
  }
  function choose(id){
   if(id)localStorage.setItem(storage(),id);else localStorage.removeItem(storage())
-  listTop=0;modal.close();home()
+  listTop=0;modal.close();home('songs')
  }
  function decorate(){
   const plan=active(),seq=playable(),h=$('h1')
   h.innerHTML='<button id="choosePlan" aria-label="'+esc(tr('Setlists','רשימות שירים'))+'"><span dir="auto">'+esc(plan?.name||library())+'</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 8 5 5 5-5"/></svg></button>'
   $('#choosePlan').onclick=show
-  $('#plans').onclick=show
   if(!plan)return
   const origin=document.createElement('small')
   origin.className='collectionName';origin.textContent=library()
@@ -61,9 +60,21 @@ const plans=(()=>{
  }
  function dropDraft(id){writeDrafts(drafts().filter(d=>d.key!==id))}
  function show(){
-  const choices=items()
-  popup('<h2>'+tr('Setlists','רשימות שירים')+'</h2><div class="planChoices"></div><nav>'+(can()?'<button class="primary" id="newPlan">'+tr('New setlist','רשימה חדשה')+'</button>':'')+'<button id="lineups">'+tr('Who’s playing?','מי מנגן?')+'</button></nav>')
-  const container=$('.planChoices')
+  if(modal.open)modal.close()
+  if(currentTab()==='sets')render()
+  else selectTab('sets')
+ }
+ function render(){
+  const choices=items(),view=$('#setsView')
+  const y=view.scrollTop
+  const libraryChoice=band.id()?'<label class="scopeChoice">'+tr('Library','ספרייה')+'<select id="collection" aria-label="'+tr('Song library','ספריית שירים')+'"><option value="band">'+tr('Band songs','שירי הלהקה')+'</option><option value="personal">'+tr('My library','הספרייה שלי')+'</option></select></label>':''
+  view.innerHTML='<div class="tabHead"><h2>'+tr('Setlists','רשימות שירים')+'</h2>'+(can()?'<button class="primary" id="newPlan">'+icon('add')+tr('New setlist','רשימה חדשה')+'</button>':'')+'</div>'+libraryChoice+'<div class="planChoices"></div>'+
+   (!band.active()?'<button id="lineups">'+icon('band')+tr('Personal lineup','הרכב אישי')+'</button>':'')
+  if($('#collection')){
+   $('#collection').value=band.active()?'band':'personal'
+   $('#collection').onchange=e=>e.target.value==='band'?band.show('sets'):band.leave('sets')
+  }
+  const container=view.querySelector('.planChoices')
   if(hasDraft()){
    const local=document.createElement('div')
    local.className='drafts'
@@ -96,12 +107,13 @@ const plans=(()=>{
    container.append(row)
   }
   if($('#newPlan'))$('#newPlan').onclick=()=>compose()
-  $('#lineups').onclick=band.active()?groupPage:roster
+  if($('#lineups'))$('#lineups').onclick=roster
+  view.scrollTop=y
  }
- const rosterKey=()=>storage()+'-players'
- function members(){
-  const saved=JSON.parse(localStorage.getItem(rosterKey())||'{"names":[],"today":[]}')
-  if(!band.active()||!band.canEdit()&&saved.ids)return saved
+ const rosterKey=(shared=band.active())=>(shared?'setlist-now-'+band.id():storage())+'-players'
+ function members(sharedBand=band.active()){
+  const saved=JSON.parse(localStorage.getItem(rosterKey(sharedBand))||'{"names":[],"today":[]}')
+  if(!sharedBand||!band.canEdit()&&saved.ids)return saved
   const profiles=band.rows('Members').filter(r=>r[0]&&r[1]&&r[5]!=='archived')
   const shared=profiles.some(r=>['playing','available'].includes(r[5]))
   const selected=profiles.filter(r=>shared?r[5]==='playing':saved.ids?.includes(r[0])||saved.today.includes(r[1]))
@@ -194,7 +206,10 @@ const plans=(()=>{
   $('#choices').onclick=e=>{const b=e.target.closest('button');if(b){snapshot();dirty=true;seq.push(ids[+b.dataset.i]);draw();if(seq.length===ids.length)view(true)}}
   $('#allSongs').onclick=()=>{snapshot();dirty=true;seq.push(...ids.filter(id=>!seq.includes(id)));draw();view(true)}
   $('#findTrack').oninput=choices
-  $('#plansBack').onclick=show
+  $('#plansBack').onclick=()=>modal.close()
+  modal.addEventListener('close',()=>{
+   if(currentTab()==='sets'&&!modal.open)render()
+  },{once:true})
   function commit(copy=false,deleted=false){
    const name=$('#planName').value.trim()+(copy?tr(' copy',' עותק'):'')
    if(!name){$('#planName').focus();return}
@@ -220,7 +235,7 @@ const plans=(()=>{
   $('#newPlan').onclick=()=>compose(null,s)
   for(const b of modal.querySelectorAll('[data-add]'))b.onclick=()=>{const p=options[+b.dataset.add];compose(p,null,p.songs.concat(trk(s)))}
  }
- return {hasDraft,trk,members,rosterKey,show,compose,include,decorate,playable,active,next,can,library,choose}
+ return {hasDraft,trk,members,rosterKey,show,render,compose,include,decorate,playable,active,next,can,library,choose}
 })()
 function mergePlans(...sources){
  const map=new Map()

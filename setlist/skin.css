@@ -31,15 +31,36 @@ body{--surface:#181e1f;--well:#101516;--label:#f2f5f4;--sub:#b4c1c1;--soft:#212b
 .groupPage .row{justify-content:space-between}
 .groupPage section{margin-block:19px;padding-block:12px;border-top:1px solid var(--line)}
 .groupPage nav button{flex:1;font-size:14px;padding-inline:6px}
-#members{margin-top:14px}
-.member{border-bottom:1px solid var(--line);min-height:68px}
-.member button{background:none;border:0;padding:9px 3px;font-size:15px}
-.member .memberPick{flex:1;text-align:start;min-width:0}
-.memberPick i{display:grid;place-items:center;border:1px solid var(--quiet);border-radius:50%;width:25px;height:25px;flex:none;color:transparent;font-style:normal}
-.memberPick[aria-pressed=true] i{color:var(--well);background:var(--mint);border-color:var(--mint)}
-.memberPick span{min-width:0}
-.memberPick small,#faves small{display:block;margin-top:3px}
-.member .profile{gap:5px;min-width:58px;color:var(--sub)}
+#modal .rosterHead h2{margin:0;font-size:clamp(17px,5vw,22px);letter-spacing:-.025em}
+#playingCount{color:var(--mint);font-size:14px;font-weight:650;white-space:nowrap}
+#bandOptions{margin-inline-start:auto;min-width:44px;background:none;border:0;padding:0;color:var(--sub)}
+#bandTools{padding:6px 0 10px}
+#bandTools button,#memberAlert{display:block;width:100%;margin-bottom:6px;font-size:14px}
+#memberAlert{color:var(--warm);margin-top:10px}
+#memberAlert[hidden],#bandTools[hidden]{display:none}
+#members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#members>p{grid-column:1/-1}
+.member,#addMember{border-radius:16px;background:var(--soft);position:relative;border:1px solid var(--line);min-height:96px}
+.member:has([aria-pressed=true]){background:var(--tint);border-color:var(--mint)}
+.member button{background:none;border:0;padding:0;font-size:15px}
+.member .memberPick{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;height:100%;text-align:start;padding:9px 12px;color:var(--label);border-radius:16px}
+.memberPick i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:700 14px system-ui;background:#a9dbfb;color:#142426;margin-bottom:3px}
+.member:nth-child(4n+2) i{background:#f2c7a6}
+.member:nth-child(4n+3) i{background:#d1bafa}
+.member:nth-child(4n) i{background:#9dddc8}
+.memberPick[aria-pressed=true] i{display:flex;align-items:center;justify-content:center;background:var(--mint);color:var(--well);font-size:0}
+.memberPick[aria-pressed=true] i:after{content:"✓";font:bold 18px system-ui}
+.memberPick b,.memberPick small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.25}
+.memberPick b{font-size:16px}
+.memberPick small{font-size:13px;color:var(--sub)}
+#faves small{display:block;margin-top:3px}
+.member .profile{position:absolute;inset-block-start:0;inset-inline-end:0;justify-content:center;gap:4px;min-width:60px;min-height:44px;font-size:13px;color:var(--sub);border-radius:14px}
+#addMember{background:none;border:1px dashed var(--quiet);font-size:14px;color:var(--mint);padding:4px}
+#addMember span{display:block;font-size:26px}
+.groupPage section.matching{margin-block:14px 0;padding-block:6px}
+#matches p{font-size:14px;margin:4px 0;color:var(--sub)}
+@media(min-width:540px){#members{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:620px){.member,#addMember{min-height:84px}.member .memberPick{padding:6px 10px}.memberPick i{margin-bottom:0;width:28px;height:28px}}
 .profile svg{width:17px}
 .match{padding:10px 0;border-top:1px solid var(--line)}
 .matching button{margin-top:10px;width:100%}

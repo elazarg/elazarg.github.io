@@ -201,6 +201,30 @@ def setup(browser):
     return p
 
 
+def roster_grid(p):
+    for i in range(7):
+        members.append(
+            [
+                f"profile-device-{i}",
+                f"Member {i}",
+                "Keyboard Player",
+                "",
+                "",
+                "available",
+            ]
+        )
+    p.click("#share")
+    p.wait_for_selector(".memberPick")
+    assert not p.is_visible("#access") and not p.is_visible("#memberSync")
+    for w, h in [(320, 568), (375, 680), (560, 380)]:
+        p.set_viewport_size({"width": w, "height": h})
+        assert p.locator(".memberPick").count() == 7
+        tile = p.locator("#addMember").bounding_box()
+        assert tile["y"] + tile["height"] <= h
+    p.locator(".profile").first.click()
+    p.wait_for_selector("#memberForm")
+
+
 def band_members(p):
     global swap, lose_ack
 
@@ -208,16 +232,16 @@ def band_members(p):
     v.click("#pick")
     v.wait_for_selector("#bandSub")
     v.click("#share")
-    v.wait_for_selector('#memberSync:has-text("Synced")')
+    v.wait_for_selector('#memberSync:has-text("Synced")', state="attached")
     p.click("#share")
     p.click("#addMember")
     p.fill("#member0", "Sample")
     p.fill("#member2", "Bass")
     p.click("#memberForm .primary")
-    p.wait_for_selector('#memberSync:has-text("Synced")')
+    p.wait_for_selector('#memberSync:has-text("Synced")', state="attached")
     assert len(members) == 2
     p.click(".memberPick")
-    p.wait_for_selector('#memberSync:has-text("Synced")')
+    p.wait_for_selector('#memberSync:has-text("Synced")', state="attached")
     print("server", members[-1][5])
     assert members[-1][5] == "playing"
     v.wait_for_selector(".memberPick[aria-pressed=true]", timeout=22000)
@@ -225,8 +249,9 @@ def band_members(p):
     v.context.set_offline(True)
     v.click(".memberPick")
     v.context.set_offline(False)
-    v.wait_for_selector('#memberSync:has-text("Synced")')
+    v.wait_for_selector('#memberSync:has-text("Synced")', state="attached")
     assert members[-1][5] == "available"
+    p.click("#bandOptions")
     p.click("#memberSync")
     p.wait_for_selector(".memberPick[aria-pressed=false]")
     print("member sync both directions PASS")
@@ -591,6 +616,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            roster_grid,
             band_members,
             lost_ack,
             two_tabs,

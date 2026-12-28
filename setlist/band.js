@@ -94,6 +94,9 @@ const band=(()=>{
   if($('#memberSync')){
    $('#memberSync').textContent=status()+' · '+(online()?tr('Refresh','רענון'):tr('Connect','חיבור'))
    $('#memberSync').disabled=busy
+   const alert=$('#memberAlert')
+   alert.hidden=!pendingCount()||busy||!!(online()&&!notice&&!conflicts()&&data.canEdit)
+   alert.textContent=$('#memberSync').textContent
   }
   if($('#bandState'))$('#bandState').textContent=status()+(pendingCount()&&notice?' · '+notice:'')
   const refresh=$('#refreshSet')
@@ -341,7 +344,10 @@ const band=(()=>{
    list=next
    if(changed||permissionsChanged||plansChanged||beforeCues!==cues(local))home()
    if(group&&(changed||permissionsChanged||beforeMembers!==JSON.stringify(local.extra?.Members))){
-    const y=modal.scrollTop;groupPage(false);modal.scrollTop=y
+    const y=modal.scrollTop,expanded=!$('#bandTools').hidden
+    groupPage(false)
+    if(expanded)$('#bandOptions').click()
+    modal.scrollTop=y
    }
    if(modal.open&&modal.querySelector('#bandState'))open()
   }

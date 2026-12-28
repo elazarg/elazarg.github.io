@@ -84,16 +84,19 @@ function groupPage(refresh=true){
  const roster=plans.members()
  const chosen=new Set(roster.ids||[])
  const memberError=band.invalid('Members')
- popup('<div class="groupPage"><div class="groupTitle">'+icon('band')+'<h2>'+tr('Band','להקה')+'</h2></div><nav><button id="access">'+tr('Invites & sync','הזמנות וסנכרון')+'</button><button id="syncBand">'+tr('My library','הספרייה שלי')+'</button></nav>'+
-  '<section><div class="row"><h3>'+tr('Playing today','מנגנים היום')+'</h3>'+(can&&!memberError?'<button class="accent" id="addMember">＋ '+tr('Member','חבר')+'</button>':'')+'</div><small>'+tr('Editors share today’s lineup. Viewer selections stay on this device.','עורכים משתפים את ההרכב. בחירות של צופים נשארות במכשיר.')+'</small><div id="members"></div></section>'+
-  '<section class="matching"><div class="groupTitle">'+icon('heart')+'<h3>'+tr('Shared favorites','מועדפים משותפים')+'</h3></div><div id="matches"></div></section><small>'+tr('Profiles and favorites are shared. Adding a profile doesn’t grant access.','הפרופילים והמועדפים משותפים. יצירת פרופיל לא נותנת הרשאה.')+'</small></div>')
- const sync=document.createElement('button')
- sync.id='memberSync';sync.onclick=band.refresh
- $('#access').parentElement.after(sync)
- band.membersOpen(refresh===true)
+ popup('<div class="groupPage"><div class="groupTitle rosterHead"><h2>'+tr('Playing today','מנגנים היום')+'</h2><span id="playingCount" dir="ltr"></span><button id="bandOptions" aria-expanded="false" aria-controls="bandTools" aria-label="'+tr('Band options','אפשרויות להקה')+'">•••</button></div>'+
+  '<div id="bandTools" hidden><button id="memberSync"></button><button id="access">'+tr('Invites & sync','הזמנות וסנכרון')+'</button><button id="syncBand">'+tr('My library','הספרייה שלי')+'</button><small>'+tr('Editors share the lineup. Viewer selections stay on this device. Profiles and favorites are shared. Adding a profile doesn’t grant access.','עורכים משתפים את ההרכב. בחירות של צופים נשארות במכשיר. הפרופילים והמועדפים משותפים. יצירת פרופיל לא נותנת הרשאה.')+'</small></div>'+
+  '<div id="members"></div><button id="memberAlert" hidden></button>'+
+  '<section class="matching"><div class="groupTitle">'+icon('heart')+'<h3>'+tr('Shared favorites','מועדפים משותפים')+'</h3></div><div id="matches"></div></section></div>')
+ $('#bandOptions').onclick=()=>{
+  const tools=$('#bandTools')
+  tools.hidden=!tools.hidden
+  $('#bandOptions').setAttribute('aria-expanded',!tools.hidden)
+ }
+ $('#memberAlert').onclick=$('#memberSync').onclick=band.refresh
+ band.membersOpen(refresh!==false)
  $('#access').onclick=band.open
  $('#syncBand').onclick=band.leave
- if($('#addMember'))$('#addMember').onclick=()=>memberPage()
  const host=$('#members')
  if(memberError)host.textContent='Check the Members headings and IDs in Sheets.'
  else if(!people.length)host.innerHTML='<p>'+tr('Add a profile for each player, then choose their favorite songs.','הוסיפו פרופיל ומועדפים לכל חבר להקה.')+'</p>'
@@ -106,6 +109,7 @@ function groupPage(refresh=true){
  function match(){
   const selected=active(),favorites=selected.map(faveIds)
   const songs=selected.length?list.filter(s=>favorites.every(set=>set.has(s.uid))):[]
+  $('#playingCount').textContent=selected.length+' / '+people.length
   const target=$('#matches')
   const hint=!selected.length?tr('Choose who’s playing to see songs everyone likes.','בחרו מי מנגן כדי למצוא שירים לכולם.'):!songs.length?tr('No shared favorites yet. Edit a profile to choose songs.','אין עדיין התאמה. ערכו את המועדפים בפרופיל.'):''
   target.innerHTML='<p>'+esc(hint||selected.map(r=>r[1]).join(' · '))+'</p>'+songs.map(s=>'<div class="match" dir="auto">'+esc(s.title)+'</div>').join('')+(can&&songs.length?'<button class="primary" id="useMatches">'+tr('Make setlist','יצירת רשימה')+' · '+songs.length+'</button>':'')
@@ -113,8 +117,10 @@ function groupPage(refresh=true){
  }
  for(const r of people){
   const row=document.createElement('div')
-  row.className='member row'
-  row.innerHTML='<button class="memberPick" aria-pressed="'+chosen.has(r[0])+'"><i>✓</i><span><b dir="auto">'+esc(r[1])+'</b><small dir="auto">'+esc([r[2],r[3]].filter(Boolean).join(' · '))+'</small></span></button><button class="profile">'+icon('heart')+faveIds(r).size+' ›</button>'
+  row.className='member'
+  const initials=r[1].trim().split(/\s+/).slice(0,2).map(n=>[...n][0]).join('').toUpperCase()
+  const detail=r[2]||r[3]
+  row.innerHTML='<button class="memberPick" aria-pressed="'+chosen.has(r[0])+'"><i aria-hidden="true">'+esc(initials)+'</i><b dir="auto">'+esc(r[1])+'</b><small dir="auto">'+esc(detail)+'</small></button><button class="profile">'+icon('heart')+faveIds(r).size+' ›</button>'
   const pick=row.querySelector('.memberPick')
   pick.onclick=()=>{
    const playing=!chosen.has(r[0])
@@ -124,6 +130,12 @@ function groupPage(refresh=true){
   row.lastChild.setAttribute('aria-label',tr('Profile for ','פרופיל ')+r[1])
   row.lastChild.onclick=()=>memberPage(r)
   host.append(row)
+ }
+ if(can&&!memberError){
+  const add=document.createElement('button')
+  add.id='addMember';add.innerHTML='<span>＋</span>'+tr('Add member','הוספת חבר')
+  add.onclick=()=>memberPage()
+  host.append(add)
  }
  match()
 }

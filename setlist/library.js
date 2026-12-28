@@ -56,7 +56,7 @@ const device=(()=>{
   labels.value=saved.capoLabels||'changes';picker.hidden=!!saved.hideChords
   labels.onchange=()=>{saved.capoLabels=labels.value;persist()}
   $('#hideChordsDevice').addEventListener('change',()=>picker.hidden=!!saved.hideChords)
-  panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){for(const el of document.querySelectorAll('.capoHint,.cueToggle,.listCue,.libraryRow .ugLink'))el.remove();displayTracks()}})
+  panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){refreshTracks()}})
   const theme=$('#theme'),range=$('#defaultSize')
   theme.value=saved.theme||'dark';range.value=def()
   theme.onchange=()=>{saved.theme=theme.value;apply();persist()}
@@ -162,6 +162,10 @@ document.addEventListener('contextmenu',e=>{
 })
 
 const expandedCues=new Set()
+function refreshTracks(){
+ for(const el of document.querySelectorAll('.capoHint,.cueToggle,.listCue,.libraryRow .ugLink,.instrumentStrip'))el.remove()
+ displayTracks()
+}
 function displayTracks(){
  const mode=device.capoLabels()
  let prev=0
@@ -184,6 +188,7 @@ function displayTracks(){
    info.textContent=' · '+hint
    trackInfo.querySelector('small').append(info)
   }
+  instruments.strip(s,row)
   if(cue.trim()){
    const key=localTrackKey(s)
    const button=document.createElement('button'),summary=document.createElement('div')

@@ -184,3 +184,17 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #panel.concert .extrasRow{grid-template-columns:1fr 1fr}
 #panel.drums #details{display:block;color:var(--mint)}
 #chart .pitchNotes{font-weight:650;font-size:22px;color:var(--mint);text-align:center}
+
+#tracks .instrumentStrip{display:flex;align-items:center;flex:1 0 100%;gap:3px;padding-inline-start:25px;margin:-8px 0 5px}
+#tracks .instrumentStrip button{position:relative;display:grid;place-items:center;background:transparent;color:var(--sub);width:42px;height:42px;min-height:42px;padding:0;border:0;border-radius:14px;touch-action:pan-y;-webkit-touch-callout:none}
+#tracks .instrumentStrip button[aria-pressed=true]{color:var(--mint);background:var(--tint);box-shadow:inset 0 0 0 1px currentColor}
+.instrumentStrip svg{width:23px;height:23px;pointer-events:none}
+.instrumentStrip .canPlay:after{content:'✓';position:absolute;right:-1px;bottom:0;color:var(--accent-text);background:var(--mint);font:bold 11px/15px system-ui;width:15px;border-radius:100%}
+.instrumentStrip small{color:var(--sub);font:550 12px/1.2 system-ui;margin-inline-start:5px;min-width:0;overflow-wrap:anywhere;flex:1}
+@media(max-width:370px){#tracks .instrumentStrip{padding-inline-start:0;gap:1px}}
+#sheet .lowNote{color:var(--warm);font-style:normal;text-decoration:underline;text-underline-offset:.12em;pointer-events:none}
+.drumCount{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:650 14px system-ui;color:var(--label);padding:10px 0}
+.drumCount i{font:600 13px/21px system-ui;text-align:center;min-width:21px;background:var(--tint);border-radius:50%;color:var(--mint)}
+.drumCount i:first-child{background:var(--mint);color:var(--accent-text)}
+#sheet .part:has(.nextPart):after{display:none}
+.nextPart{margin-inline-start:auto;font:500 13px system-ui;letter-spacing:0;color:var(--sub);text-transform:none;max-width:50%;overflow-wrap:anywhere}

@@ -349,6 +349,28 @@ def instrument_views(p):
     p.click("#experiments summary")
     p.check("#useInstrument")
     p.click("#settings .close")
+    strip = p.locator(".instrumentStrip").first
+    bass = strip.locator('[data-role="bass"]')
+    guitar = strip.locator('[data-role="guitar"]')
+    guitar.click()
+    bass.click(delay=680)
+    assert bass.evaluate("b=>b.classList.contains('canPlay')")
+    assert guitar.get_attribute("aria-pressed") == "true"
+    bass.hover()
+    p.mouse.down()
+    xy = bass.bounding_box()
+    p.mouse.move(xy['x'] + 20, xy['y'] + 55)
+    p.wait_for_timeout(620)
+    p.mouse.up()
+    assert bass.evaluate("b=>b.classList.contains('canPlay')")
+    assert guitar.get_attribute("aria-pressed") == "true"
+    bass.click()
+    assert bass.get_attribute("aria-pressed") == "true"
+    bass.click()
+    assert bass.get_attribute("aria-pressed") == "false"
+    assert bass.evaluate("b=>b.classList.contains('canPlay')")
+    bass.press("Shift+Enter")
+    assert not bass.evaluate("b=>b.classList.contains('canPlay')")
     p.locator(".song").first.click()
     p.click("#menu")
     p.click("#sheetHandle")
@@ -369,6 +391,8 @@ def instrument_views(p):
     assert p.locator("article .ch").first.is_visible()
     p.select_option("#instrument","drums")
     assert "BPM" in p.inner_text("#details")
+    assert p.locator(".drumCount i").count() == 4
+    assert p.locator("article .ch").first.is_visible()
     p.select_option("#instrument","guitar")
     assert p.input_value("#capo") == "2"
     assert p.locator("article .ch").first.inner_text() == "C"

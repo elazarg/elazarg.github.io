@@ -4,7 +4,7 @@ function fitRows(){
  const rows=[...document.querySelectorAll('#sheet .vocal,#sheet .changes:not(.measures .changes)')]
  const size=device.size(song),min=Math.min(size,song.minSize||15)
  for(const row of rows){row.style.fontSize='';row.classList.toggle('measuring',!!song.fit)}
- alignCues()
+ if(!device.lyricsOnly())alignCues()
  if(!song.fit)return
  const limits=rows.map(row=>[min,size])
  // Measure the actual font and inline chord positions rather than estimating by character count.
@@ -19,6 +19,35 @@ function fitRows(){
   for(const [i,r] of rows.entries())r.style.fontSize=next[i]+'px'
  }
  for(const row of rows)row.classList.remove('measuring')
+}
+function applySingerView(preserve=false){
+ const sheet=$('#sheet'),hidden=device.lyricsOnly()
+ const original=sheet.scrollTop
+ const anchor=preserve&&!bars.length&&original>0&&[...sheet.querySelectorAll('.vocal,.part')].find(n=>n.offsetTop+n.offsetHeight>original+sheet.clientHeight*.18)
+ const delta=anchor?anchor.offsetTop-original:0
+ sheet.classList.toggle('lyricsOnly',hidden)
+ $('#panel').classList.toggle('singerPanel',hidden)
+ $('#onlyLyrics').checked=hidden
+ $('#showChords').hidden=!hidden
+ $('#showShapes').hidden=hidden
+ // Keep the actual chart in place for editing, section jumps and timed bar playback.
+ const empty=$('#emptyVocals')
+ if(empty)empty.remove()
+ if(hidden&&!sheet.querySelector('.vocal')){
+  const note=document.createElement('div')
+  note.id='emptyVocals'
+  note.innerHTML='<p>'+tr('This chart has no lyrics.','אין מילים בדף הזה.')+'</p><button>'+tr('Show chords','הצגת אקורדים')+'</button>'
+  note.querySelector('button').onclick=()=>$('#onlyLyrics').click()
+  sheet.querySelector('article').prepend(note)
+ }
+ if(!preserve)return
+ fitRows()
+ if(!bars.length){
+  const max=sheet.scrollHeight-sheet.clientHeight
+  sheet.scrollTop=anchor?anchor.offsetTop-delta:pos*max
+  pos=max>0?sheet.scrollTop/max:pos
+ }
+ paint();sync();highlightSection()
 }
 function performanceOptions(i){
  const fit=$('#fit'),floor=$('#floor')
@@ -46,6 +75,11 @@ function panelUI(){
  const help=p.lastElementChild
  p.append(more)
  more.append(meta,$('#riffs'),help)
+ more.querySelector('summary').after(device.chordPreference('onlyLyrics'))
+ const restore=document.createElement('button')
+ restore.id='showChords';restore.textContent=tr('Show chords','הצגת אקורדים')
+ restore.onclick=()=>$('#onlyLyrics').click()
+ $('#showShapes').after(restore)
  more.querySelector('.extrasRow').append($('#spell'),$('#capo'),tools.querySelector('[onclick="easy()"]'),$('#reset'))
  nav.append($('#rewind'))
  const easyRow=document.createElement('div')
@@ -56,6 +90,7 @@ function panelUI(){
  $('#minus').title=tr('Transpose down','הנמכת סולם');$('#plus').title=tr('Transpose up','העלאת סולם')
  const shapes=$('#shapesList')
  const shapeList=document.createElement('details')
+ shapeList.className='shapeList'
  shapeList.innerHTML='<summary>'+tr('All shapes','כל האצבועים')+'</summary>'
  shapeList.append(shapes)
  p.append(shapeList)

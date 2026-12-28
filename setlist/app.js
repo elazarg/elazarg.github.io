@@ -189,6 +189,7 @@ function render(){
  $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
  $('#sheet').style.fontSize=device.size(song)+'px'
  $('article').innerHTML=page();refreshPanel()
+ applySingerView()
  $('#showShapes').disabled=!$('article .ch')
  fitRows()
  const sections=[...document.querySelectorAll('.part')]

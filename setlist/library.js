@@ -16,6 +16,19 @@ const device=(()=>{
   return Math.max(s.fit?s.minSize||15:13,n===0?def():n||saved.font||s.size||20)
  }
  function persist(){localStorage.setItem(k,JSON.stringify(saved))}
+ function chordPreference(id){
+  const label=document.createElement('label')
+  label.className='check singerChoice'
+  label.innerHTML='<input type="checkbox" id="'+id+'"><span>'+tr('Hide chords','הסתרת אקורדים')+'<small>'+tr('All songs on this device','כל השירים במכשיר זה')+'</small></span>'
+  const input=label.firstChild
+  input.checked=!!saved.hideChords
+  input.onchange=()=>{
+   saved.hideChords=input.checked
+   persist()
+   if(song)applySingerView(true)
+  }
+  return label
+ }
  function setSize(s,n){
   saved.sizes??={}
   if(n==null||n===def())saved.sizes[keyFor(s)]=0
@@ -39,6 +52,7 @@ const device=(()=>{
    '<label for="defaultSize">'+tr('Default chart size','גודל טקסט')+'<output dir="ltr"></output></label><input type="range" id="defaultSize" min="13" max="44">'+
    '<p id="fontSample" dir="ltr">Setlist</p><small>'+tr('Pinch to override a song. Tap the size in song controls to reset it.','צבטו כדי לשנות לשיר בודד. לאיפוס לחצו על הגודל בכלי השיר.')+'</small><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button><nav></nav>'
   h.after(body)
+  body.querySelector('label').after(chordPreference('hideChordsDevice'))
   body.querySelector('nav').append(lang,install)
   const theme=$('#theme'),range=$('#defaultSize')
   theme.value=saved.theme||'dark';range.value=def()
@@ -61,7 +75,7 @@ const device=(()=>{
    $('#offlineDetail').after(b)
   }
  }
- return {size,def,setSize,setup}
+ return {size,def,setSize,setup,chordPreference,lyricsOnly:()=>!!saved.hideChords}
 })()
 
 const symbols={

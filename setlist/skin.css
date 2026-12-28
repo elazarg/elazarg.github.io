@@ -103,3 +103,13 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #tracks .previewToggle .tempo small:first-of-type{color:var(--mint)}
 #tracks .previewText{width:100%;margin:0 1px 10px;padding:9px 12px;border-radius:10px;color:var(--label);background:var(--tint);overflow-wrap:anywhere;text-align:start;font:550 15px/1.4 system-ui}
 @media(max-width:370px){#tracks>.row:has(.previewToggle) .song{grid-template-columns:minmax(0,1fr)}}
+/* Singer view changes the player only. ChordPro, chart editing and exports stay intact. */
+#settings label.singerChoice,#panel label.singerChoice{display:flex;justify-content:flex-start;gap:12px;align-items:center;min-height:54px;margin:10px 0;cursor:pointer;font-size:16px;color:var(--label)}
+.singerChoice small{display:block;color:var(--sub);font:13px/1.35 system-ui}
+.singerChoice input[type=checkbox]{width:21px;height:21px;min-height:0;margin:0;accent-color:var(--mint)}
+#sheet.lyricsOnly :is(.cues,.ch,.changes,.unit:has(.word:empty),.measures:not(:has(.vocal)),.measures>div:not(:has(.vocal))){display:none}
+#sheet.lyricsOnly .vocal{line-height:1.46;row-gap:0;margin-bottom:.52em}
+#sheet.lyricsOnly .bar:not(:has(.vocal))::after{content:"·";color:var(--sub)}
+#panel.singerPanel :is(.shapeList,#riffs,.extrasRow,.tools,#details){display:none}
+#panel.singerPanel .easyRow{grid-template-columns:1fr}
+#emptyVocals{text-align:center;margin-top:1em;color:var(--sub)}

@@ -173,7 +173,8 @@ function lyricLine(l){
   str+=l.slice(idx,m.index);flush();pending=m[1];idx=m.index+m[0].length
  }
  str+=l.slice(idx);flush()
- let vocals=parts.some(p=>/[a-zA-Zא-ת]{2}/.test(p.str.replace(/N\.C\./g,'')))
+ const wordsOnly=parts.map(p=>p.str).join('').replace(/N\.C\.|\b[xX]\s*\d+\b/g,'')
+ let vocals=/\p{L}/u.test(wordsOnly)
  if(!vocals)return '<div class="changes">'+parts.map(p=>(p.c?chord(p.c):'')+esc(p.str)).join('')+'</div>'
  const tail=[]
  while(parts.length>1&&!parts.at(-1).str.trim()&&parts.at(-1).c)tail.unshift(parts.pop().c)

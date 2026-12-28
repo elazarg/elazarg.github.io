@@ -11,11 +11,16 @@ body,.stage footer{background:var(--stage-bg)}
 #tracks .libraryRow .song{flex:1;width:auto;grid-template-columns:24px minmax(0,1fr) auto;min-height:69px;gap:7px;padding:10px 1px}
 #tracks .libraryRow .song b{font-weight:650;letter-spacing:-.025em;font-size:clamp(16px,4.6vw,20px)}
 #tracks .libraryRow .song small{font-size:13px;font-weight:450;line-height:1.43;color:var(--sub)}
-#tracks .libraryRow .song .listNote{color:var(--mint);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #tracks .libraryRow .song .pending{color:var(--warm)}
 #tracks .capoHint{font:600 12px system-ui;white-space:nowrap;color:var(--warm)}
 #tracks .trackMore{background:none;display:grid;place-items:center;width:44px;color:var(--sub);line-height:1;padding:0;min-height:48px}
-#tracks .hasNote{color:var(--mint)}
+#tracks .libraryRow{flex-wrap:wrap}
+#tracks .cueToggle{display:flex;align-items:center;justify-content:center;gap:7px;font:650 13px system-ui;color:var(--mint);background:transparent;min-height:44px;min-width:68px;padding:0 6px;border:0}
+#tracks .cueToggle:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin-top:-4px}
+#tracks .cueToggle[aria-expanded=true]:after{transform:rotate(225deg);margin-top:4px}
+#tracks .cueToggle:is(:hover,:focus-visible){background:var(--tint)}
+#tracks .listCue{flex:1 0 100%;background:var(--tint);color:var(--label);font:550 16px/1.5 system-ui;padding:10px 14px;border-radius:12px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#tracks .listCue[hidden]{display:none}
 .ugLink{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;background:var(--tint);border-radius:12px;color:var(--mint);font-size:14px;font-weight:650;text-decoration:none}
 #tracks .ugLink{background:none;min-width:44px;padding:4px;text-align:center;font-size:13px}
 #tracks .songIdea small:empty{display:none}

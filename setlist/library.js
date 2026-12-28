@@ -54,7 +54,7 @@ const device=(()=>{
   labels.value=saved.capoLabels||'changes';picker.hidden=!!saved.hideChords
   labels.onchange=()=>{saved.capoLabels=labels.value;persist()}
   $('#hideChordsDevice').addEventListener('change',()=>picker.hidden=!!saved.hideChords)
-  panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){for(const el of document.querySelectorAll('.capoHint,.listNote,.libraryRow .ugLink'))el.remove();displayTracks()}})
+  panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){for(const el of document.querySelectorAll('.capoHint,.cueToggle,.listCue,.libraryRow .ugLink'))el.remove();displayTracks()}})
   const theme=$('#theme'),range=$('#defaultSize')
   theme.value=saved.theme||'dark';range.value=def()
   theme.onchange=()=>{saved.theme=theme.value;apply();persist()}
@@ -159,6 +159,7 @@ document.addEventListener('contextmenu',e=>{
  if(!e.target.closest('input,textarea,[contenteditable],audio,a[href]'))e.preventDefault()
 })
 
+const expandedCues=new Set()
 function displayTracks(){
  const mode=device.capoLabels()
  let prev=0
@@ -171,21 +172,39 @@ function displayTracks(){
   row.classList.add('libraryRow')
   const pending=title.querySelector('.pending')
   title.querySelector('.tempo')?.remove()
-  trackInfo.querySelector('small').textContent=[s.artist,hasPage(s)?s.bpm+' BPM':''].filter(Boolean).join(' · ')
+  trackInfo.querySelector('small').textContent=[s.artist,hasPage(s)?s.bpm+'\u00a0BPM':''].filter(Boolean).join(' · ')
   if(pending)trackInfo.append(pending)
   if(!guitar)more.insertAdjacentHTML('beforebegin',recommendation(s,true))
   const hint=label?(capo?'Capo '+capo:tr('No capo','ללא קאפו')):''
   if(hint){
    const info=document.createElement('span');info.className='capoHint';info.textContent=hint
-   title.append(info)
+   info.textContent=' · '+hint
+   trackInfo.querySelector('small').append(info)
   }
-  more.innerHTML=cue?'<svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M7 5l5 5-5 5"/></svg>':'•••'
-  if(cue)more.setAttribute('aria-label','TL;DR · '+s.title)
-  more.classList.toggle('hasNote',!!cue)
+  if(cue.trim()){
+   const key=localTrackKey(s)
+   const button=document.createElement('button'),summary=document.createElement('div')
+   button.className='cueToggle'
+   button.textContent='TL;DR'
+   button.setAttribute('aria-label','TL;DR · '+s.title)
+   summary.className='listCue';summary.id='listCue-'+i;summary.dir='auto'
+   summary.textContent=cue
+   button.setAttribute('aria-controls',summary.id)
+   const toggle=open=>{
+    button.setAttribute('aria-expanded',String(open))
+    summary.hidden=!open
+    if(open)expandedCues.add(key);else expandedCues.delete(key)
+   }
+   toggle(expandedCues.has(key))
+   button.onclick=()=>{
+    toggle(summary.hidden)
+    if(!summary.hidden)summary.scrollIntoView({block:'nearest'})
+   }
+   more.before(button);row.append(summary)
+  }
   if(!hasPage(s)){
    title.classList.add('songIdea')
-   if(cue){const text=document.createElement('small');text.className='listNote';text.dir='auto';text.textContent=cue;trackInfo.append(text)}
-   else if(!s.artist)trackInfo.querySelector('small').textContent=tr('No chart yet','עדיין אין דף')
+   if(!s.artist)trackInfo.querySelector('small').textContent=tr('No chart yet','עדיין אין דף')
   }
  }
 }

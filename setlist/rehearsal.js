@@ -1,6 +1,6 @@
 'use strict'
 function noteRow(s){
- const row=band.active()?band.row('Insights',s.uid):s.insights
+ const row=guest.active()?['','',s.publicCue||'']:band.active()?band.row('Insights',s.uid):s.insights
  return metadata.columns.Insights.map((_,i)=>i===0?plans.trk(s):i===1?s.title:typeof row?.[i]==='string'?row[i]:'')
 }
 function recordingURL(value){
@@ -33,7 +33,11 @@ function attachTools(s,node,stage=false){
   node.append(copy)
  }
  const openNotes=()=>{if(stage)stop();insights(s)}
- node.querySelector('.shortCue').onclick=openNotes
+ if(guest.active()){
+  const cue=node.querySelector('.shortCue')
+  cue.onclick=()=>{cue.lastElementChild.hidden=!cue.lastElementChild.hidden;cue.setAttribute('aria-expanded',String(!cue.lastElementChild.hidden))}
+  cue.setAttribute('aria-expanded','true')
+ }else node.querySelector('.shortCue').onclick=openNotes
  node.querySelector('#insights').onclick=openNotes
  node.querySelector('#takes').onclick=()=>{if(stage)stop();takes.open(s)}
 }
@@ -46,7 +50,7 @@ function refreshCue(s){
 }
 function insights(s,editing=false){
  const row=noteRow(s)
- const fields=[['TL;DR',160],[tr('Concert key','סולם מקורי'),60],[tr('Scales','סולמות'),1000],[tr('Improvisation','אלתור'),2500],[tr('Arrangement','עיבוד'),3000],[tr('Drive recording link','קישור להקלטה ב־Drive'),2000]]
+ const fields=[[(band.active()?tr('TL;DR · Public','TL;DR · ציבורי'):'TL;DR'),160],[tr('Concert key','סולם מקורי'),60],[tr('Scales','סולמות'),1000],[tr('Improvisation','אלתור'),2500],[tr('Arrangement','עיבוד'),3000],[tr('Drive recording link','קישור להקלטה ב־Drive'),2000]]
  const link=recordingURL(row[7])
  const invalid=band.active()&&band.invalid('Insights')
  const empty=!row.slice(2).some(Boolean)

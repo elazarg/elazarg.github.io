@@ -96,7 +96,7 @@ function edit(i){
  popup(`<h2>${heading}</h2>
  <form id="entry">
  <div class="row"><label>${tr('Title','שם השיר')}<input dir="auto" required maxlength="400" name="title" value="${esc(s.title)}"></label><label>${tr('Artist','מבצע')}<input name="artist" maxlength="400" dir="auto" value="${esc(s.artist)}"></label></div>
- ${fresh?'<label>TL;DR <small>'+tr('Optional · a quick cue or a few chords','לא חובה · רמז או כמה אקורדים')+'</small><input dir="auto" name="cue" maxlength="160" placeholder="'+tr('What should we remember?','מה חשוב לזכור?')+'"></label>':cue?'<p class="inlineNote" dir="auto">'+esc(cue)+'</p>':''}
+ ${fresh?'<label>TL;DR <small>'+(band.active()?tr('Public · optional','ציבורי · לא חובה'):tr('Optional · a quick cue or a few chords','לא חובה · רמז או כמה אקורדים'))+'</small><input dir="auto" name="cue" maxlength="160" placeholder="'+tr('What should we remember?','מה חשוב לזכור?')+'"></label>':cue?'<p class="inlineNote" dir="auto">'+esc(cue)+'</p>':''}
  ${fresh?'<small>'+tr('A title is enough. Add the chart now or later.','מספיק שם. אפשר להוסיף אקורדים עכשיו או בהמשך.')+'</small>':!hasGuitar(s)?recommendation(s):''}
  <nav>${s.text?'<button type="button" id="exportCho">ChordPro ↓</button>':'<button type="button" id="paste">'+tr("Paste chart","הדבקת דף")+'</button>'}<button type="button" id="pickFile">${tr("Open file","פתיחת קובץ")}</button></nav>
  <label>${tr('Chart','דף אקורדים')}${fresh?' · '+tr('optional','לא חובה'):''}<textarea name="text" dir="ltr" spellcheck="false" ${fresh?'':'required'} placeholder="${tr('Paste lyrics, chords or ChordPro','הדביקו מילים, אקורדים או ChordPro')}">${esc(s.text)}</textarea></label>

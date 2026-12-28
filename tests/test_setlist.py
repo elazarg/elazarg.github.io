@@ -177,7 +177,7 @@ def setup(browser):
                     "e263aa7354c0cba8ba9e845a8f579d2bfe8671483879ec62e5cf55ec90970c97",
                     hashlib.sha256(sid.encode()).hexdigest())))
         c.route("**/catalog", lambda r: r.fulfill(json={
-            "rows": rows[1:], "sets": [{"id":"concert", "name":"Concert", "songs":[rows[1][7]]}]
+            "rows": rows[1:], "cues": {rows[1][7]: "Short reminder"}, "sets": [{"id":"concert", "name":"Concert", "songs":[rows[1][7]]}]
         }, headers={"Access-Control-Allow-Origin":"*"}))
         p = c.new_page()
         p.set_default_timeout(9500)
@@ -279,16 +279,24 @@ def public_player(p):
     v.wait_for_selector(".song")
     assert v.locator(".song").count() == 6
     assert not v.is_visible("#newSong")
+    assert v.locator(".cueToggle").count() == 1
+    v.click(".cueToggle")
+    assert v.inner_text(".listCue") == "Short reminder" and not v.is_visible("#modal")
     v.click("#more")
     assert not v.is_visible("#privateConfig") and not v.is_visible("#bandConfig")
     v.select_option("#theme","light")
     v.click("#sizeOptions summary")
     v.fill("#defaultSize","26")
     v.click("#settings .close")
+    assert v.locator(".cueToggle").count() == 1 and v.is_visible(".listCue")
+    v.click(".cueToggle")
+    assert not v.is_visible(".listCue")
     v.click("#choosePlan")
     assert not v.is_visible("#newPlan") and not v.is_visible("#lineups")
     v.locator(".pickPlan").last.click()
     assert v.locator(".song").count() == 1
+    v.click(".cueToggle")
+    assert v.is_visible(".listCue")
     v.locator(".song").first.click()
     v.click("#menu")
     assert v.inner_text("#font") == "26 px"
@@ -578,6 +586,10 @@ def two_tabs(p):
     p.fill("input[name=cue]", "A reminder")
     p.click("#entry .primary")
     p.wait_for_selector("#bandSub.unsent")
+    p.click(".cueToggle")
+    assert p.inner_text(".listCue") == "A reminder"
+    p.click(".cueToggle")
+    assert not p.is_visible(".listCue")
     print("after song added", detail())
     q.locator(".song").first.click()
     q.wait_for_selector("#menu")

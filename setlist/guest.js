@@ -29,6 +29,7 @@ const guest=(()=>{
   const tracks=catalog.rows.map(band.unpack).filter(Boolean)
   if(tracks.length!==catalog.rows.length)throw Error('Invalid song list')
   for(const s of tracks){
+   if(typeof catalog.cues?.[s.uid]==='string')s.publicCue=catalog.cues[s.uid]
    try{
     const prefs=JSON.parse(localStorage.getItem(storageKey(s))||'{}')
     for(const k of ['shift','spell','fit','minSize','grips'])if(prefs[k]!=null)s[k]=prefs[k]

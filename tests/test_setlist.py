@@ -201,6 +201,28 @@ def setup(browser):
     return p
 
 
+def settings(p):
+    p.set_viewport_size({"width": 320, "height": 568})
+    p.click("#more")
+    assert p.is_visible("#bandConfig") and not p.is_visible("#privateConfig")
+    p.select_option("#theme", "light")
+    p.check("#hideChordsDevice")
+    assert not p.is_visible("#listCapo")
+    p.uncheck("#hideChordsDevice")
+    p.select_option("#listCapo", "never")
+    p.click("#settings .close")
+    p.click("#share")
+    p.click("#syncBand")
+    p.click("#more")
+    assert p.is_visible("#privateConfig") and not p.is_visible("#bandConfig")
+    assert p.input_value("#listCapo") == "never"
+    p.select_option("#settings .lang", "he")
+    p.wait_for_selector("html[dir=rtl]")
+    p.click("#more")
+    assert p.locator("#settings").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    p.click("#settings .close")
+
+
 def roster_grid(p):
     for i in range(7):
         members.append(
@@ -617,6 +639,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            settings,
             roster_grid,
             band_members,
             lost_ack,

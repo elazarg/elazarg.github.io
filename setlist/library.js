@@ -37,30 +37,24 @@ const device=(()=>{
  }
  function setup(){
   const panel=$('#settings')
-  const h=panel.querySelector('h2')
-  h.textContent=tr('This device','במכשיר הזה')
-  const priv=document.createElement('section')
-  for(const node of [...panel.children]){
-   if(node.matches('.close,h2,#offlineDetail,#info'))continue
-   priv.append(node)
-  }
-  priv.hidden=band.active()
-  const lang=priv.querySelector('.lang'),install=lang.nextElementSibling
-  const body=document.createElement('section')
-  body.className='preferences'
-  body.innerHTML='<label>'+tr('Theme','צבעים')+'<select id="theme"><option value="dark">'+tr('Dark','כהה')+'</option><option value="light">'+tr('Light','בהיר')+'</option><option value="system">'+tr('System','לפי המכשיר')+'</option></select></label>'+
-   '<label for="defaultSize">'+tr('Default chart size','גודל טקסט')+'<output dir="ltr"></output></label><input type="range" id="defaultSize" min="13" max="44">'+
-   '<p id="fontSample" dir="ltr">Setlist</p><small>'+tr('Pinch to override a song. Tap the size in song controls to reset it.','צבטו כדי לשנות לשיר בודד. לאיפוס לחצו על הגודל בכלי השיר.')+'</small><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button><nav></nav>'
-  h.after(body)
-  const picker=document.createElement('label')
-  picker.innerHTML=tr('Capo in list','קאפו ברשימה')+'<select id="listCapo"><option value="changes">'+tr('Changes only','רק שינויים')+'</option><option value="always">'+tr('Always','תמיד')+'</option><option value="never">'+tr('Never','אף פעם')+'</option></select>'
-  body.querySelector('label').after(chordPreference('hideChordsDevice'),picker)
+  $('#privateConfig').hidden=band.active()
+  $('#bandConfig').hidden=!band.active()
+  const body=panel.querySelector('.preferences')
+  body.innerHTML='<h3>'+tr('Appearance','תצוגה')+'</h3><label>'+tr('Theme','ערכת צבעים')+'<select id="theme"><option value="dark">'+tr('Dark','כהה')+'</option><option value="light">'+tr('Light','בהיר')+'</option><option value="system">'+tr('System','לפי המכשיר')+'</option></select></label>'+
+   '<label>'+tr('Language','שפה')+'<select class="lang"><option value="en">English</option><option value="he">עברית</option></select></label>'+
+   '<h3>'+tr('Charts on this device','דפי שירים במכשיר זה')+'</h3>'+
+   '<label id="capoPref">'+tr('Capo in list','קאפו ברשימה')+'<select id="listCapo"><option value="changes">'+tr('Changes only','רק שינויים')+'</option><option value="always">'+tr('Always','תמיד')+'</option><option value="never">'+tr('Never','אף פעם')+'</option></select></label>'+
+   '<label for="defaultSize">'+tr('Default text size','גודל טקסט רגיל')+'<output dir="ltr"></output></label><input type="range" id="defaultSize" min="13" max="44">'+
+   '<div id="fontSample" dir="auto">'+tr('One, two, three, four','אחת, שתיים, שלוש, ארבע')+'</div><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button>'
+  const picker=$('#capoPref')
+  panel.querySelector('.lang').value=he?'he':'en'
+  panel.querySelector('.lang').onchange=language
+  picker.before(chordPreference('hideChordsDevice'))
   const labels=$('#listCapo')
   labels.value=saved.capoLabels||'changes';picker.hidden=!!saved.hideChords
   labels.onchange=()=>{saved.capoLabels=labels.value;persist()}
   $('#hideChordsDevice').addEventListener('change',()=>picker.hidden=!!saved.hideChords)
   panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){for(const el of document.querySelectorAll('.capoHint,.listNote,.libraryRow .ugLink'))el.remove();displayTracks()}})
-  body.querySelector('nav').append(lang,install)
   const theme=$('#theme'),range=$('#defaultSize')
   theme.value=saved.theme||'dark';range.value=def()
   theme.onchange=()=>{saved.theme=theme.value;apply();persist()}
@@ -73,13 +67,6 @@ const device=(()=>{
   $('#allSizes').onclick=()=>{
    if(!confirm(tr('Reset individual song sizes on this device?','לאפס גדלים לשירים במכשיר?')))return
    saved.sizes={};saved.font=+range.value;persist();$('#allSizes').textContent=tr('Applied','בוצע')
-  }
-  panel.insertBefore(priv,$('#info'))
-  if(band.active()){
-   const b=document.createElement('button')
-   b.textContent=tr('Band access & sync','גישה וסנכרון ללהקה')
-   b.onclick=()=>{panel.close();band.open()}
-   $('#offlineDetail').after(b)
   }
  }
  return {size,def,setSize,setup,chordPreference,capoLabels:()=>saved.hideChords?'never':saved.capoLabels||'changes',lyricsOnly:()=>!!saved.hideChords}

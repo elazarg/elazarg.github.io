@@ -15,9 +15,10 @@ function arrangeChart(i){
   let base=0,tab=false
   paper.innerHTML=draft.split('\n').map(line=>{
    const start=base;base+=line.length+1
-   if(line==='{start_of_tab}')tab=true
-   if(tab||/^\{.*\}$/.test(line)){
-    if(line==='{end_of_tab}')tab=false
+   if(line==='{start_of_tab}'){tab=true;return '<details class="edTab"><summary>'+tr('Tab · use Edit text to change','טאב · לשינויים בחרו עריכת טקסט')+'</summary><pre dir="ltr">'}
+   if(tab&&line==='{end_of_tab}'){tab=false;return '</pre></details>'}
+   if(tab)return esc(line)+'\n'
+   if(/^\{.*\}$/.test(line)){
     return '<div class="edSection" dir="auto">'+esc(line.replace(/^\{comment: (.+)\}$/,'$1'))+'</div>'
    }
    let html=''

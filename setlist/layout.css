@@ -175,7 +175,6 @@ button:disabled{opacity:.55}
 #panel .fitOptions label{flex:auto;font-size:14px}
 .fitOptions input[type=number]{width:62px}
 #panel details>small{display:block;margin-block:10px}
-#question{font:16px/1.5 system-ui;white-space:pre-wrap;min-height:36dvh}
 @media(max-width:370px){#panel .easyRow>.row{grid-template-columns:35px 1fr 35px}#panel nav button,#panel>.row:not(.panelhead) button{font-size:13px;padding:5px}.libraryActions button{font-size:13px}#tracks .song{grid-template-columns:minmax(0,1fr) auto}#tracks .num{display:none}}
 .planChoices,.planStats,#choices{display:grid;gap:7px;margin-block:12px}
 .planChoices .pickPlan{flex:auto;display:grid;text-align:start;gap:4px;width:100%;overflow-wrap:anywhere}

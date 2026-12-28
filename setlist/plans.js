@@ -10,7 +10,7 @@ const plans=(()=>{
   return p?p.songs.map(id=>list.findIndex(s=>trk(s)===id)).filter(i=>i>=0):list.map((s,i)=>i)
  }
  const can=()=>!band.active()||band.canEdit()
- const library=()=>band.active()?tr('Band set','סט להקה'):tr('My set','הסט שלי')
+ const library=()=>band.active()?tr('Band songs','שירי הלהקה'):tr('My library','הספרייה שלי')
  const total=seq=>fmt(seq.reduce((s,i)=>s+(list[i]?.seconds||0),0))
  function next(i,step){
   const seq=playable().filter(k=>list[k].text)
@@ -39,7 +39,7 @@ const plans=(()=>{
   $('#tracks').scrollTop=listTop
   if(!seq.length)$('#tracks').textContent=tr('No songs in this set yet.','הרשימה ריקה.')
   const small=$('.hero small:not(.collectionName)')
-  if(small)small.textContent=seq.length+tr(' songs · ',' שירים · ')+total(seq)
+  if(small)small.textContent=seq.length+(seq.length===1?tr(' song · ',' שיר · '):tr(' songs · ',' שירים · '))+total(seq)
   const b=$('.hero > button')
   b.hidden=!can();b.textContent=tr('Arrange','סידור');b.onclick=()=>compose(plan)
   if(plan.lineup?.length){
@@ -56,7 +56,7 @@ const plans=(()=>{
    const row=document.createElement('div')
    row.className='row'
    const seq=p?p.songs.map(id=>list.findIndex(s=>trk(s)===id)).filter(i=>i>=0):list.map((s,i)=>i)
-   row.innerHTML='<button class="pickPlan" aria-pressed="'+(active()?.id===p?.id)+'"><strong dir="auto">'+esc(p?.name||tr('All songs','כל השירים'))+'</strong><small>'+seq.length+tr(' songs · ',' שירים · ')+total(seq)+(p?.lineup?.length?' · '+esc(p.lineup.join(', ')):'')+'</small></button>'
+   row.innerHTML='<button class="pickPlan" aria-pressed="'+(active()?.id===p?.id)+'"><strong dir="auto">'+esc(p?.name||tr('All songs','כל השירים'))+'</strong><small>'+seq.length+(seq.length===1?tr(' song · ',' שיר · '):tr(' songs · ',' שירים · '))+total(seq)+(p?.lineup?.length?' · '+esc(p.lineup.join(', ')):'')+'</small></button>'
    row.firstChild.onclick=()=>choose(p?.id)
    if(p&&can()){
     const b=document.createElement('button');b.textContent=tr('Edit','עריכה');b.onclick=()=>compose(p);row.append(b)
@@ -64,7 +64,7 @@ const plans=(()=>{
    container.append(row)
   }
   if($('#newPlan'))$('#newPlan').onclick=()=>compose()
-  $('#lineups').onclick=()=>roster()
+  $('#lineups').onclick=band.active()?groupPage:roster
  }
  const rosterKey=()=>storage()+'-players'
  function members(){return JSON.parse(localStorage.getItem(rosterKey())||'{"names":[],"today":[]}')}
@@ -80,8 +80,8 @@ const plans=(()=>{
    localStorage.setItem(rosterKey(),JSON.stringify({names,today}));show()
   }
  }
- function compose(p,first){
-  const seq=p?p.songs.slice():first?[trk(first)]:[]
+ function compose(p,first,initial){
+  const seq=initial?initial.slice():p?p.songs.slice():first?[trk(first)]:[]
   popup('<h2>'+tr('Arrange set','סידור סט')+'</h2><input id="planName" dir="auto" maxlength="80" placeholder="'+tr('Set name','שם הרשימה')+'" value="'+esc(p?.name||'')+'"><details id="team"><summary>'+tr('Lineup','הרכב')+'</summary><input id="planPeople" maxlength="350" dir="auto" value="'+esc((p?.lineup||members().today).join(', '))+'" placeholder="'+tr('Names separated by commas','שמות מופרדים בפסיקים')+'"></details><div class="planStats row"><small id="planTotal"></small><button id="allSongs">'+tr('Add all','הוספת הכל')+'</button></div><div id="order"></div><input type="search" id="findTrack" placeholder="'+tr('Find songs to add','חיפוש להוספה')+'"><div id="choices"></div><div class="row planFoot"><button id="plansBack">'+tr('Cancel','ביטול')+'</button>'+(p?'<button id="morePlan">•••</button>':'')+'<button id="savePlan" class="primary">'+(band.active()?tr('Save to band','שמירה ללהקה'):tr('Save set','שמירה'))+'</button></div><div id="extraPlan" hidden><nav><button id="duplicate">'+tr('Save as a copy','שמירת עותק')+'</button><button id="deletePlan">'+tr('Delete setlist','מחיקת רשימה')+'</button></nav></div>')
   modal.scrollTop=0
   const ids=list.map(trk),order=$('#order')
@@ -91,7 +91,7 @@ const plans=(()=>{
   }
   function draw(){
    order.innerHTML=seq.map((id,i)=>'<div class="row pickRow" data-i="'+i+'"><button class="handle" aria-label="Drag to reorder">⠿</button><span dir="auto">'+esc(list[ids.indexOf(id)]?.title||tr('Unavailable song','שיר לא זמין'))+'</span><button data-m="-1" aria-label="Move up" '+(!i?'disabled':'')+'>↑</button><button data-m="1" aria-label="Move down" '+(i===seq.length-1?'disabled':'')+'>↓</button><button data-m="0" aria-label="Remove">×</button></div>').join('')
-   $('#planTotal').textContent=seq.length+tr(' songs · ',' שירים · ')+total(seq.map(id=>ids.indexOf(id)))
+   $('#planTotal').textContent=seq.length+(seq.length===1?tr(' song · ',' שיר · '):tr(' songs · ',' שירים · '))+total(seq.map(id=>ids.indexOf(id)))
    choices()
   }
   function move(i,to){const [id]=seq.splice(i,1);if(to>=0)seq.splice(to,0,id);draw()}
@@ -139,7 +139,7 @@ const plans=(()=>{
   $('#newPlan').onclick=()=>compose(null,s)
   for(const b of modal.querySelectorAll('[data-add]'))b.onclick=()=>{const p=options[+b.dataset.add];compose({...p,songs:p.songs.concat(trk(s))})}
  }
- return {show,compose,include,decorate,playable,active,next,can,library}
+ return {trk,members,rosterKey,show,compose,include,decorate,playable,active,next,can,library}
 })()
 function mergePlans(...sources){
  const map=new Map()

@@ -8,12 +8,14 @@ function songActions(i){
  if(list[i].text){
   const s=list[i]
   popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>'+(plans.can()?'<button id="adjust">'+tr('Edit chart','עריכת דף')+'</button><button id="toPlan">'+tr('Add to setlist','הוספה לרשימה')+'</button>':'')+'</nav>'+(band.active()?'':recommendation(s)))
+  attachTools(s,modal)
   if($('#adjust'))$('#adjust').onclick=()=>{modal.close();arrangeChart(i)}
   if($('#toPlan'))$('#toPlan').onclick=()=>plans.include(s)
   return
  }
  const s=list[i]
  popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button onclick="modal.close();edit('+i+')">'+tr('Edit','עריכה')+'</button>'+(s.text?'<button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>':'')+'</nav>'+recommendation(s))
+ attachTools(s,modal)
 }
 function hold(target,fn){
  let start,timer,swallow=0
@@ -81,9 +83,9 @@ function bindStage(i){
  $('#prev').onclick=()=>{panel.close();stop();openSong(plans.next(i,-1))}
  $('#rewind').onclick=()=>{panel.close();stop();pos=0;paint()}
  $('#jump').onclick=()=>{panel.close();sheetDialog('#jumpList')}
- $('#fontDown').onclick=()=>sizeAt((song.size||20)-2,sheet.clientHeight*.32,true)
- $('#fontUp').onclick=()=>sizeAt((song.size||20)+2,sheet.clientHeight*.32,true)
- $('#font').onclick=()=>sizeAt(20,sheet.clientHeight*.32,true)
+ $('#fontDown').onclick=()=>sizeAt((device.size(song))-2,sheet.clientHeight*.32,true)
+ $('#fontUp').onclick=()=>sizeAt((device.size(song))+2,sheet.clientHeight*.32,true)
+ $('#font').onclick=()=>sizeAt(device.def(),sheet.clientHeight*.32,true)
  $('#shapesList').onclick=e=>{if(e.target.dataset.c)diagram(e.target.dataset.c)}
  hold(sheet,(target,y)=>{
   const change=target.closest('.ch')
@@ -97,7 +99,7 @@ function bindStage(i){
   if(e.touches.length!==2)return
   e.preventDefault()
   const [a,b]=e.touches
-  pinch={gap:Math.max(1,gap(e.touches)),size:song.size||20,y:(a.clientY+b.clientY)/2-sheet.getBoundingClientRect().top,playing:running}
+  pinch={gap:Math.max(1,gap(e.touches)),size:device.size(song),y:(a.clientY+b.clientY)/2-sheet.getBoundingClientRect().top,playing:running}
   stop()
  },{passive:false})
  sheet.addEventListener('touchmove',e=>{
@@ -111,7 +113,7 @@ function bindStage(i){
  }
  sheet.addEventListener('touchend',finish);sheet.addEventListener('touchcancel',finish)
  sheet.addEventListener('wheel',e=>{
-  if(e.ctrlKey){e.preventDefault();sizeAt((song.size||20)-Math.sign(e.deltaY),e.clientY-sheet.getBoundingClientRect().top,true)}
+  if(e.ctrlKey){e.preventDefault();sizeAt((device.size(song))-Math.sign(e.deltaY),e.clientY-sheet.getBoundingClientRect().top,true)}
   else stop()
  },{passive:false})
  sheet.onclick=e=>{
@@ -127,7 +129,7 @@ function sizeAt(size,y,persist){
  const elements=[...sheet.querySelectorAll('.vocal,.part,.changes')]
  const anchor=elements.find(el=>el.offsetTop+el.offsetHeight>sheet.scrollTop+y)
  const delta=anchor?anchor.offsetTop-sheet.scrollTop:0
- song.size=size
+ device.setSize(song,size)
  sheet.style.fontSize=size+'px'
  $('#font').textContent=size+' px'
  fitRows()
@@ -137,7 +139,7 @@ function sizeAt(size,y,persist){
  if(persist)save()
 }
 function refreshPanel(){
- $('#font').textContent=(song.size||20)+' px'
+ $('#font').textContent=(device.size(song))+' px'
  $('#details').innerHTML=setupLine()
  $('#riffs').replaceChildren(...document.querySelectorAll('#sheet .riff'))
  $('#shapesList').innerHTML=songShapes().map(n=>'<button data-c="'+esc(n)+'">'+esc(n)+'</button>').join('')

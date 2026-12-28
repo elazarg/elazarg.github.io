@@ -12,7 +12,19 @@ const band=(()=>{
  let inBand=false,personal,pickerPromise,access='',until=0,busy=false,notice='',timer,invited=''
  const last='setlist-library', invitation='setlist-invitation'
  const active=()=>inBand
- const pendingCount=()=>data?data.queue.length+(data.changes||[]).length+(data.outbox||[]).length:0
+ const pendingCount=()=>data?data.queue.length+(data.changes||[]).length+(data.outbox||[]).length+(data.pendingMeta||[]).length:0
+ function updateRow(tab,row){
+  if(!inBand||!data.canEdit)return false
+  const next={extra:structuredClone(data.extra||{}),pendingMeta:[...data.pendingMeta||[]]}
+  try{
+   metadata.stage(next,tab,row)
+   localStorage.setItem(storage,JSON.stringify({...data,...next}))
+   Object.assign(data,next)
+  }catch(e){alert(e.message);return false}
+  update();if(online())later(0)
+  return true
+ }
+ const conflicts=()=>data?.changes?.some(e=>e.conflict)||data?.pendingMeta?.some(e=>e.conflict)
  function plan(p){
   if(!inBand||!data.canEdit)return
   data.plans=mergePlans(data.plans||[],p);data.outbox=mergePlans(data.outbox||[],p)
@@ -34,7 +46,7 @@ const band=(()=>{
  const online=()=>access&&Date.now()<until&&navigator.onLine
  function saveBand(){localStorage.setItem(storage,JSON.stringify(data))}
  function status(){
-  if(data?.changes?.some(e=>e.conflict))return tr('Edit conflict · Band menu','התנגשות · תפריט להקה')
+  if(conflicts())return tr('Edit conflict · Review','התנגשות · תפריט להקה')
   if(pendingCount()){
    const n=pendingCount()
    if(busy)return tr('Uploading…','מעלה…')
@@ -57,9 +69,12 @@ const band=(()=>{
   if(inBand&&$('#bandSub')){
    $('#bandSub').disabled=busy
    $('#bandSub').classList.toggle('unsent',!!pendingCount())
-   for(const el of document.querySelectorAll('.song[data-track] .pending')){const id=list[+el.closest('.song').dataset.track]?.uid;el.hidden=!data.queue.includes(id)&&!data.changes?.some(e=>e.id===id)}
+   for(const el of document.querySelectorAll('#tracks .pending')){const id=list[+el.closest('.row').querySelector('.song').dataset.track]?.uid;el.hidden=!data.queue.includes(id)&&!data.changes?.some(e=>e.id===id)}
   }
-  if(inBand&&$('#bandSub'))$('#bandSub').textContent='↻ '+plans.playable().length+' · '+status()
+  if(inBand&&$('#bandSub')){
+   const count=plans.playable().length
+   $('#bandSub').textContent=(plans.active()?tr('Band · ','להקה · '):'')+count+(count===1?tr(' song · ',' שיר · '):tr(' songs · ',' שירים · '))+status()
+  }
  }
  function show(){
   if(!inBand){personal=list;inBand=true}
@@ -130,7 +145,8 @@ const band=(()=>{
    if(!item)throw Error(tr('Invalid song row in the shared sheet.','שורת שיר לא תקינה בקובץ.'))
    if(!seen.has(item.uid)){seen.add(item.uid);positions[item.uid]=res.values.indexOf(row);rows.push(item)}
   }
-  return {id,songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
+  const extra=await metadata.read(req,api+'/'+id,sheets)
+  return {extra,id,songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
  }
  async function join(id){
   if(data&&data.id!==id)throw Error(tr('Leave your current set first.','צאו מהסט הנוכחי קודם.'))
@@ -201,13 +217,18 @@ const band=(()=>{
    }else e.conflict=true
   }
   if(data!==local)return
+  if(local.pendingMeta?.length&&cloud.canEdit)cloud=await metadata.publish(req,base,cloud,local,()=>read(local.id))
+  if(data!==local)return
   const old=new Map(local.songs.map(s=>[s.uid,s]))
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   const permissionsChanged=local.canEdit!==cloud.canEdit
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
-  if(song||$('dialog.studio[open]')||modal.open&&!modal.querySelector('#bandState')){
+  if(song||$('dialog.studio[open]')||$('#settings')?.open||modal.open&&!modal.querySelector('#bandState')){
    saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
   }
+  const cues=d=>JSON.stringify(d.extra?.Insights?.rows.map(r=>[r[0],r[2]]))
+  const beforeCues=cues(local)
+  metadata.merge(local,cloud)
   const updatedPlans=mergePlans(cloud.plans,local.outbox||[])
   const plansChanged=JSON.stringify(local.plans||[])!==JSON.stringify(updatedPlans)
   local.plans=updatedPlans
@@ -223,7 +244,7 @@ const band=(()=>{
   local.songs=next;saveBand()
   if(inBand){
    list=next
-   if(changed||permissionsChanged||plansChanged)home()
+   if(changed||permissionsChanged||plansChanged||beforeCues!==cues(local))home()
    if(modal.open&&modal.querySelector('#bandState'))open()
   }
  }
@@ -232,7 +253,7 @@ const band=(()=>{
   timer=setTimeout(()=>{if(busy)return later();if(data&&online())operate(pull)},ms)
  }
  function refresh(){
-  if(data?.changes?.some(e=>e.conflict)&&!modal.open)return open()
+  if(conflicts()&&!modal.open)return open()
   if(!navigator.onLine){update();return}
   connect(()=>{if(busy)later();else{clearTimeout(timer);operate(pull)}})
  }
@@ -261,17 +282,17 @@ const band=(()=>{
  }
  function addPrivate(){
   const available=personal.filter(s=>s.text&&!list.some(t=>t.title===s.title&&t.artist===s.artist))
-  popup('<h2>'+tr('Add from my set','הוספה מהסט שלי')+'</h2>'+available.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'">'+esc(s.title)+'</label>').join('')+(available.length?'<button class="primary" id="addSelected">'+tr('Add selected to band','הוספת השירים ללהקה')+'</button>':tr('All charts are already in this set.','כל השירים כבר בסט.')))
+  popup('<h2>'+tr('Copy to band','העתקה ללהקה')+'</h2>'+available.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'">'+esc(s.title)+'</label>').join('')+(available.length?'<button class="primary" id="addSelected">'+tr('Add selected to band','הוספת השירים ללהקה')+'</button>':tr('All charts are already in this set.','כל השירים כבר בסט.')))
   if($('#addSelected'))$('#addSelected').onclick=()=>{
    add([...modal.querySelectorAll('input:checked')].map(e=>available[+e.value]))
   }
  }
  function open(){
   const t=tr
-  const intro='<h2>'+t('Band set','סט להקה')+'</h2><p id="bandState">'+esc(status())+'</p>'
+  const intro='<h2>'+t('Band access & sync','גישה וסנכרון')+'</h2><p id="bandState">'+esc(status())+'</p>'
   if(!data){
    if(invited){
-    popup('<h2>'+t('Open Band Set','פתיחת סט להקה')+'</h2><p>'+t('Sign in with the Google account that received the invitation. If Google asks you to choose a spreadsheet, select <b>Band Set</b>.','התחברו לחשבון Google שקיבל את ההזמנה. אם תתבקשו לבחור גיליון, בחרו <b>Band Set</b>.')+'</p><p id="bandState" role="status">'+esc(notice)+'</p><nav><button class="primary" id="pick">'+t('Open shared charts','פתיחת האקורדים המשותפים')+'</button></nav><small>'+t('My set is your separate private library.','הסט שלי הוא הספרייה האישית הנפרדת.')+'</small>')
+    popup('<h2>'+t('Open Band Set','פתיחת סט להקה')+'</h2><p>'+t('Sign in with the Google account that received the invitation. If Google asks you to choose a spreadsheet, select <b>Band Set</b>.','התחברו לחשבון Google שקיבל את ההזמנה. אם תתבקשו לבחור גיליון, בחרו <b>Band Set</b>.')+'</p><p id="bandState" role="status">'+esc(notice)+'</p><nav><button class="primary" id="pick">'+t('Open shared charts','פתיחת האקורדים המשותפים')+'</button></nav><small>'+t('Your personal library stays separate.','הסט שלי הוא הספרייה האישית הנפרדת.')+'</small>')
     $('#pick').onclick=()=>connect(()=>operate(accept))
     return
    }
@@ -283,9 +304,25 @@ const band=(()=>{
    }
    return
   }
-  popup(intro+'<p>'+data.songs.length+t(' songs · ',' שירים · ')+(data.owner?t('Owner','בעלים'):data.canEdit?t('Editor','עורך'):t('Viewer','צופה'))+(pendingCount()?' · '+pendingCount()+t(' pending',' בהמתנה'):'')+'</p><nav><button id="switchSet" class="primary">'+(inBand?t('My set','הסט שלי'):t('Open band set','פתיחת סט להקה'))+'</button><button id="refreshSet">'+(online()?t('Sync now','סנכרון כעת'):t('Connect & sync','חיבור וסנכרון'))+'</button></nav>'+
-  (data.owner?'<p>'+t('Check sharing in Google Sheets, then send the join link. Choose Restricted for invitation-only access.','בדקו שיתוף בגיליון ושלחו קישור הצטרפות. לגישה למוזמנים בלבד בחרו באפשרות מוגבל.')+'</p><div class="media"><a href="https://docs.google.com/spreadsheets/d/'+data.id+'/edit" target="_blank" rel="noreferrer">'+t('Manage access ↗','ניהול גישה ↗')+'</a><button id="joinLink">'+t('Copy join link','העתקת קישור')+'</button></div>':'')+
-  '<p>'+t('Editors can update charts and setlists. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="disconnectBand">'+t('Disconnect','ניתוק')+'</button> <button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
+  popup(intro+'<p>'+data.songs.length+t(' songs · ',' שירים · ')+(data.owner?t('Owner','בעלים'):data.canEdit?t('Editor','עורך'):t('Viewer','צופה'))+(pendingCount()?' · '+pendingCount()+t(' pending',' בהמתנה'):'')+'</p><nav><button id="switchSet" class="primary">'+(inBand?t('My library','הספרייה שלי'):t('Band songs','שירי הלהקה'))+'</button><button id="refreshSet">'+(online()?t('Sync now','סנכרון כעת'):t('Connect & sync','חיבור וסנכרון'))+'</button></nav>'+
+  (data.owner?'<p>'+t('In Sheets, open Share and add each person as Editor or Viewer. Choose Restricted for invitations only. Then send them the Setlist link.','בדקו שיתוף בגיליון ושלחו קישור הצטרפות. לגישה למוזמנים בלבד בחרו באפשרות מוגבל.')+'</p><div class="media"><a href="https://docs.google.com/spreadsheets/d/'+data.id+'/edit" target="_blank" rel="noreferrer">'+t('Open Sheets ↗','ניהול גישה ↗')+'</a><button id="joinLink">'+t('Copy Setlist link','העתקת קישור')+'</button></div>':'<p>'+t('Ask the owner for a Setlist invitation or a change to your Drive access.','להזמנות ולשינוי הרשאות פנו לבעלי הגיליון.')+'</p>')+
+  '<p>'+t('Editors can update charts, notes, band profiles and setlists. Your font, transposition, capo and preferred shapes stay on this device.','עורכים יכולים להוסיף שירים. גופן, טרנספוזיציה, קאפו ואצבועים נשמרים במכשיר.')+'</p><button id="disconnectBand">'+t('Disconnect','ניתוק')+'</button> <button id="forget">'+t('Remove offline copy','מחיקת עותק מקומי')+'</button>')
+  for(const ed of data.pendingMeta||[]){
+   if(!ed.conflict)continue
+   const part=document.createElement('section')
+   part.innerHTML='<p>'+esc(ed.row[1])+' · '+esc(ed.t)+' · '+t('Also edited in Sheets. Your draft is saved here.','גם הגיליון השתנה. הטיוטה נשמרה כאן.')+'</p><nav><button>'+t('Review draft','בדיקת הטיוטה')+'</button><button>'+t('Use sheet version','שימוש בגרסת הגיליון')+'</button></nav>'
+   part.querySelector('button').onclick=()=>alert(ed.row.slice(1).join('\n'))
+   part.querySelector('button:last-child').onclick=async()=>{
+    if(!online())return refresh()
+    if(!confirm(t('Discard your draft and load the shared version?','למחוק את הטיוטה ולטעון את הגרסה המשותפת?')))return
+    operate(async()=>{
+     const remote=await read(data.id)
+     data.pendingMeta=data.pendingMeta.filter(x=>x!==ed)
+     metadata.merge(data,remote);saveBand();modal.close();home()
+    })
+   }
+   $('#bandState').after(part)
+  }
   for(const ed of data.changes||[]){
    if(!ed.conflict)continue
    const track=data.songs.find(s=>s.uid===ed.id)
@@ -316,18 +353,18 @@ const band=(()=>{
  function onHome(){
   if(!inBand){
    if(invited&&!data){$('#share').textContent=tr('Open invitation','פתיחת הזמנה')}
-   else if(data){$('#share').textContent=tr('Open band set','פתיחת סט להקה');$('#share').onclick=()=>{show();if(online())later()}}
+   else if(data){$('#share').textContent=tr('Band songs','שירי הלהקה');$('#share').onclick=()=>{show();if(online())later()}}
    return
   }
-  $('#drive').hidden=true;$('#more').hidden=true
-  $('h1').textContent=tr('Band set','סט להקה')
+  $('#drive').hidden=true
+  $('h1').textContent=tr('Band access & sync','גישה וסנכרון')
   $('.hero small').outerHTML='<button id="bandSub" aria-live="polite"></button>'
   $('#bandSub').onclick=refresh
   for(const el of document.querySelectorAll('.song[data-track] .tempo'))el.insertAdjacentHTML('beforeend','<small class="pending" hidden>'+tr('On device only','רק במכשיר')+'</small>')
-  $('#share').textContent=tr('Band menu','תפריט להקה')
+  $('#share').onclick=()=>conflicts()?open():groupPage()
   $('.hero > button').hidden=!data.canEdit
   const b=$('.libraryActions button')
-  b.textContent=tr('From my set','מהסט שלי');b.onclick=addPrivate;b.hidden=!data.canEdit
+  b.onclick=addPrivate;b.hidden=!data.canEdit
   if(!list.length)$('#tracks').textContent=tr('No songs yet.','אין עדיין שירים.')
   if(notice===tr('Refresh on return','רענון בחזרה לסט'))later()
   update()
@@ -365,11 +402,13 @@ const band=(()=>{
   window.addEventListener('pageshow',resume)
   window.addEventListener('focus',resume)
   window.addEventListener('offline',update)
+  document.addEventListener('close',e=>{if(e.target.id==='settings'&&inBand)resume()},true)
   modal.addEventListener('close',()=>{if(notice===tr('Refresh on return','רענון בחזרה לסט'))resume()})
   window.addEventListener('online',resume)
   document.addEventListener('visibilitychange',resume)
  }
- return {active,plan,plans:()=>data?.plans||[],id:()=>data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
+ return {active,leave,updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
+   row:(t,id)=>metadata.find(data,t,id),plan,plans:()=>data?.plans||[],id:()=>data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
 })()
 
 

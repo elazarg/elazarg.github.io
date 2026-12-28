@@ -17,7 +17,7 @@ if('serviceWorker' in navigator && location.protocol!='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(console.warn)
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
-function popup(html){modal.innerHTML='<button class="close" onclick="modal.close()">✕</button>'+html;modal.showModal()}
+function popup(html){modal.innerHTML='<button class="close" aria-label="'+tr('Close','סגירה')+'" onclick="modal.close()">✕</button>'+html;modal.showModal();modal.scrollTop=0}
 for(const d of [modal,chart])d.onclick=e=>{if(e.target===d && (e.clientY<d.getBoundingClientRect().top||e.clientY>d.getBoundingClientRect().bottom))d.close()}
 const picks=[
  ['ariana-grande/dangerous-woman-chords-1823499',1],
@@ -34,19 +34,21 @@ function recommendation(s,compact=false){
  return '<a dir="ltr" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label)+'" title="'+esc(label)+'" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:54px;border-radius:10px;background:#263329;text-decoration:none;font:bold 14px Arial;padding:6px" href="https://tabs.ultimate-guitar.com/tab/'+slug+'">'+(compact?'UG ↗':'Ultimate Guitar · Chords · V'+v+' ↗')+'</a>'
 }
 function home(){
+ takes.stop()
  stop();song=null;window.scrollTo(0,0)
  main.className='library'
  main.innerHTML=`<header><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div><span id="status" class="green"></span><button id="searchToggle" aria-label="${tr('Search songs','חיפוש שירים')}"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button><button id="drive" onclick="driveSync.click()">Drive</button><button id="more" aria-label="${tr('Settings','הגדרות')}">•••</button></header>
- <div class="hero row"><div><h1>${tr('My set','הסט שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(s=>s.text).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
+ <div class="hero row"><div><h1>${tr('My library','הספרייה שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(s=>s.text).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
  <input id="songFilter" hidden type="search" placeholder="${tr('Search title or artist','חיפוש לפי שם או אמן')}"><section id="tracks">${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" data-track="${i}" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button><button class="trackMore" aria-label="${tr('Options for ','אפשרויות עבור ')+esc(s.title)}" onclick="songActions(${i})">•••</button></div>`).join('')}
  </section><nav class="libraryActions"><button onclick="$('#files').click()">${tr('Import charts','ייבוא דפים')}</button><button id="plans" class="primary">${tr("Setlists","רשימות")}</button><button id="share" onclick="band.open()">${tr('Band','להקה')}</button></nav>
  <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''">
- <dialog id="settings"><button class="close" onclick="$('#settings').close()">✕</button><h2>${tr('Settings','הגדרות')}</h2><span id="offlineDetail"></span><p id="driveStatus"></p><button onclick="$('#settings').close();driveSync.click()">Google Drive</button><nav><button class="lang" onclick="language()">${he?"English":"עברית"}</button><button onclick="$('#settings').close();install()">${tr('Install','התקנה')}</button><button onclick="backup()">${tr('Export set','ייצוא סט')}</button><button onclick="$('#settings').close();$('#load').click()">${tr('Restore set','ייבוא סט')}</button></nav>
+ <dialog id="settings"><button class="close" aria-label="${tr('Close','סגירה')}" onclick="$('#settings').close()">✕</button><h2>${tr('Settings','הגדרות')}</h2><span id="offlineDetail"></span><p id="driveStatus"></p><button onclick="$('#settings').close();driveSync.click()">Google Drive</button><nav><button class="lang" onclick="language()">${he?"English":"עברית"}</button><button onclick="$('#settings').close();install()">${tr('Install','התקנה')}</button><button onclick="backup()">${tr('Export set','ייצוא סט')}</button><button onclick="$('#settings').close();$('#load').click()">${tr('Restore set','ייבוא סט')}</button></nav>
  <small>Ultimate Guitar ${tr('is in each song’s options. Import PDF, image, Word, text or ChordPro.','פותח ישירות את העיבוד הנבחר ב־Ultimate Guitar.')}</small><input hidden id="load" type="file" accept=".json">
  <div id="info"><small>${tr('Charts are available offline. Connect Google Drive on each device to sync automatically while Setlist is open. Choose Stay signed in on a trusted device to renew the connection automatically. If two devices edit the same song, the latest edit wins. Export a copy before restoring a backup.','השירים זמינים אופליין. חברו את Google Drive בכל מכשיר לסנכרון כשהשירון פתוח. בתום החיבור יש להתחבר מחדש. בעריכה מקבילה של אותו שיר, השינוי האחרון יישמר.')}</small>
  <p><a href="privacy.html" target="_blank" rel="noopener">Setlist · Privacy policy</a></p><details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div></dialog>`
- homeTools();status();driveSync.show();band.home();plans.decorate()
+ homeTools();status();driveSync.show();band.home();plans.decorate();libraryUI()
  $('#load').onchange=async e=>{
+ if(band.active())return
  try{const a=JSON.parse(await e.target.files[0].text())
  if(!Array.isArray(a)||!a.length||!a.every(s=>typeof s.title==='string'&&typeof s.artist==='string'&&(!s.text||typeof s.text==='string')&&['bpm','seconds','meter'].every(k=>Number.isFinite(s[k])&&s[k]>0)&&['speed','shift','capo','size','id'].every(k=>s[k]==null||Number.isFinite(s[k]))))throw Error()
  if(confirm(tr('Replace your set with this backup? Export your current set first.','להחליף את הסט המקומי בסט מהקובץ? מומלץ לייצא גיבוי קודם.'))){list=a.map(s=>{let copy={...s};if(!copy.edited){delete copy.body;delete copy.meta;delete copy.format;}return copy});migrate();save();home()}
@@ -138,10 +140,11 @@ function chooseCapo(song){
  }
 }
 function stage(i){
+ if(song&&song!==list[i])takes.stop()
  stop();song=list[i];pos=0;window.scrollTo(0,0)
  main.className='stage'
  main.innerHTML=`<dialog id="panel">
- <div class="row panelhead"><button id="backSet">${tr('‹ Set','סט ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
+ <div class="row panelhead"><button id="backSet">${tr('‹ Songs','שירים ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
  <div id="details"></div>
  <nav><button id="prev">${tr('Previous','הקודם')}</button><button id="jump" class="primary">${tr('Sections','חלקים')}</button><button id="next">${tr('Next','הבא')}</button></nav>
  <div class="row sizes" dir="ltr"><button id="fontDown">A−</button><button id="font">20 px</button><button id="fontUp">A+</button><button id="rewind">↤ ${tr('Start','התחלה')}</button></div>
@@ -166,7 +169,7 @@ function stage(i){
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
  $('#spell').onchange=e=>{song.spell=e.target.value;render()}
  $('#capo').onchange=e=>{song.capo=+e.target.value;render()}
- $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',size:Math.max(20,song.fit?song.minSize||15:13),speed:null});render()}
+ $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);render()}
  $('#play').onclick=toggle
  $('#seek').oninput=e=>{pos=e.target.value/10000;sync();paint()}
  $('#bpm').onclick=tempo
@@ -184,7 +187,7 @@ function render(){
  $('#shift').textContent=(song.shift>0?'+':'')+(song.shift||0)
  $('#spell').value=song.spell||'auto';$('#capo').value=song.capo||0
  $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
- $('#sheet').style.fontSize=(song.size||20)+'px'
+ $('#sheet').style.fontSize=device.size(song)+'px'
  $('article').innerHTML=page();refreshPanel()
  $('#showShapes').disabled=!$('article .ch')
  fitRows()

@@ -2,7 +2,7 @@
 function fitRows(){
  if(!song||!$('#sheet'))return
  const rows=[...document.querySelectorAll('#sheet .vocal,#sheet .changes:not(.measures .changes)')]
- const size=song.size||20,min=Math.min(size,song.minSize||15)
+ const size=device.size(song),min=Math.min(size,song.minSize||15)
  for(const row of rows){row.style.fontSize='';row.classList.toggle('measuring',!!song.fit)}
  alignCues()
  if(!song.fit)return
@@ -26,31 +26,15 @@ function performanceOptions(i){
  function adjust(){
   floor.value=Math.max(12,Math.min(32,Math.round(+floor.value||15)))
   song.minSize=+floor.value;song.fit=fit.checked
-  if(song.fit)song.size=Math.max(song.size||20,song.minSize)
-  sizeAt(song.size||20,$('#sheet').clientHeight*.32,true)
+  sizeAt(device.size(song),$('#sheet').clientHeight*.32,true)
  }
  fit.onchange=floor.onchange=adjust
- $('#ask').onclick=()=>insight(song)
+ attachTools(song,$('#panel'),true)
  $('#editSong').hidden=!plans.can()
  $('#editSong').onclick=()=>{$('#panel').close();arrangeChart(i)}
  $('#sourceEdit').hidden=band.active()
  $('#sourceEdit').onclick=()=>{$('#panel').close();edit(i)}
  $('#downloadChart').onclick=()=>exportSong(i)
-}
-function insight(track){
- const capo=track.capo||0,shift=track.shift||0
- const sounds=new Set(),shapes=new Set()
- for(const [,r,q,b] of chartChords(track)){
-  const show=(d)=>names[(pitch(r)+d+120)%12]+q+(b?'/'+names[(pitch(b)+d+120)%12]:'')
-  const d=(track.sourceCapo||0)+shift
-  sounds.add(show(d));shapes.add(show(d-capo))
- }
- const unordered=s=>[...s].sort().join(', ')
- const question='I’m playing guitar on “'+track.title+'” by '+track.artist+'. My chart is transposed '+shift+' semitones, capo '+capo+'. Guitar shapes (unordered): '+unordered(shapes)+'. Sounding chords (unordered): '+unordered(sounds)+'. What is the likely concert key? Explain any ambiguity. Give me one safe scale, a useful fretboard position relative to the capo, and two target notes for tricky chord changes. Keep it short for rehearsal. No lyrics, riffs or melody.'+(he?' Answer in Hebrew.':'')
- popup('<h2>'+tr('Ask about this song','שאלה על השיר')+'</h2><p>'+tr('Edit before sending. Only the question below goes to ChatGPT when you open it.','אפשר לערוך לפני השליחה. רק השאלה הבאה תועבר ל־ChatGPT בפתיחה.')+'</p><textarea dir="auto" id="question"></textarea><nav><button id="copyQ">'+tr('Copy','העתקה')+'</button><button class="primary" id="askNow">'+tr('Ask ChatGPT','שליחה ל־ChatGPT')+'</button></nav>')
- $('#question').value=question
- $('#copyQ').onclick=async()=>{try{await navigator.clipboard.writeText($('#question').value);$('#copyQ').textContent=tr('Copied','הועתק')}catch{$('#question').select()}}
- $('#askNow').onclick=()=>{if($('#question').value.trim())window.open('https://chatgpt.com/?q='+encodeURIComponent($('#question').value),'_blank','noopener,noreferrer')}
 }
 function panelUI(){
  const p=$('#panel'),nav=p.querySelector('nav'),tools=$('.tools'),sizes=$('.sizes')
@@ -70,9 +54,6 @@ function panelUI(){
  p.insertBefore(easyRow,nav)
  tools.setAttribute('aria-label',tr('Transpose','שינוי סולם'))
  $('#minus').title=tr('Transpose down','הנמכת סולם');$('#plus').title=tr('Transpose up','העלאת סולם')
- const ask=document.createElement('button')
- ask.id='ask';ask.textContent=tr('Ask ChatGPT','שאלה ל־ChatGPT')
- old.append(ask)
  const shapes=$('#shapesList')
  const shapeList=document.createElement('details')
  shapeList.innerHTML='<summary>'+tr('All shapes','כל האצבועים')+'</summary>'

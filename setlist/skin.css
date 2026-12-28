@@ -68,8 +68,32 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 .readNote{margin:0 0 18px}
 .readNote strong,.readNote a{display:block;font-size:14px;color:var(--mint);margin-block:5px}
 .readNote p{white-space:pre-wrap;font-size:17px;line-height:1.45;margin:0;color:var(--label)}
-#settings{width:min(100vw,520px);max-width:100vw;height:100dvh;max-height:100dvh;padding:0 18px calc(18px + env(safe-area-inset-bottom));border-radius:0;border:none;background:var(--surface);color:var(--label)}
-#settings .settingsHead{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--line);padding-block:calc(6px + env(safe-area-inset-top)) 6px}
+#settings{width:min(94vw,470px);max-height:min(82dvh,700px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--label)}
+#settings[open]{display:flex;flex-direction:column}
+.settingsBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 18px 10px}
+#settings .settingsHead{flex:none;margin:0 18px}
+#settings :is(#info,#sizeOptions)>summary{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--label);font-size:16px;font-weight:500;cursor:pointer;list-style:none}
+#settings summary::-webkit-details-marker{display:none}
+#settings :is(#info,#sizeOptions)>summary:after{content:"";width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px 4px;margin-inline-start:auto;flex:none}
+#settings #sizeOptions>summary:after{margin-inline-start:0}
+#settings :is(#info,#sizeOptions)[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#settings #sizeOptions output{margin-inline-start:auto}
+#settings #sizeOptions{border-bottom:1px solid var(--line)}
+#settings #bandConfig{margin-top:8px}
+@media(max-height:620px){
+ #settings .settingsBody h3{margin:10px 0 2px}
+ #settings .settingsBody :is(label,button,summary),#settings .settingsBody .preferences label.singerChoice{min-height:44px}
+ #settings .settingsBody{padding-bottom:5px}
+}
+#settings #info{padding:0}
+#settings summary{padding-inline:0}
+#settings #info p{margin:8px 0}
+#settings #info details summary{display:list-item;cursor:pointer;padding-block:10px}
+#settings #info details summary::-webkit-details-marker{display:inline}
+#settings .configLinks button:after{direction:ltr}
+[dir=rtl] #settings .configLinks button:after{transform:rotate(180deg)}
+@media(max-width:380px){.settingsBody{padding-inline:12px}#settings .settingsHead{margin-inline:12px}}
+#settings .settingsHead{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--surface);z-index:2;border-bottom:1px solid var(--line);padding-block:6px}
 #settings h2{margin:0;font-size:22px;letter-spacing:-.03em}
 #settings .close{float:none;font-size:17px;color:var(--sub);width:44px;background:none;border:none;padding:0;margin-inline-end:-10px}
 #offlineDetail{margin-inline-start:auto;color:var(--sub);font-size:12px}
@@ -84,7 +108,7 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #settings .singerChoice input:checked{background:var(--mint);justify-content:flex-end}
 #settings .singerChoice input:before{content:"";background:white;border-radius:50%;width:19px;height:19px;box-shadow:0 1px 3px #0004}
 #settings .singerChoice input:checked:before{background:var(--well)}
-#settings label[for=defaultSize]{border:0}
+#settings #sizeOptions[open]{padding-bottom:4px}
 .preferences output{color:var(--mint);font-variant-numeric:tabular-nums}
 #settings #defaultSize{padding:0;min-height:30px;width:100%;margin:0;display:block}
 #fontSample{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:60px;text-align:center;background:var(--well);margin-top:6px;border-radius:12px}

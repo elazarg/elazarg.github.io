@@ -43,7 +43,7 @@ function home(tab=libraryView(),resetSearch=false){
  takes.stop()
  rememberLine();stop();song=null;window.scrollTo(0,0)
  main.className='library'
- main.innerHTML=`<section id="songsView"><header><button id="share" aria-haspopup="dialog" aria-label="${tr('Band','להקה')}" title="${tr('Band','להקה')}">${icon('band')}</button><span id="status" class="green"></span><button id="searchToggle" aria-label="${tr('Search songs','חיפוש שירים')}"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button><button id="drive" onclick="driveSync.click()">Drive</button><button id="more" aria-label="${tr('Settings','הגדרות')}">•••</button></header>
+ main.innerHTML=`<section id="songsView"><header><button id="share" aria-haspopup="dialog" aria-label="${tr('Band','להקה')}" title="${tr('Band','להקה')}">${icon('band')}</button><span id="status" class="green"></span><button id="searchToggle" aria-label="${tr('Search songs','חיפוש שירים')}"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button><button id="drive" onclick="driveSync.click()">Drive</button><button id="more" aria-haspopup="dialog" aria-label="${tr('Settings','הגדרות')}">•••</button></header>
  <div class="hero row"><div><h1>${tr('My library','הספרייה שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(hasGuitar).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
  <input id="songFilter" hidden type="search" placeholder="${tr('Search title or artist','חיפוש לפי שם או אמן')}"><section id="tracks">${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" data-track="${i}" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button><button class="trackMore" aria-label="${tr('Options for ','אפשרויות עבור ')+esc(s.title)}" onclick="songActions(${i})">•••</button></div>`).join('')}
  </section></section>
@@ -54,15 +54,15 @@ function home(tab=libraryView(),resetSearch=false){
  <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''">
  <dialog id="settings" aria-labelledby="settingsHeading">
  <div class="settingsHead"><h2 id="settingsHeading">${tr('Settings','הגדרות')}</h2><span id="offlineDetail"></span><button class="close" aria-label="${tr('Close','סגירה')}" onclick="$('#settings').close()">✕</button></div>
- <section class="preferences"></section>
- <section class="configLinks" id="bandConfig"><h3>${tr('Band','להקה')}</h3><button onclick="$('#settings').close();band.open()">${tr('Band access & sync','גישה וסנכרון ללהקה')}</button></section>
+ <div class="settingsBody"><section class="preferences"></section>
+ <section class="configLinks" id="bandConfig"><button onclick="$('#settings').close();band.open()">${tr('Band access & sync','גישה וסנכרון ללהקה')}</button></section>
  <section class="configLinks" id="privateConfig"><h3>${tr('Personal library','הספרייה שלי')}</h3>
  <button onclick="$('#settings').close();driveSync.click()">Google Drive <span id="driveStatus"></span></button>
  <button onclick="backup()">${tr('Export set','ייצוא סט')}</button>
  <button onclick="$('#settings').close();$('#load').click()">${tr('Restore set','ייבוא סט')}</button></section>
  <input hidden id="load" type="file" accept=".json">
- <div id="info" class="configLinks"><h3>Setlist</h3><button onclick="$('#settings').close();install()">${tr('Install Setlist','התקנת האפליקציה')}</button>
- <p><a href="privacy.html" target="_blank" rel="noopener">Setlist · Privacy policy</a></p><details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></div></dialog>`
+ <details id="info" class="configLinks"><summary>${tr('Install & about','התקנה ומידע')}</summary><button onclick="$('#settings').close();install()">${tr('Install Setlist','התקנת האפליקציה')}</button>
+ <p><a href="privacy.html" target="_blank" rel="noopener">Setlist · Privacy policy</a></p><details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></details></div></dialog>`
  homeTools();status();driveSync.show();band.home();plans.decorate();libraryUI()
  if(!resetSearch&&search&&!search.hidden&&tab!=='songs'){
   const next=$('#songFilter');next.hidden=false;next.value=search.value;next.oninput()

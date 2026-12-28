@@ -47,7 +47,12 @@ function homeTools(){
  tracks.scrollTop=listTop
  tracks.onscroll=()=>{listTop=tracks.scrollTop}
  hold(tracks,t=>{let b=t.closest('.song');if(b)songActions(+b.dataset.track)})
- $('#more').onclick=()=>sheetDialog('#settings')
+ $('#more').onclick=()=>{
+  const settings=$('#settings')
+  for(const section of settings.querySelectorAll('details'))section.open=false
+  sheetDialog('#settings')
+  settings.querySelector('.settingsBody').scrollTop=0
+ }
  const search=$('#songFilter')
  $('#searchToggle').onclick=()=>{
   search.hidden=!search.hidden

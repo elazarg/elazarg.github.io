@@ -312,9 +312,29 @@ def library_panels(p):
 
 
 def settings(p):
+    p.set_viewport_size({"width": 1280, "height": 900})
+    p.click("#more")
+    box = p.locator("#settings").bounding_box()
+    assert box["height"] < 600 and abs(box["y"] + box["height"] / 2 - 450) < 1
+    assert not p.is_visible("#defaultSize")
+    p.click("#sizeOptions summary")
+    p.fill("#defaultSize", "31")
+    assert p.inner_text("#sizeOptions output") == "31 px"
+    p.mouse.click(20, 450)
+    assert not p.is_visible("#settings")
+    assert p.evaluate("document.activeElement.id") == "more"
     p.set_viewport_size({"width": 320, "height": 568})
     p.click("#more")
-    assert p.is_visible("#bandConfig") and not p.is_visible("#privateConfig")
+    assert not p.is_visible("#defaultSize") and p.input_value("#defaultSize") == "31"
+    p.click("#info > summary")
+    p.click("#info details summary")
+    p.locator(".settingsBody").evaluate("e=>e.scrollTop=e.scrollHeight")
+    assert p.locator(".settingsBody").evaluate("e=>e.scrollTop>0")
+    assert p.locator("#settings .close").bounding_box()["y"] > 0
+    p.keyboard.press("Escape")
+    p.click("#more")
+    assert not p.is_visible("#info a") and p.is_visible("#bandConfig")
+    assert not p.is_visible("#privateConfig")
     p.select_option("#theme", "light")
     p.check("#hideChordsDevice")
     assert not p.is_visible("#listCapo")

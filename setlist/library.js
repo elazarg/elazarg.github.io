@@ -44,8 +44,8 @@ const device=(()=>{
    '<label>'+tr('Language','שפה')+'<select class="lang"><option value="en">English</option><option value="he">עברית</option></select></label>'+
    '<h3>'+tr('Charts on this device','דפי שירים במכשיר זה')+'</h3>'+
    '<label id="capoPref">'+tr('Capo in list','קאפו ברשימה')+'<select id="listCapo"><option value="changes">'+tr('Changes only','רק שינויים')+'</option><option value="always">'+tr('Always','תמיד')+'</option><option value="never">'+tr('Never','אף פעם')+'</option></select></label>'+
-   '<label for="defaultSize">'+tr('Default text size','גודל טקסט רגיל')+'<output dir="ltr"></output></label><input type="range" id="defaultSize" min="13" max="44">'+
-   '<div id="fontSample" dir="auto">'+tr('One, two, three, four','אחת, שתיים, שלוש, ארבע')+'</div><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button>'
+   '<details id="sizeOptions"><summary>'+tr('Default text size','גודל טקסט רגיל')+'<output dir="ltr"></output></summary><input aria-label="'+tr('Default text size','גודל טקסט רגיל')+'" type="range" id="defaultSize" min="13" max="44">'+
+   '<div id="fontSample" dir="auto">'+tr('One, two','אחת, שתיים')+'</div><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button></details>'
   const picker=$('#capoPref')
   panel.querySelector('.lang').value=he?'he':'en'
   panel.querySelector('.lang').onchange=language
@@ -63,7 +63,7 @@ const device=(()=>{
    $('#fontSample').style.fontSize=range.value+'px'
   }
   sample()
-  range.oninput=()=>{saved.font=+range.value;sample();persist()}
+  range.oninput=()=>{$('#allSizes').textContent=tr('Apply to all songs','החלה על כל השירים');saved.font=+range.value;sample();persist()}
   $('#allSizes').onclick=()=>{
    if(!confirm(tr('Reset individual song sizes on this device?','לאפס גדלים לשירים במכשיר?')))return
    saved.sizes={};saved.font=+range.value;persist();$('#allSizes').textContent=tr('Applied','בוצע')

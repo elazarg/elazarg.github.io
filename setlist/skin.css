@@ -185,16 +185,30 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #panel.drums #details{display:block;color:var(--mint)}
 #chart .pitchNotes{font-weight:650;font-size:22px;color:var(--mint);text-align:center}
 
-#tracks .instrumentStrip{display:flex;align-items:center;flex:1 0 100%;gap:3px;padding-inline-start:25px;margin:-8px 0 5px}
-#tracks .instrumentStrip button{position:relative;display:grid;place-items:center;background:transparent;color:var(--sub);width:42px;height:42px;min-height:42px;padding:0;border:0;border-radius:14px;touch-action:pan-y;-webkit-touch-callout:none}
-#tracks .instrumentStrip button[aria-pressed=true]{color:var(--mint);background:var(--tint);box-shadow:inset 0 0 0 1px currentColor}
-.instrumentStrip svg{width:23px;height:23px;pointer-events:none}
-.instrumentStrip .canPlay:after{content:'✓';position:absolute;right:-1px;bottom:0;color:var(--accent-text);background:var(--mint);font:bold 11px/15px system-ui;width:15px;border-radius:100%}
-.instrumentStrip small{color:var(--sub);font:550 12px/1.2 system-ui;margin-inline-start:5px;min-width:0;overflow-wrap:anywhere;flex:1}
-@media(max-width:370px){#tracks .instrumentStrip{padding-inline-start:0;gap:1px}}
-#sheet .lowNote{color:var(--warm);font-style:normal;text-decoration:underline;text-underline-offset:.12em;pointer-events:none}
+#tracks .instrumentStrip{display:flex;align-items:center;justify-content:space-evenly;flex:1 0 100%;padding:3px 0;margin-bottom:6px;border-radius:16px;background:var(--tint)}
+#tracks .instrumentStrip[hidden]{display:none}
+#tracks :is(.instrumentStrip button,.rolePicker){display:grid;place-items:center;background:transparent;color:#959f9e;width:44px;height:44px;padding:0;border:0;border-radius:14px;touch-action:pan-y;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#tracks button.rolePicker{display:flex;gap:3px;justify-content:center}
+#tracks .rolePicker:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-bottom:4px}
+#tracks .rolePicker[aria-expanded=true]:after{transform:rotate(225deg);margin:4px 0 0}
+#tracks .instrumentStrip button[aria-pressed=true],#tracks .rolePicker[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px currentColor}
+:is(.instrumentStrip,.rolePicker) svg{width:24px;height:24px;pointer-events:none}
+#tracks button.canPlay{color:var(--tone)}
+[data-role=voice]{--tone:#ff95c9}
+[data-role=guitar]{--tone:#ffbf76}
+[data-role=lead]{--tone:#ff8275}
+[data-role=bass]{--tone:#89c8ff}
+[data-role=keys]{--tone:#c5a0ff}
+[data-role=drums]{--tone:#69e4b2}
+[data-theme=light] #tracks button.canPlay svg{filter:brightness(.56) saturate(2)}
+[data-theme=light] #tracks button.rolePicker:after{border-color:var(--label)}
+[data-theme=light] #tracks .instrumentStrip button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--label)}
+#sheet button.ch.bassChord{color:var(--sub)}
+#sheet .lowNote{color:var(--accent-text);font-style:normal;font-weight:850;background:var(--mint);box-shadow:0 0 0 .055em var(--mint);border-radius:.16em;pointer-events:none}
 .drumCount{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font:650 14px system-ui;color:var(--label);padding:10px 0}
 .drumCount i{font:600 13px/21px system-ui;text-align:center;min-width:21px;background:var(--tint);border-radius:50%;color:var(--mint)}
 .drumCount i:first-child{background:var(--mint);color:var(--accent-text)}
 #sheet .part:has(.nextPart):after{display:none}
 .nextPart{margin-inline-start:auto;font:500 13px system-ui;letter-spacing:0;color:var(--sub);text-transform:none;max-width:50%;overflow-wrap:anywhere}
+
+.fitHint{position:fixed;bottom:20vh;left:50%;transform:translateX(-50%);z-index:5;background:var(--mint);color:var(--accent-text);padding:7px 14px;border-radius:20px;pointer-events:none;font:600 14px system-ui;white-space:nowrap}

@@ -3,10 +3,10 @@
 // never enter a song object, an exported chart, or the sync queue.
 const instruments=(()=>{
  const labels=()=>({
-  guitar:tr('Guitar','גיטרה'),bass:tr('Bass','בס'),keys:tr('Keyboards','קלידים'),
+  guitar:tr('Rhythm guitar','גיטרת קצב'),lead:tr('Lead guitar','גיטרה מובילה'),bass:tr('Bass','בס'),keys:tr('Keyboards','קלידים'),
   voice:tr('Vocals','שירה'),drums:tr('Drums','תופים')
  })
- const aliases={guitar:'guitar','lead guitar':'guitar','rhythm guitar':'guitar','גיטרה':'guitar',
+ const aliases={guitar:'guitar','lead guitar':'lead',lead:'lead',rhythm:'guitar','גיטרה מובילה':'lead','גיטרת קצב':'guitar','rhythm guitar':'guitar','גיטרה':'guitar',
   bass:'bass','bass guitar':'bass','בס':'bass',piano:'keys',keyboard:'keys',keyboards:'keys',keys:'keys','קלידים':'keys','פסנתר':'keys',
   singer:'voice',voice:'voice',vocals:'voice',vocal:'voice','שירה':'voice',drums:'drums',drummer:'drums','תופים':'drums'}
  const options=r=>[...new Set((r?.[3]||'').split(/[,;/\n]+/).map(v=>aliases[v.trim().toLowerCase()]).filter(v=>typeof v==='string'))]
@@ -16,7 +16,7 @@ const instruments=(()=>{
  function role(s=song){
   if(!s||!enabled())return ''
   const id=localStorage.getItem(key(s))
-  return options(band.myProfile()).includes(id)?id:''
+  return Object.hasOwn(artwork,id)?id:options(band.myProfile())[0]||'guitar'
  }
  const concert=()=>['bass','keys','drums'].includes(role())
  // Selection and ability are independent. A practice view can be picked before learning the part.
@@ -25,37 +25,49 @@ const instruments=(()=>{
   drums:'<ellipse cx="12" cy="12" rx="9" ry="3"/><path d="M3 12v6c3 4 15 4 18 0v-6M6 15l3 5 3-5 3 5 3-5M4 2l7 8m9-8-6 8"/>',
   keys:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 6v12m5-12v12m5-12v12"/><path stroke-width="3" d="M7 6v6m5-6v6m5-6v6"/>',
   guitar:'<path d="M14 10c-2-4-6-3-6 0-1 2-5 0-6 5-1 6 7 10 10 4 1-4 1-2 4-4 2-2 0-4-2-5Zm0 0 6-7 2 2-7 6"/><circle cx="10" cy="14" r="1.6"/>',
-  bass:'<path d="m10 14 9-11 3 1-2 3-10 9M8 16l2 2M11 11q-4-5-4 0c-1 3-5 1-5 5 0 6 7 8 10 4l5-7q-4 3-4 0"/>'
+  lead:'<path d="M14 9 20 2l2 2-7 7 2 1-4 2-2 7-2-4-7 4 4-9 6-3-2 4z" fill="currentColor"/><path d="m3 3 2 2m4-4v3M1 9h3"/>',
+  bass:'<path stroke-width="2.5" d="M5 10C3 2 17 1 16 10c-.4 5-6 9-12 11"/><circle cx="7" cy="10" r="2" fill="currentColor"/><path stroke-width="3" d="M20 7h.1M20 13h.1"/>'
  }
  function strip(s,row){
   if(!enabled())return
-  const ids=options(band.myProfile())
-  if(!ids.length)return
-  const group=document.createElement('div')
-  group.className='instrumentStrip'
+  const ids=['voice','guitar','lead','bass','keys','drums'],profile=options(band.myProfile())
+  const group=document.createElement('div'),trigger=document.createElement('button')
+  group.className='instrumentStrip';group.hidden=true
+  group.id='roles-'+row.querySelector('.song').dataset.track
   group.setAttribute('role','group')
   group.setAttribute('aria-label',s.title)
-  const status=document.createElement('small')
-  status.setAttribute('role','status')
-  for(const id of ids){
-   const btn=document.createElement('button'),name=labels()[id],ability=key(s)+'/can/'+id
+  trigger.className='rolePicker'
+  trigger.setAttribute('aria-controls',group.id)
+  trigger.setAttribute('aria-expanded','false')
+  const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+artwork[id]+'</svg>'
+  function expand(open){
+   group.hidden=!open
+   trigger.setAttribute('aria-expanded',String(open))
+   if(open)group.scrollIntoView({block:'nearest'})
+  }
+  row.querySelector('.trackMore').before(trigger)
+  row.append(group)
+  function abilityButton(btn,id,select){
+   const name=labels()[id],ability=key(s)+'/can/'+id
    btn.dataset.role=id
-   btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+artwork[id]+'</svg>'
+   btn.innerHTML=svg(id)
+   function playable(){
+    const stored=localStorage.getItem(ability)
+    return stored==null?profile.includes(id):stored==='1'
+   }
    function update(){
-    const can=localStorage.getItem(ability)==='1'
+    const can=playable()
     btn.classList.toggle('canPlay',can)
-    btn.setAttribute('aria-pressed',String(role(s)===id))
-    btn.setAttribute('aria-label',name+(can?tr(', I can play this',', אני יודע לנגן'):''))
+    if(select)btn.setAttribute('aria-pressed',String(role(s)===id))
+    btn.setAttribute('aria-label',(select?'':tr('Choose instrument · ','בחירת כלי · '))+name+(can?tr(', I can play this',', אני יודע לנגן'):''))
     btn.title=name+tr(' · Hold or Shift+Enter to toggle “I can play this”',' · לחיצה ארוכה לסימון יכולת נגינה')
     btn.setAttribute('aria-keyshortcuts','Shift+Enter')
    }
    function mark(){
-    const can=localStorage.getItem(ability)!=='1'
-    if(can)localStorage.setItem(ability,'1')
-    else localStorage.removeItem(ability)
-    update()
-    status.textContent=name+(can?tr(' ✓ Can play',' ✓ מנגן'):tr(' · Unmarked',' · הוסר'))
+    localStorage.setItem(ability,playable()?'0':'1')
+    for(const item of [trigger,...group.children])if(item.dataset.role===id)item.refreshAbility()
    }
+   btn.refreshAbility=update
    let timer,x,y,held=false
    function cancel(){clearTimeout(timer)}
    btn.onpointerdown=e=>{
@@ -69,19 +81,29 @@ const instruments=(()=>{
    btn.onkeydown=e=>{if(e.shiftKey&&e.key==='Enter'){e.preventDefault();if(!e.repeat)mark()}}
    btn.onclick=e=>{
     if(held&&e.detail){held=false;return}
-    localStorage.setItem(key(s),role(s)===id?'':id)
-    const top=$('#songsView').scrollTop
+    if(!select)return expand(group.hidden)
+    localStorage.setItem(key(s),id)
     refreshTracks()
-    $('#songsView').scrollTop=top
-    const next=row.querySelector('.instrumentStrip')
-    next.lastChild.textContent=labels()[role(s)]||tr('Default','ברירת מחדל')
-    if(!e.detail)next.querySelector('[data-role="'+id+'"]').focus({preventScroll:true})
+    if(!e.detail)row.querySelector('.rolePicker').focus({preventScroll:true})
    }
-   update();group.append(btn)
+   update()
   }
-  status.textContent=labels()[role(s)]||''
-  group.append(status);row.append(group)
+  abilityButton(trigger,role(s),false)
+  for(const id of ids){
+   const btn=document.createElement('button')
+   abilityButton(btn,id,true)
+   group.append(btn)
+  }
+  row.onkeydown=e=>{if(e.key==='Escape'&&!group.hidden){expand(false);trigger.focus()}}
  }
+ document.addEventListener('click',e=>{
+  for(const b of document.querySelectorAll('.rolePicker[aria-expanded=true]')){
+   const line=b.parentNode.querySelector('.instrumentStrip')
+   if(!b.contains(e.target)&&!line.contains(e.target)){
+    line.hidden=true;b.setAttribute('aria-expanded','false')
+   }
+  }
+ })
  function preference(){
   if(!band.active()||guest.active())return
   const box=document.createElement('details')
@@ -90,9 +112,9 @@ const instruments=(()=>{
   const toggle=box.querySelector('input')
   function load(){
    const me=band.myProfile()
-   toggle.disabled=!options(me).length
+   toggle.disabled=!me
    toggle.checked=enabled()
-   box.querySelector('small').textContent=toggle.disabled?tr('Sync your band profile and list your instruments separated by commas.','סנכרנו את פרופיל הלהקה ורשמו כלים מופרדים בפסיקים.'):tr('Tap an icon under a song to pick it or tap again to reset. Hold to mark ✓ I can play this. Saved on this device.','לחיצה על כלי מתחת לשיר לבחירה או לאיפוס. לחיצה ארוכה לסימון ✓ יכולת נגינה. נשמר במכשיר זה.')
+   box.querySelector('small').textContent=toggle.disabled?tr('Sync your band profile and list your instruments separated by commas.','סנכרנו את פרופיל הלהקה ורשמו כלים מופרדים בפסיקים.'):tr('Tap the instrument beside TL;DR to choose. Hold to switch between playable (color) and practice (gray). Your first listed instrument is the default. Saved on this device.','לחצו על הכלי לבחירה. לחיצה ארוכה מחליפה בין נגינה בצבע לתרגול באפור. הכלי הראשון בפרופיל הוא ברירת המחדל. נשמר במכשיר זה.')
   }
   box.ontoggle=load
   toggle.onchange=()=>localStorage.setItem(prefix()+'enabled',toggle.checked?'1':'0')
@@ -101,7 +123,7 @@ const instruments=(()=>{
  }
  function panel(){
   if(!enabled())return
-  const choices=options(band.myProfile())
+  const choices=Object.keys(artwork)
   if(!choices.length)return
   const field=document.createElement('label')
   field.className='instrumentChoice'
@@ -143,10 +165,10 @@ const instruments=(()=>{
   if(id==='bass'){
    for(const el of document.querySelectorAll('article .ch')){
     const c=el.dataset.c,slash=c.indexOf('/')
-    if(slash<0)continue
+    const start=slash<0?0:slash+1,end=slash<0?parse(c)[1].length:c.length
     const note=document.createElement('em')
-    note.className='lowNote';note.textContent=c.slice(slash+1)
-    el.replaceChildren(c.slice(0,slash+1),note)
+    note.className='lowNote';note.textContent=c.slice(start,end)
+    el.classList.add('bassChord');el.replaceChildren(c.slice(0,start),note,c.slice(end))
    }
   }
   if(id==='drums'&&hasPage(song)){
@@ -187,7 +209,7 @@ const instruments=(()=>{
   if(!id||s!==song)return ''
   const headings=[...document.querySelectorAll('#sheet .part b')].map(n=>n.textContent.trim()).filter(Boolean)
   const lines=id==='drums'||id==='voice'?[s.bpm+' BPM · '+s.meter+tr(' beats per bar',' פעימות בתיבה'),headings.join(' → ')]:
-   id==='guitar'?[tr('Capo ','קאפו ')+(s.capo||0),songShapes().join(' · ')]:
+   ['guitar','lead'].includes(id)?[tr('Capo ','קאפו ')+(s.capo||0),songShapes().join(' · ')]:
    songShapes().map(c=>c+'   '+tones(c))
   return '<section class="readNote"><strong>'+esc(labels()[id])+'</strong><p dir="ltr">'+lines.filter(Boolean).map(esc).join('<br>')+'</p></section>'
  }

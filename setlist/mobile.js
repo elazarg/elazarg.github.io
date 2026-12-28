@@ -25,7 +25,7 @@ function hold(target,fn){
  target.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='mouse'&&performance.now()>swallow)fn(e.target,e.clientY)})
  target.addEventListener('pointerdown',e=>{
   cancel()
-  if(!e.isPrimary||e.button!==0)return
+  if(!e.isPrimary||e.button!==0||e.target.closest('.rolePicker,.instrumentStrip'))return
   start=[e.clientX,e.clientY]
   timer=setTimeout(()=>{
    swallow=performance.now()+800
@@ -121,20 +121,48 @@ function bindStage(i){
   if(e.ctrlKey){e.preventDefault();sizeAt((device.size(song))-Math.sign(e.deltaY),e.clientY-sheet.getBoundingClientRect().top,true)}
   else stop()
  },{passive:false})
+ let lastTap=null,contact=null
+ // Mobile browsers can retarget a lyric touch to the nearest chord button.
+ sheet.addEventListener('pointerdown',e=>{
+  contact=null
+  if(!e.isPrimary){lastTap=null;return}
+  if(e.pointerType==='touch'){
+   const hit=document.elementFromPoint(e.clientX,e.clientY)
+   if(hit?.closest('.word'))contact={target:hit,x:e.clientX,y:e.clientY}
+  }
+ })
+ sheet.addEventListener('pointercancel',()=>{lastTap=contact=null})
  sheet.onclick=e=>{
   if(pinch||performance.now()<ignoreUntil)return
-  const ch=e.target.closest('.ch')
-  if(ch)diagram(ch.dataset.c)
-  else if(e.target.closest('.part'))sheetDialog('#jumpList')
+  const target=contact?.target||e.target,x=contact?.x??e.clientX,y=contact?.y??e.clientY
+  contact=null
+  const ch=target.closest('.ch')
+  if(ch||target.closest('.part,button,a,summary,input')||!hasPage(song)){
+   lastTap=null
+   if(ch)diagram(ch.dataset.c)
+   else if(target.closest('.part'))sheetDialog('#jumpList')
+   return
+  }
+  const now=performance.now()
+  if(lastTap&&now-lastTap.time<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<32){
+   lastTap=null
+   const input=$('#fit')
+   input.checked=!input.checked
+   input.onchange(y-sheet.getBoundingClientRect().top)
+   const hint=document.createElement('div')
+   hint.className='fitHint';hint.setAttribute('role','status')
+   hint.textContent=song.fit?tr('Fit rows on','התאמה מופעלת'):tr('Fit rows off','התאמה כבויה')
+   sheet.append(hint);setTimeout(()=>hint.remove(),950)
+  }else lastTap={time:now,x,y}
  }
 }
-function sizeAt(size,y,persist){
+function sizeAt(size,y,persist,resizeFont=true){
  const sheet=$('#sheet')
- size=Math.min(44,Math.max(song.fit?song.minSize||15:13,Math.round(size)))
+ size=Math.min(44,Math.max(13,Math.round(size)))
  const elements=[...sheet.querySelectorAll('.vocal,.part,.changes')]
  const anchor=elements.find(el=>el.offsetTop+el.offsetHeight>sheet.scrollTop+y)
  const delta=anchor?anchor.offsetTop-sheet.scrollTop:0
- device.setSize(song,size)
+ if(resizeFont)device.setSize(song,size)
  sheet.style.fontSize=size+'px'
  $('#font').textContent=size+' px'
  fitRows()

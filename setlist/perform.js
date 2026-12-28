@@ -2,14 +2,21 @@
 function fitRows(){
  if(!song||!$('#sheet'))return
  const rows=[...document.querySelectorAll('#sheet .vocal,#sheet .changes:not(.measures .changes)')]
- const size=device.size(song),min=Math.min(size,song.minSize||15)
+ const size=device.size(song),min=Math.min(size,song.minSize||13)
  for(const row of rows){row.style.fontSize='';row.classList.toggle('measuring',!!song.fit)}
  if(!device.lyricsOnly())alignCues()
  if(!song.fit)return
  const limits=rows.map(row=>[min,size])
  // Measure the actual font and inline chord positions rather than estimating by character count.
  for(let n=0;n<6;n++){
-  const widths=rows.map(r=>r.scrollWidth<=r.clientWidth)
+  // scrollWidth rounds off fractional pixels and includes chord hit targets.
+  const widths=rows.map(r=>{
+   const box=r.getBoundingClientRect()
+   if(!box.width)return true
+   if(!r.classList.contains('vocal'))return r.scrollWidth<=r.clientWidth
+   const end=r.lastElementChild?.getBoundingClientRect()
+   return !end||(r.dir==='rtl'?end.left>=box.left:end.right<=box.right)
+  })
   const next=rows.map((row,i)=>{
    const x=limits[i],current=parseFloat(row.style.fontSize)||size
    if(widths[i])x[0]=current
@@ -19,6 +26,13 @@ function fitRows(){
   for(const [i,r] of rows.entries())r.style.fontSize=next[i]+'px'
  }
  for(const row of rows)row.classList.remove('measuring')
+ // Check the final flex layout too, including hidden chord-only units.
+ const wrapped=rows.filter(row=>{
+  if(parseFloat(row.style.fontSize)<=min||!row.classList.contains('vocal'))return false
+  const words=[...row.children].filter(el=>el.offsetHeight)
+  return words.length>1&&words.at(-1).offsetTop+words.at(-1).offsetHeight>words[0].offsetTop+words[0].offsetHeight+2
+ })
+ for(const row of wrapped)row.style.fontSize=Math.max(min,parseFloat(row.style.fontSize)-1)+'px'
 }
 function applySingerView(preserve=false){
  const sheet=$('#sheet'),hidden=device.lyricsOnly()
@@ -51,11 +65,11 @@ function applySingerView(preserve=false){
 }
 function performanceOptions(i){
  const fit=$('#fit'),floor=$('#floor')
- fit.checked=!!song.fit;floor.value=song.minSize||15
- function adjust(){
-  floor.value=Math.max(12,Math.min(32,Math.round(+floor.value||15)))
+ fit.checked=!!song.fit;floor.value=song.minSize||13
+ function adjust(y){
+  floor.value=Math.max(12,Math.min(32,Math.round(+floor.value||13)))
   song.minSize=+floor.value;song.fit=fit.checked
-  sizeAt(device.size(song),$('#sheet').clientHeight*.32,true)
+  sizeAt(device.size(song),typeof y==='number'?y:$('#sheet').clientHeight*.32,true,false)
  }
  fit.onchange=floor.onchange=adjust
  attachTools(song,$('#panel'),true)

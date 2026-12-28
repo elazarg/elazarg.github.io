@@ -13,7 +13,7 @@ const device=(()=>{
  const def=()=>saved.font||20
  const size=s=>{
   const n=saved.sizes?.[keyFor(s)]
-  return Math.max(s.fit?s.minSize||15:13,n===0?def():n||saved.font||s.size||20)
+  return Math.max(13,n===0?def():n||saved.font||s.size||20)
  }
  function persist(){localStorage.setItem(k,JSON.stringify(saved))}
  function chordPreference(id){
@@ -163,7 +163,7 @@ document.addEventListener('contextmenu',e=>{
 
 const expandedCues=new Set()
 function refreshTracks(){
- for(const el of document.querySelectorAll('.capoHint,.cueToggle,.listCue,.libraryRow .ugLink,.instrumentStrip'))el.remove()
+ for(const el of document.querySelectorAll('.capoHint,.cueToggle,.listCue,.libraryRow .ugLink,.instrumentStrip,.rolePicker'))el.remove()
  displayTracks()
 }
 function displayTracks(){
@@ -174,8 +174,8 @@ function displayTracks(){
   const row=title.parentNode,more=row.querySelector('.trackMore'),trackInfo=title.children[1]
   const guitar=hasGuitar(s),capo=+(s.capo??s.sourceCapo??0)
   const instrument=instruments.role(s)
-  const label=(!instrument||instrument==='guitar')&&guitar&&mode!=='never'&&(mode==='always'||capo!==prev)
-  if(guitar&&(!instrument||instrument==='guitar'))prev=capo
+  const label=(!instrument||['lead','guitar'].includes(instrument))&&guitar&&mode!=='never'&&(mode==='always'||capo!==prev)
+  if(guitar&&(!instrument||['lead','guitar'].includes(instrument)))prev=capo
   row.classList.add('libraryRow')
   const pending=title.querySelector('.pending')
   title.querySelector('.tempo')?.remove()
@@ -188,7 +188,6 @@ function displayTracks(){
    info.textContent=' · '+hint
    trackInfo.querySelector('small').append(info)
   }
-  instruments.strip(s,row)
   if(cue.trim()){
    const key=localTrackKey(s)
    const button=document.createElement('button'),summary=document.createElement('div')
@@ -210,6 +209,7 @@ function displayTracks(){
    }
    more.before(button);row.append(summary)
   }
+  instruments.strip(s,row)
   if(!hasPage(s)){
    title.classList.add('songIdea')
    if(!s.artist)trackInfo.querySelector('small').textContent=tr('No chart yet','עדיין אין דף')

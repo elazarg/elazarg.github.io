@@ -335,8 +335,22 @@ def adaptive_sync(p):
     }""")
 
 
+def fit_gesture(p):
+    p.locator(".song").first.click()
+    p.evaluate("()=>{song.minSize=23;sizeAt(14,0,false)}")
+    word = p.locator("article .word").first
+    word.dblclick()
+    assert p.is_checked("#fit")
+    assert p.evaluate("device.size(song)") == 14
+    word.dblclick()
+    assert not p.is_checked("#fit")
+    p.locator("article .ch").first.click()
+    assert p.is_visible("#chart")
+    assert not p.is_checked("#fit")
+
+
 def instrument_views(p):
-    members.append(["member-Taylor", "Taylor", "Singer", "Vocal, Bass, Keyboards, Guitar, Drums", "", "active"])
+    members.append(["member-Taylor", "Taylor", "Singer", "Vocal, Keyboards, Guitar", "", "active"])
     rows[1][3] = 2
     p.click("#bandSub")
     p.wait_for_selector('#bandSub:has-text("Synced")')
@@ -352,10 +366,16 @@ def instrument_views(p):
     strip = p.locator(".instrumentStrip").first
     bass = strip.locator('[data-role="bass"]')
     guitar = strip.locator('[data-role="guitar"]')
-    guitar.click()
+    picker = p.locator(".rolePicker").first
+    assert picker.get_attribute("data-role") == "voice"
+    assert not strip.is_visible()
+    picker.click()
+    assert strip.locator("button").count() == 6
+    assert guitar.evaluate("b=>b.classList.contains('canPlay')")
+    assert not bass.evaluate("b=>b.classList.contains('canPlay')")
     bass.click(delay=680)
     assert bass.evaluate("b=>b.classList.contains('canPlay')")
-    assert guitar.get_attribute("aria-pressed") == "true"
+    assert picker.get_attribute("data-role") == "voice"
     bass.hover()
     p.mouse.down()
     xy = bass.bounding_box()
@@ -363,24 +383,26 @@ def instrument_views(p):
     p.wait_for_timeout(620)
     p.mouse.up()
     assert bass.evaluate("b=>b.classList.contains('canPlay')")
-    assert guitar.get_attribute("aria-pressed") == "true"
+    if not strip.is_visible():
+        picker.click()
     bass.click()
-    assert bass.get_attribute("aria-pressed") == "true"
-    bass.click()
-    assert bass.get_attribute("aria-pressed") == "false"
-    assert bass.evaluate("b=>b.classList.contains('canPlay')")
-    bass.press("Shift+Enter")
-    assert not bass.evaluate("b=>b.classList.contains('canPlay')")
+    assert not strip.is_visible()
+    assert picker.get_attribute("data-role") == "bass"
+    picker.press("Shift+Enter")
+    assert not picker.evaluate("b=>b.classList.contains('canPlay')")
+    picker.click()
+    guitar.click()
     p.locator(".song").first.click()
     p.click("#menu")
     p.click("#sheetHandle")
-    assert p.locator("#instrument option").count() == 6
+    assert p.locator("#instrument option").count() == 7
     p.select_option("#instrument", "bass")
     assert p.locator("article .ch").first.inner_text() == "D"
     assert not p.is_visible("#capo")
     p.click("#showShapes")
     assert "Bass note" in p.inner_text(".pitchNotes")
     p.keyboard.press("Escape")
+    assert p.locator(".lowNote").first.inner_text() == "D"
     p.select_option("#instrument","keys")
     p.click("#showShapes")
     assert "D · F# · A" in p.inner_text(".pitchNotes")
@@ -403,7 +425,7 @@ def instrument_views(p):
     p.keyboard.press("Escape")
     p.click("#toSongs")
     p.locator(".song").nth(1).click()
-    assert p.input_value("#instrument") == ""
+    assert p.input_value("#instrument") == "voice"
     p.click("#toSongs")
     p.locator(".song").first.click()
     assert p.input_value("#instrument") == "bass"
@@ -1039,6 +1061,7 @@ if __name__ == "__main__":
         for test in [
             adaptive_sync,
             instrument_views,
+            fit_gesture,
             public_player,
             reopen_and_copy,
             library_panels,

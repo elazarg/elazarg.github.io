@@ -86,6 +86,9 @@ const device=(()=>{
 })()
 
 const symbols={
+ library:'M4 4v16M8 4v16M12 4v16M16 5l4 14',
+ access:'M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 10h6m-3-3v6',
+ refresh:'M20 4v6h-6M4 20v-6h6M20 10a8.2 8.2 0 0 0-15-3M4 14a8.2 8.2 0 0 0 15 3',
  sliders:'M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6m9 4v6',
  add:'M12 5v14M5 12h14',
  order:'M5 6h14M5 12h14M5 18h14',

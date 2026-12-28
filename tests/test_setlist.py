@@ -215,12 +215,14 @@ def roster_grid(p):
         )
     p.click("#share")
     p.wait_for_selector(".memberPick")
-    assert not p.is_visible("#access") and not p.is_visible("#memberSync")
+    assert p.is_visible("#access") and p.is_visible("#memberSync")
+    assert p.locator("#bandOptions").count() == 0
     for w, h in [(320, 568), (375, 680), (560, 380)]:
         p.set_viewport_size({"width": w, "height": h})
         assert p.locator(".memberPick").count() == 7
         tile = p.locator("#addMember").bounding_box()
         assert tile["y"] + tile["height"] <= h
+        assert p.locator("#bandTools").bounding_box()["y"] >= tile["y"] + tile["height"]
     p.locator(".profile").first.click()
     p.wait_for_selector("#memberForm")
 
@@ -251,7 +253,6 @@ def band_members(p):
     v.context.set_offline(False)
     v.wait_for_selector('#memberSync:has-text("Synced")', state="attached")
     assert members[-1][5] == "available"
-    p.click("#bandOptions")
     p.click("#memberSync")
     p.wait_for_selector(".memberPick[aria-pressed=false]")
     print("member sync both directions PASS")

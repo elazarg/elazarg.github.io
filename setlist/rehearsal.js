@@ -84,16 +84,13 @@ function groupPage(refresh=true){
  const roster=plans.members()
  const chosen=new Set(roster.ids||[])
  const memberError=band.invalid('Members')
- popup('<div class="groupPage"><div class="groupTitle rosterHead"><h2>'+tr('Playing today','מנגנים היום')+'</h2><span id="playingCount" dir="ltr"></span><button id="bandOptions" aria-expanded="false" aria-controls="bandTools" aria-label="'+tr('Band options','אפשרויות להקה')+'">•••</button></div>'+
-  '<div id="bandTools" hidden><button id="memberSync"></button><button id="access">'+tr('Invites & sync','הזמנות וסנכרון')+'</button><button id="syncBand">'+tr('My library','הספרייה שלי')+'</button><small>'+tr('Editors share the lineup. Viewer selections stay on this device. Profiles and favorites are shared. Adding a profile doesn’t grant access.','עורכים משתפים את ההרכב. בחירות של צופים נשארות במכשיר. הפרופילים והמועדפים משותפים. יצירת פרופיל לא נותנת הרשאה.')+'</small></div>'+
-  '<div id="members"></div><button id="memberAlert" hidden></button>'+
-  '<section class="matching"><div class="groupTitle">'+icon('heart')+'<h3>'+tr('Shared favorites','מועדפים משותפים')+'</h3></div><div id="matches"></div></section></div>')
- $('#bandOptions').onclick=()=>{
-  const tools=$('#bandTools')
-  tools.hidden=!tools.hidden
-  $('#bandOptions').setAttribute('aria-expanded',!tools.hidden)
- }
- $('#memberAlert').onclick=$('#memberSync').onclick=band.refresh
+ popup('<div class="groupPage"><div class="groupTitle rosterHead"><h2>'+tr('Playing today','מנגנים היום')+'</h2><span id="playingCount" dir="ltr"></span></div>'+
+  '<div id="members"></div>'+
+  '<section class="matching"><div class="groupTitle">'+icon('heart')+'<h3>'+tr('Shared favorites','מועדפים משותפים')+'</h3></div><div id="matches"></div></section>'+
+  '<nav id="bandTools" aria-label="'+tr('Band','להקה')+'"><button id="syncBand">'+icon('library')+tr('My library','הספרייה שלי')+'</button>'+
+  '<button id="access">'+icon('access')+tr('Band access','גישה ללהקה')+'</button>'+
+  '<button id="memberSync">'+icon('refresh')+'<span></span></button></nav></div>')
+ $('#memberSync').onclick=band.refresh
  band.membersOpen(refresh!==false)
  $('#access').onclick=band.open
  $('#syncBand').onclick=band.leave
@@ -111,7 +108,7 @@ function groupPage(refresh=true){
   const songs=selected.length?list.filter(s=>favorites.every(set=>set.has(s.uid))):[]
   $('#playingCount').textContent=selected.length+' / '+people.length
   const target=$('#matches')
-  const hint=!selected.length?tr('Choose who’s playing to see songs everyone likes.','בחרו מי מנגן כדי למצוא שירים לכולם.'):!songs.length?tr('No shared favorites yet. Edit a profile to choose songs.','אין עדיין התאמה. ערכו את המועדפים בפרופיל.'):''
+  const hint=!selected.length?(can?tr('Tap players to share today’s lineup and find songs everyone likes.','בחרו נגנים כדי לשתף את ההרכב ולמצוא שירים שכולם אוהבים.'):tr('Select players to compare favorites on this device.','בחרו נגנים להשוואת מועדפים במכשיר זה.')):!songs.length?tr('No shared favorites yet. Edit a profile to choose songs.','אין עדיין התאמה. ערכו את המועדפים בפרופיל.'):''
   target.innerHTML='<p>'+esc(hint||selected.map(r=>r[1]).join(' · '))+'</p>'+songs.map(s=>'<div class="match" dir="auto">'+esc(s.title)+'</div>').join('')+(can&&songs.length?'<button class="primary" id="useMatches">'+tr('Make setlist','יצירת רשימה')+' · '+songs.length+'</button>':'')
   if($('#useMatches'))$('#useMatches').onclick=()=>{remember();plans.compose(null,null,songs.map(s=>s.uid))}
  }

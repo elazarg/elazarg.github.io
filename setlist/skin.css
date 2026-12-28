@@ -33,11 +33,15 @@ body{--surface:#181e1f;--well:#101516;--label:#f2f5f4;--sub:#b4c1c1;--soft:#212b
 .groupPage nav button{flex:1;font-size:14px;padding-inline:6px}
 #modal .rosterHead h2{margin:0;font-size:clamp(17px,5vw,22px);letter-spacing:-.025em}
 #playingCount{color:var(--mint);font-size:14px;font-weight:650;white-space:nowrap}
-#bandOptions{margin-inline-start:auto;min-width:44px;background:none;border:0;padding:0;color:var(--sub)}
-#bandTools{padding:6px 0 10px}
-#bandTools button,#memberAlert{display:block;width:100%;margin-bottom:6px;font-size:14px}
-#memberAlert{color:var(--warm);margin-top:10px}
-#memberAlert[hidden],#bandTools[hidden]{display:none}
+.groupPage{min-height:100%;display:flex;flex-direction:column}
+#modal:has(.groupPage){padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+#modal:has(.groupPage)>.close{position:absolute;inset-inline-end:16px;top:calc(14px + env(safe-area-inset-top));background:none;border:0;width:44px;height:44px;color:var(--sub)}
+.rosterHead{padding-inline-end:44px}
+#bandTools{margin:auto 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);gap:2px;padding-top:4px}
+#bandTools button{color:var(--sub);background:none;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:550;padding:5px 0;min-height:54px}
+#bandTools button:active{background:var(--soft)}
+#bandTools svg{width:20px;height:20px}
+#bandTools .unsent{color:var(--warm)}
 #members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 #members>p{grid-column:1/-1}
 .member,#addMember{border-radius:16px;background:var(--soft);position:relative;border:1px solid var(--line);min-height:96px}
@@ -60,7 +64,7 @@ body{--surface:#181e1f;--well:#101516;--label:#f2f5f4;--sub:#b4c1c1;--soft:#212b
 .groupPage section.matching{margin-block:14px 0;padding-block:6px}
 #matches p{font-size:14px;margin:4px 0;color:var(--sub)}
 @media(min-width:540px){#members{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:620px){.member,#addMember{min-height:84px}.member .memberPick{padding:6px 10px}.memberPick i{margin-bottom:0;width:28px;height:28px}}
+@media(max-height:620px){.matching .groupTitle{min-height:33px}#members{gap:6px;margin-top:5px}.member,#addMember{min-height:84px}.member .memberPick{padding:6px 10px}.memberPick i{margin-bottom:0;width:28px;height:28px}}
 .profile svg{width:17px}
 .match{padding:10px 0;border-top:1px solid var(--line)}
 .matching button{margin-top:10px;width:100%}
@@ -134,3 +138,5 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #panel.singerPanel :is(.shapeList,#riffs,.extrasRow,.tools,#details){display:none}
 #panel.singerPanel .easyRow{grid-template-columns:1fr}
 #emptyVocals{text-align:center;margin-top:1em;color:var(--sub)}
+
+@media(max-height:620px){.groupPage section.matching{margin-top:8px;padding-block:0}#matches p{margin:0 0 6px;font-size:13px}}

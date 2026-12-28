@@ -92,11 +92,15 @@ const band=(()=>{
  }
  function update(){
   if($('#memberSync')){
-   $('#memberSync').textContent=status()+' · '+(online()?tr('Refresh','רענון'):tr('Connect','חיבור'))
-   $('#memberSync').disabled=busy
-   const alert=$('#memberAlert')
-   alert.hidden=!pendingCount()||busy||!!(online()&&!notice&&!conflicts()&&data.canEdit)
-   alert.textContent=$('#memberSync').textContent
+   const button=$('#memberSync'),pending=pendingCount()
+   const label=conflicts()?tr('Review','בדיקה'):busy?tr('Syncing…','מסנכרן…'):
+    !navigator.onLine?tr('Offline','אופליין'):!online()?tr('Connect','חיבור'):
+    pending||notice?tr('Retry sync','נסו שוב'):tr('Synced','מסונכרן')
+   button.querySelector('span').textContent=label
+   button.classList.toggle('unsent',!!pending&&!busy)
+   button.title=status()+' · '+(online()?tr('Refresh','רענון'):tr('Connect','חיבור'))
+   button.setAttribute('aria-label',button.title)
+   button.disabled=busy
   }
   if($('#bandState'))$('#bandState').textContent=status()+(pendingCount()&&notice?' · '+notice:'')
   const refresh=$('#refreshSet')
@@ -344,9 +348,8 @@ const band=(()=>{
    list=next
    if(changed||permissionsChanged||plansChanged||beforeCues!==cues(local))home()
    if(group&&(changed||permissionsChanged||beforeMembers!==JSON.stringify(local.extra?.Members))){
-    const y=modal.scrollTop,expanded=!$('#bandTools').hidden
+    const y=modal.scrollTop
     groupPage(false)
-    if(expanded)$('#bandOptions').click()
     modal.scrollTop=y
    }
    if(modal.open&&modal.querySelector('#bandState'))open()

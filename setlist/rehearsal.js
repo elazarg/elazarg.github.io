@@ -32,13 +32,14 @@ function attachTools(s,node,stage=false){
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(s.title);copy.textContent=tr('Copied','הועתק')}catch{prompt(tr('Copy song name','העתקת שם השיר'),s.title)}}
   node.append(copy)
  }
- const openNotes=()=>insights(s)
+ const openNotes=()=>{if(stage)stop();insights(s)}
  node.querySelector('.shortCue').onclick=openNotes
  node.querySelector('#insights').onclick=openNotes
- node.querySelector('#takes').onclick=()=>takes.open(s)
+ node.querySelector('#takes').onclick=()=>{if(stage)stop();takes.open(s)}
 }
 function refreshCue(s){
  if(song===s&&$('#panel .shortCue')){
+  if(!hasPage(s))$('article').innerHTML=ideaPage()
   const cue=$('#panel .shortCue')
   cue.hidden=!noteRow(s)[2];cue.querySelector('span').textContent=noteRow(s)[2]
  }
@@ -50,7 +51,7 @@ function insights(s,editing=false){
  const invalid=band.active()&&band.invalid('Insights')
  const empty=!row.slice(2).some(Boolean)
  const can=plans.can()&&!invalid
- const head='<h2>'+tr('Insights','תובנות')+'</h2><p class="subtitle" dir="auto">'+esc(s.title)+'</p>'
+ const head='<h2>'+tr('Insights','תובנות')+'</h2><p class="subtitle" dir="auto">'+esc(s.title)+'</p>'+(s.shift?'<p class="inlineNote">'+tr('Written key · your shift is ','סולם המקור · השינוי שלך ')+esc(s.shift>0?'+'+s.shift:s.shift)+'</p>':'')
  if(invalid)return popup(head+'<p>Check the Insights headings and duplicate IDs in Sheets.</p>')
  if(!can||(!editing&&!empty)){
   popup(head+(empty?'<p>'+tr('No insights yet.','אין תובנות עדיין.')+'</p>':'')+fields.map(([label],i)=>{
@@ -71,7 +72,7 @@ function insights(s,editing=false){
   if(next[7]&&!recordingURL(next[7]))return alert(tr('Use a https://drive.google.com/ file link.','נדרש קישור לקובץ ב־Google Drive.'))
   if(band.active()){
    if(!band.updateRow('Insights',next))return
-  }else{s.insights=next;save()}
+  }else{s.insights=next;if(!hasPage(s))s.listed=true;save()}
   refreshCue(s);modal.close()
   if(!song)home()
  }

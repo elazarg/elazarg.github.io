@@ -30,15 +30,19 @@ const band=(()=>{
   data.plans=mergePlans(data.plans||[],p);data.outbox=mergePlans(data.outbox||[],p)
   saveBand();if(online())later(0)
  }
- function revise(track,body){
+ function revise(track,body,details){
   if(!inBand||!data.canEdit)return false
   const old=data.changes||[]
   const prior=old.find(x=>x.id===track.uid)
-  const item={id:track.uid,from:prior?.from??track.body,to:body}
-  const copy={...data,songs:list.map(s=>s===track?{...track,body,text:body}:s),changes:old.filter(x=>x.id!==track.uid)}
+  // Keep the same song ID when a player supplies a first chart, including while offline.
+  const setup=details?{bpm:details.bpm,seconds:details.seconds,meter:details.meter,sourceCapo:details.sourceCapo||0,mode:details.mode}:prior?.setup
+  const item={id:track.uid,from:prior?.from??track.body,to:body,setup}
+  const patch={...setup,body,text:body}
+  if(details)Object.assign(patch,{baseCapo:String(setup.sourceCapo),capo:setup.sourceCapo})
+  const copy={...data,songs:list.map(s=>s===track?{...track,...patch}:s),changes:old.filter(x=>x.id!==track.uid)}
   if((!data.queue.includes(track.uid)||busy)&&item.from!==body)copy.changes.push(item)
   try{localStorage.setItem(storage,JSON.stringify(copy))}catch{alert('Device storage full. Changes were not saved.');return false}
-  data.changes=copy.changes;track.body=track.text=body
+  data.changes=copy.changes;Object.assign(track,patch)
   if(online())later(0)
   else alert(tr('Saved on this device. Connect to sync with the band.','נשמר במכשיר. התחברו לסנכרון.'))
   return true
@@ -86,15 +90,16 @@ const band=(()=>{
   localStorage.setItem(last,'personal');inBand=false;list=personal;personal=null;listTop=0;modal.close();home()
  }
  function pack(s,id){
-  const body=s.body||normalize(s.text).body
+  const body=!hasPage(s)?pendingChart:s.body||normalize(s.text).body
   if(!body||body.length>49000)throw Error(tr('Chart is empty or exceeds 49,000 characters.','הדף ריק או ארוך מדי.'))
   return [s.title,s.artist,s.bpm,s.sourceCapo||0,s.seconds,s.meter,body,id,s.mode==='bars'?'bars':'page']
  }
  function unpack(row){
   const [title,artist,bpm,capo,seconds,meter,text,uid,mode]=row
-  if(!validId(uid)||typeof title!=='string'||typeof text!=='string'||!text.trim()||text.length>49000||title.length>400||
+  if(!validId(uid)||typeof title!=='string'||typeof text!=='string'||text.length>49000||title.length>400||
    ![bpm,capo,seconds,meter].every(v=>Number.isFinite(+v))||+bpm<20||+bpm>400||+capo<0||+capo>11||+seconds<1||+meter<1||+meter>16)return null
   const s={uid,title,artist:String(artist||'').slice(0,400),bpm:+bpm,baseCapo:String(+capo),sourceCapo:+capo,capo:+capo,seconds:+seconds,meter:+meter,text,body:text,format:'ChordPro/3',meta:{},mode:mode==='bars'?'bars':'page'}
+  if(text===pendingChart||!text.trim()){s.text='';s.body=text;s.baseCapo='';delete s.capo}
   return s
  }
  async function req(url,method='GET',body){
@@ -207,10 +212,24 @@ const band=(()=>{
    if(remote?.body===e.from&&cloud.sheetId!=null){
     const index=cloud.positions[e.id]
     // Atomic exact match on the original cell, never overwrite a newer chart.
-    await req(base+':batchUpdate','POST',{requests:[{findReplace:{range:{sheetId:cloud.sheetId,startRowIndex:index,endRowIndex:index+1,startColumnIndex:6,endColumnIndex:7},find:e.from,replacement:e.to,matchEntireCell:true,matchCase:true,searchByRegex:false}}]})
+    if(!e.from)await req(base+'/values:batchUpdate','POST',{valueInputOption:'RAW',data:[{range:'Songs!G'+(index+1),values:[[e.to]]}]})
+    else await req(base+':batchUpdate','POST',{requests:[{findReplace:{range:{sheetId:cloud.sheetId,startRowIndex:index,endRowIndex:index+1,startColumnIndex:6,endColumnIndex:7},find:e.from,replacement:e.to,matchEntireCell:true,matchCase:true,searchByRegex:false}}]})
     cloud=await read(local.id)
    }
    if(cloud.songs.find(s=>s.uid===e.id)?.body===e.to){
+    if(e.setup){
+     const n=cloud.positions[e.id]+1
+     const {bpm,seconds,meter,sourceCapo,mode}=e.setup
+     const remote=cloud.songs.find(s=>s.uid===e.id)
+     if(remote.bpm!==bpm||remote.sourceCapo!==sourceCapo||remote.seconds!==seconds||remote.meter!==meter||remote.mode!==mode){
+      await req(base+'/values:batchUpdate','POST',{valueInputOption:'RAW',data:[
+       {range:'Songs!C'+n+':F'+n,values:[[bpm,sourceCapo,seconds,meter]]},{range:'Songs!I'+n,values:[[mode]]}
+      ]})
+      cloud=await read(local.id)
+      const check=cloud.songs.find(s=>s.uid===e.id)
+      if(check?.body!==e.to||Object.entries(e.setup).some(([k,v])=>check[k]!==v)){e.conflict=true;continue}
+     }
+    }
     local.changes=local.changes.filter(x=>x!==e)
     const newer=local.changes.find(x=>x.id===e.id)
     if(newer)newer.from=e.to
@@ -234,9 +253,9 @@ const band=(()=>{
   local.plans=updatedPlans
   const next=cloud.songs.map(item=>{
    const edit=local.changes?.find(x=>x.id===item.uid)
-   if(edit)item.text=item.body=edit.to
+   if(edit)Object.assign(item,edit.setup,{text:edit.to,body:edit.to})
    const prior=old.get(item.uid)
-   if(prior)for(const k of ['size','capo','spell','shift','grips','speed','fit','minSize'])if(prior[k]!=null)item[k]=prior[k]
+   if(prior)for(const k of ['size','capo','spell','shift','grips','speed','fit','minSize'])if(prior[k]!=null&&(k!=='capo'||hasPage(prior)))item[k]=prior[k]
    return item
   })
   for(const id of [...local.queue,...(local.changes||[]).map(e=>e.id)])if(old.has(id)&&!next.some(v=>v.uid===id))next.push(old.get(id))
@@ -257,12 +276,16 @@ const band=(()=>{
   if(!navigator.onLine){update();return}
   connect(()=>{if(busy)later();else{clearTimeout(timer);operate(pull)}})
  }
- function add(items){
+ function add(items,cue=''){
   if(!items.length||!inBand||!data.canEdit)return
   try{
    const additions=items.map(s=>unpack(pack(s,crypto.randomUUID())))
    if(additions.some(v=>!v))throw Error(tr('Check chart length, title and tempo.','בדקו את אורך הדף, השם והקצב.'))
    const next={...data,songs:list.concat(additions),queue:data.queue.concat(additions.map(s=>s.uid))}
+   if(cue){
+    next.extra=structuredClone(data.extra||{});next.pendingMeta=[...data.pendingMeta||[]]
+    metadata.stage(next,'Insights',[additions[0].uid,additions[0].title,cue,'','','','',''])
+   }
    localStorage.setItem(storage,JSON.stringify(next))
    data=next;list=next.songs
    localStorage.removeItem('setlist-now-'+data.id)
@@ -281,8 +304,8 @@ const band=(()=>{
   if(pendingCount())later()
  }
  function addPrivate(){
-  const available=personal.filter(s=>s.text&&!list.some(t=>t.title===s.title&&t.artist===s.artist))
-  popup('<h2>'+tr('Copy to band','העתקה ללהקה')+'</h2>'+available.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'">'+esc(s.title)+'</label>').join('')+(available.length?'<button class="primary" id="addSelected">'+tr('Add selected to band','הוספת השירים ללהקה')+'</button>':tr('All charts are already in this set.','כל השירים כבר בסט.')))
+  const available=personal.filter(s=>(hasPage(s)||s.listed)&&!list.some(t=>t.title===s.title&&t.artist===s.artist))
+  popup('<h2>'+tr('Copy to band','העתקה ללהקה')+'</h2><small>'+tr('Only titles, artists and available charts are copied. Private notes stay private.','רק שירים ודפים מועתקים. ההערות הפרטיות נשארות אצלכם.')+'</small>'+available.map((s,i)=>'<label class="check"><input type="checkbox" value="'+i+'">'+esc(s.title)+'</label>').join('')+(available.length?'<button class="primary" id="addSelected">'+tr('Add selected to band','הוספת השירים ללהקה')+'</button>':tr('All your songs are already in the band library.','כל השירים כבר בסט.')))
   if($('#addSelected'))$('#addSelected').onclick=()=>{
    add([...modal.querySelectorAll('input:checked')].map(e=>available[+e.value]))
   }
@@ -299,7 +322,7 @@ const band=(()=>{
    popup(intro+'<p>'+t('Drive sharing controls who can open this set. Editors can add and update charts. Your private library stays separate.','הגישה נקבעת לפי הרשאות השיתוף ב־Drive. הספרייה האישית נפרדת.')+'</p><nav><button id="pick" class="primary">'+t('Open shared set','פתיחת סט משותף')+'</button></nav>'+(invited?'':'<label class="check"><input type="checkbox" id="seed">'+t('Include my current charts','כולל השירים שלי')+'</label><nav><button id="createSet">'+t('Create Band Set','יצירת סט להקה')+'</button></nav>'))
    $('#pick').onclick=()=>connect(pick)
    if($('#createSet'))$('#createSet').onclick=()=>{
-    const initial=$('#seed').checked?list.filter(s=>s.text):[]
+    const initial=$('#seed').checked?list.filter(s=>hasPage(s)||s.listed):[]
     connect(()=>operate(()=>create(initial)))
    }
    return

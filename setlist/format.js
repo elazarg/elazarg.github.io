@@ -145,7 +145,7 @@ function prepare(s,raw,initial=false){
  if(initial){
   let capo=parseInt(s.baseCapo||meta.capo,10)
   s.sourceCapo=capo>=0&&capo<=11?capo:0
-  if(s.capo==null){s.capo=s.sourceCapo;if(!meta.capo&&!meta.tuning&&!body.includes('{start_of_tab}'))chooseCapo(s)}
+  if(s.capo==null){s.capo=s.sourceCapo;if(!s.baseCapo&&!meta.capo&&!meta.tuning&&!body.includes('{start_of_tab}'))chooseCapo(s)}
   if(+meta.tempo>=20&&+meta.tempo<=400)s.bpm=+meta.tempo
   let meter=parseInt(meta.time,10)
   if(meter>0&&meter<=16)s.meter=meter
@@ -156,7 +156,8 @@ function prepare(s,raw,initial=false){
 }
 function migrate(){
  let dirty=false
- for(let s of list)if(s.text&&(!s.body||s.format!=='ChordPro/3')){
+ for(let s of list)if(s.text===pendingChart){s.text='';s.listed=true;s.body=band.active()?pendingChart:'';dirty=true}
+ else if(s.text&&(!s.body||s.format!=='ChordPro/3')){
   try{prepare(s,s.text,!s.format);dirty=true}catch{}
  }
  if(dirty)save()

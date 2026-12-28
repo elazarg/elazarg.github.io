@@ -11,9 +11,12 @@ const plans=(()=>{
  }
  const can=()=>!band.active()||band.canEdit()
  const library=()=>band.active()?tr('Band songs','שירי הלהקה'):tr('My library','הספרייה שלי')
- const total=seq=>fmt(seq.reduce((s,i)=>s+(list[i]?.seconds||0),0))
+ const total=seq=>{
+  const known=seq.filter(i=>hasPage(list[i]))
+  return known.length?fmt(known.reduce((s,i)=>s+list[i].seconds,0))+(known.length<seq.length?' + ?':''):'—'
+ }
  function next(i,step){
-  const seq=playable().filter(k=>list[k].text)
+  const seq=playable()
   if(!seq.length)return i
   const j=seq.indexOf(i)
   return seq[(j+step+seq.length)%seq.length]
@@ -48,10 +51,39 @@ const plans=(()=>{
    $('.hero').after(names)
   }
  }
+ const draftKey=()=>storage()+'-drafts-v1'
+ function drafts(){return JSON.parse(localStorage.getItem(draftKey())||'[]')}
+ function hasDraft(){return can()&&drafts().length>0}
+ function writeDrafts(all){
+  try{localStorage.setItem(draftKey(),JSON.stringify(all))}
+  catch{alert(tr('Storage full. Could not keep this draft.','אין מקום לשמירת טיוטה.'));return}
+  $('#plans')?.classList.toggle('draftAvailable',!!all.length)
+ }
+ function dropDraft(id){writeDrafts(drafts().filter(d=>d.key!==id))}
  function show(){
   const choices=items()
   popup('<h2>'+tr('Setlists','רשימות שירים')+'</h2><div class="planChoices"></div><nav>'+(can()?'<button class="primary" id="newPlan">'+tr('New setlist','רשימה חדשה')+'</button>':'')+'<button id="lineups">'+tr('Who’s playing?','מי מנגן?')+'</button></nav>')
   const container=$('.planChoices')
+  if(hasDraft()){
+   const local=document.createElement('div')
+   local.className='drafts'
+   local.innerHTML='<small>'+tr('Drafts on this device','טיוטות במכשיר הזה')+'</small>'
+   for(const d of drafts()){
+    const el=document.createElement('div');el.className='row'
+    el.innerHTML='<button class="resumePlan">'+tr('Resume','המשך')+' · '+esc(d.name||tr('Untitled','ללא שם'))+' ('+d.songs.length+')</button><button class="discardPlan">'+tr('Discard','מחיקה')+'</button>'
+    el.firstChild.onclick=()=>{
+     let p=items().find(p=>p.id===d.id)
+     if(d.id&&p?.rev!==d.rev){
+      if(!confirm(tr('The original set changed. Resume as a separate copy?','הרשימה השתנתה. לפתוח עותק נפרד?')))return
+      p=null
+     }
+     compose(p,null,d.songs,d)
+    }
+    el.lastChild.onclick=()=>{if(confirm(tr('Discard this local draft?','למחוק טיוטה מקומית?'))){dropDraft(d.key);show()}}
+    local.append(el)
+   }
+   container.before(local)
+  }
   for(const p of [null,...choices]){
    const row=document.createElement('div')
    row.className='row'
@@ -80,11 +112,49 @@ const plans=(()=>{
    localStorage.setItem(rosterKey(),JSON.stringify({names,today}));show()
   }
  }
- function compose(p,first,initial){
+ function compose(p,first,initial,restored){
+  const existing=!restored&&p&&drafts().find(d=>d.id===p.id)
+  if(existing){
+   const changed=p.rev!==existing.rev
+   if(!confirm(changed?tr('The shared set changed. Open your draft as a separate copy?','הרשימה השתנתה. לפתוח עותק נפרד?'):tr('Resume your unsaved changes?','להמשיך את הטיוטה?')))return show()
+   const added=(initial||[]).filter(id=>!p.songs.includes(id)&&!existing.songs.includes(id))
+   return compose(changed?null:p,null,existing.songs.concat(added),existing)
+  }
   const seq=initial?initial.slice():p?p.songs.slice():first?[trk(first)]:[]
   popup('<h2>'+tr('Arrange set','סידור סט')+'</h2><input id="planName" dir="auto" maxlength="80" placeholder="'+tr('Set name','שם הרשימה')+'" value="'+esc(p?.name||'')+'"><details id="team"><summary>'+tr('Lineup','הרכב')+'</summary><input id="planPeople" maxlength="350" dir="auto" value="'+esc((p?.lineup||members().today).join(', '))+'" placeholder="'+tr('Names separated by commas','שמות מופרדים בפסיקים')+'"></details><div class="planStats row"><small id="planTotal"></small><button id="allSongs">'+tr('Add all','הוספת הכל')+'</button></div><div id="order"></div><input type="search" id="findTrack" placeholder="'+tr('Find songs to add','חיפוש להוספה')+'"><div id="choices"></div><div class="row planFoot"><button id="plansBack">'+tr('Cancel','ביטול')+'</button>'+(p?'<button id="morePlan">•••</button>':'')+'<button id="savePlan" class="primary">'+(band.active()?tr('Save to band','שמירה ללהקה'):tr('Save set','שמירה'))+'</button></div><div id="extraPlan" hidden><nav><button id="duplicate">'+tr('Save as a copy','שמירת עותק')+'</button><button id="deletePlan">'+tr('Delete setlist','מחיקת רשימה')+'</button></nav></div>')
   modal.scrollTop=0
-  const ids=list.map(trk),order=$('#order')
+  const ids=list.map(trk),order=$('#order'),draftId=restored?.key||p?.id||crypto.randomUUID()
+  if(restored){$('#planName').value=restored.name;$('#planPeople').value=restored.people}
+  const undo=document.createElement('button')
+  undo.textContent=tr('Undo','ביטול שינוי');undo.id='undoPlan';undo.hidden=true
+  $('#allSongs').before(undo)
+  const historic=[]
+  function snapshot(){historic.push(seq.slice());undo.hidden=false}
+  undo.onclick=()=>{if(!historic.length)return;seq.splice(0,seq.length,...historic.pop());undo.hidden=!historic.length;draw()}
+  let dirty=!!(restored||initial||first)
+  function keep(){
+   if(!dirty||!$('#planName')||!order.isConnected)return
+   const entry={key:draftId,id:p?.id,rev:p?.rev,name:$('#planName').value,people:$('#planPeople').value,songs:seq}
+   writeDrafts([entry,...drafts().filter(x=>x.key!==draftId)])
+  }
+  $('#planName').oninput=$('#planPeople').oninput=()=>{dirty=true;keep()}
+  $('#plansBack').textContent=tr('Close','סגירה')
+  const hint=document.createElement('small')
+  hint.className='draftCaption';hint.textContent=tr('Drafts stay here until you save.','הטיוטות נשארות כאן עד השמירה.')
+  $('#planName').after(hint)
+  const picks=document.createElement('section')
+  picks.id='pickSongs';picks.append($('#findTrack'),$('#choices'));order.after(picks)
+  const parts=document.createElement('div')
+  parts.className='planTabs row'
+  parts.innerHTML='<button id="pickTab">'+tr('Pick songs','בחירת שירים')+'</button><button id="orderTab">'+tr('Order','סידור')+'</button>'
+  order.before(parts)
+  function view(ordering){
+   picks.hidden=ordering;order.hidden=!ordering
+   $('#pickTab').setAttribute('aria-pressed',!ordering);$('#orderTab').setAttribute('aria-pressed',ordering)
+   $('#allSongs').hidden=ordering||seq.length===ids.length
+  }
+  $('#pickTab').onclick=()=>view(false);$('#orderTab').onclick=()=>view(true)
+  view(!!seq.length)
   function choices(){
    const term=$('#findTrack').value.trim().toLowerCase()
    $('#choices').innerHTML=list.map((s,i)=>seq.includes(ids[i])||!(s.title+' '+s.artist).toLowerCase().includes(term)?'':'<button data-i="'+i+'"><span>＋</span> '+esc(s.title)+' <small>'+esc(s.artist)+'</small></button>').join('')
@@ -92,9 +162,11 @@ const plans=(()=>{
   function draw(){
    order.innerHTML=seq.map((id,i)=>'<div class="row pickRow" data-i="'+i+'"><button class="handle" aria-label="Drag to reorder">⠿</button><span dir="auto">'+esc(list[ids.indexOf(id)]?.title||tr('Unavailable song','שיר לא זמין'))+'</span><button data-m="-1" aria-label="Move up" '+(!i?'disabled':'')+'>↑</button><button data-m="1" aria-label="Move down" '+(i===seq.length-1?'disabled':'')+'>↓</button><button data-m="0" aria-label="Remove">×</button></div>').join('')
    $('#planTotal').textContent=seq.length+(seq.length===1?tr(' song · ',' שיר · '):tr(' songs · ',' שירים · '))+total(seq.map(id=>ids.indexOf(id)))
-   choices()
+   $('#orderTab').textContent=tr('Order','סידור')+' · '+seq.length
+   $('#allSongs').hidden=!order.hidden||seq.length===ids.length
+   choices();keep()
   }
-  function move(i,to){const [id]=seq.splice(i,1);if(to>=0)seq.splice(to,0,id);draw()}
+  function move(i,to){if(i===to){draw();return}snapshot();dirty=true;const [id]=seq.splice(i,1);if(to>=0)seq.splice(to,0,id);draw()}
   order.onclick=e=>{if(e.target.dataset.m!==undefined){const i=+e.target.parentNode.dataset.i,m=+e.target.dataset.m;move(i,m?i+m:-1)}}
   let drag
   order.onpointerdown=e=>{
@@ -112,8 +184,8 @@ const plans=(()=>{
   }
   order.onpointerup=()=>{if(drag){move(drag.i,drag.to);drag=null}}
   order.onpointercancel=()=>{drag=null;draw()}
-  $('#choices').onclick=e=>{const b=e.target.closest('button');if(b){seq.push(ids[+b.dataset.i]);draw()}}
-  $('#allSongs').onclick=()=>{seq.push(...ids.filter(id=>!seq.includes(id)));draw()}
+  $('#choices').onclick=e=>{const b=e.target.closest('button');if(b){snapshot();dirty=true;seq.push(ids[+b.dataset.i]);draw();if(seq.length===ids.length)view(true)}}
+  $('#allSongs').onclick=()=>{snapshot();dirty=true;seq.push(...ids.filter(id=>!seq.includes(id)));draw();view(true)}
   $('#findTrack').oninput=choices
   $('#plansBack').onclick=show
   function commit(copy=false,deleted=false){
@@ -123,7 +195,7 @@ const plans=(()=>{
    const plan={id:copy||!p?crypto.randomUUID():p.id,name,songs:seq,lineup,rev:Math.max(Date.now(),(p?.rev||0)+1),change:crypto.randomUUID(),deleted}
    if(JSON.stringify(plan).length>48000)return alert('This setlist is too long.')
    if(band.active())band.plan(plan);else driveSync.plan(plan)
-   choose(deleted?null:plan.id)
+   dropDraft(draftId);choose(deleted?null:plan.id)
   }
   $('#savePlan').onclick=()=>commit()
   if(p){
@@ -137,9 +209,9 @@ const plans=(()=>{
   const options=items().filter(p=>!p.songs.includes(trk(s)))
   popup('<h2>'+tr('Add to setlist','הוספה לרשימה')+'</h2><p>'+esc(s.title)+'</p><div class="planChoices">'+options.map((p,i)=>'<button class="pickPlan" data-add="'+i+'">'+esc(p.name)+'</button>').join('')+'</div><nav><button id="newPlan" class="primary">'+tr('New setlist','רשימה חדשה')+'</button></nav>')
   $('#newPlan').onclick=()=>compose(null,s)
-  for(const b of modal.querySelectorAll('[data-add]'))b.onclick=()=>{const p=options[+b.dataset.add];compose({...p,songs:p.songs.concat(trk(s))})}
+  for(const b of modal.querySelectorAll('[data-add]'))b.onclick=()=>{const p=options[+b.dataset.add];compose(p,null,p.songs.concat(trk(s)))}
  }
- return {trk,members,rosterKey,show,compose,include,decorate,playable,active,next,can,library}
+ return {hasDraft,trk,members,rosterKey,show,compose,include,decorate,playable,active,next,can,library,choose}
 })()
 function mergePlans(...sources){
  const map=new Map()

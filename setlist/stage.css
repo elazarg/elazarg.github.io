@@ -1,0 +1,120 @@
+/* Library */
+body{--stage-bg:#101716;--action:#bef978;--accent-text:#142818;--warm:#efc28f}
+[data-theme=light] body{--stage-bg:#f5f7f3;--action:#28611d;--accent-text:white;--warm:#864609}
+body,.stage footer{background:var(--stage-bg)}
+.library header{padding-block:10px;gap:6px}
+.library header .brand{width:34px}
+.library header .brand img{width:31px;height:31px}
+#choosePlan{min-height:33px}
+#bandSub{padding:0;min-height:23px;color:var(--sub)}
+#bandSub.unsent{color:var(--warm)}
+.library .miniAdd{background:none;border:none;color:var(--mint);padding:4px;width:40px}
+#tracks .libraryRow{gap:1px;border-color:var(--line)}
+#tracks .libraryRow .song{flex:1;width:auto;grid-template-columns:24px minmax(0,1fr) auto;min-height:69px;gap:7px;padding:10px 1px}
+#tracks .libraryRow .song b{font-weight:650;letter-spacing:-.025em;font-size:clamp(16px,4.6vw,20px)}
+#tracks .libraryRow .song small{font-size:13px;font-weight:450;line-height:1.43;color:var(--sub)}
+#tracks .libraryRow .song .listNote{color:var(--mint);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#tracks .libraryRow .song .pending{color:var(--warm)}
+#tracks .capoHint{font:600 12px system-ui;white-space:nowrap;color:var(--warm)}
+#tracks .trackMore{background:none;display:grid;place-items:center;width:44px;color:var(--sub);line-height:1;padding:0;min-height:48px}
+#tracks .hasNote{color:var(--mint)}
+.ugLink{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;background:var(--tint);border-radius:12px;color:var(--mint);font-size:14px;font-weight:650;text-decoration:none}
+#tracks .ugLink{background:none;min-width:44px;padding:4px;text-align:center;font-size:13px}
+#tracks .songIdea small:empty{display:none}
+#plans.draftAvailable{position:relative}
+#plans.draftAvailable:after{content:"";background:var(--warm);width:7px;height:7px;border-radius:50%;position:absolute;top:6px;right:18%}
+.libraryActions{border-color:var(--line)}
+.libraryActions button,.libraryActions #plans{background:none;color:var(--sub)}
+.libraryActions #plans{background:var(--action);color:var(--accent-text)}
+.libraryActions button:first-child{background:none;color:var(--sub)}
+@media(max-width:370px){#tracks .libraryRow .song{grid-template-columns:minmax(0,1fr) auto;gap:4px}.library header{gap:2px}.library header .brand{display:none}}
+/* New songs */
+#entry input,#entry textarea,#entry select{display:block;width:100%;margin-top:5px;font-size:16px;min-height:44px}
+#entry label{font-size:14px;margin-block:8px;color:var(--label);display:block;min-width:0}
+#entry label small{font-size:12px}
+#entry .row label{flex:1 1 115px}
+#entry textarea{height:105px;min-height:85px;resize:vertical;font:16px/1.35 system-ui}
+#entry nav{gap:6px;margin:10px 0}
+#entry nav button,#alternateAdds button{flex:1;padding:9px 6px;font-size:14px}
+#alternateAdds{margin:4px 0}
+#entry summary,details summary{cursor:pointer}
+#entry summary{padding:12px 0;min-height:44px;font-size:15px;color:var(--sub)}
+#entry .stickyActions{bottom:0;background:var(--surface);padding:9px 0}
+.inlineNote,.cueCard{padding:12px;background:var(--tint);border-radius:12px;color:var(--label);overflow-wrap:anywhere}
+.ideaPage{margin:6dvh auto;max-width:540px;overflow-wrap:anywhere;text-align:center}
+.ideaPage .cueCard{font-size:1.4em;font-weight:620;line-height:1.45;text-align:start;padding:20px;margin:20px 0;white-space:pre-wrap}
+.ideaStage footer .ideaControl{flex:1}
+.ideaStage #sheet article{padding-bottom:0}
+.ideaStage #emptyVocals{display:none}
+/* Performance */
+#pausedBar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;min-height:49px;border-bottom:1px solid var(--line)}
+#pausedBar button{min-height:44px;padding:6px 4px;background:none;border:0;color:var(--mint);font-size:14px}
+#pausedTitle{font-size:16px;font-weight:650;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:center}
+.scrolling #pausedBar{display:none}
+.stage #bpm{font-size:14px;border:0;color:var(--sub);padding-inline:5px}
+.stage #menu{color:var(--label);border:0;background:var(--soft)}
+.stage footer #play{min-width:50px;height:48px}
+#panel .panelhead{border:0;padding:0;margin:0}
+#panel .easyRow{margin-top:3px;gap:10px}
+#panel .easyRow .row{position:relative;margin-top:19px}
+#panel .easyRow .row:before{content:attr(data-label);position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:12px;font-weight:530;color:var(--sub);line-height:19px}
+#panel>.row:not(.panelhead){display:flex;gap:6px}
+#panel .media,#panel>nav{margin-block:7px}
+#panel summary{min-height:43px;padding:11px 0;font-size:14px}
+#panel #extras{margin-top:8px}
+#panel #extras[open]{padding-bottom:15px}
+#panel #extras #editSong{width:100%}
+#panel #details{font-size:14px;line-height:1.45}
+#panel .shortCue{font-size:14px}
+#panel.noGuitar :is(.shapeList,.tools,#showShapes,.extrasRow,#showChords,#details),.ideaStage #panel :is(#downloadChart,#sourceEdit,.fitOptions,.singerChoice,#riffs){display:none}
+#panel.noGuitar .easyRow{grid-template-columns:1fr}
+.speedStep{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center}
+#mult{font-size:23px;font-weight:680}
+@media(orientation:landscape) and (max-height:500px){
+ #panel{width:min(405px,64vw);margin:auto 5px auto auto;max-height:96dvh;border-radius:18px}
+ #panel .panelhead{top:-9px}#panel .easyRow{margin-top:0}
+ #panel .media,#panel>nav{margin-block:4px}
+ #panel #extras{margin-top:4px}
+ #pausedBar{min-height:44px}
+}
+@media(max-width:370px){#panel .easyRow>.row{grid-template-columns:42px 1fr 42px;padding-inline:0}#panel .easyRow{gap:4px}#panel .easyRow #font{font-size:12px}#panel .easyRow b{font-size:13px}}
+/* Setlists */
+.draftCaption{display:block;color:var(--sub);font-size:13px;margin-block:5px}
+.drafts{margin-block:12px;border-block:1px solid var(--line);padding-block:10px}
+.drafts .row{margin-top:6px}
+.resumePlan{flex:1;text-align:start;color:var(--mint);overflow-wrap:anywhere}
+.planTabs{gap:5px;margin-top:8px}
+.planTabs button{flex:1;font-size:14px}
+.planTabs button[aria-pressed=true]{background:var(--tint);color:var(--mint);border:1px solid var(--mint)}
+#modal .planStats{display:flex;align-items:center;gap:6px;min-height:44px;margin:5px 0}
+.planStats small{flex:1}
+.planStats button{font-size:13px;padding-inline:9px}
+#pickSongs #findTrack{position:sticky;top:-18px;z-index:2;margin-block:8px;background:var(--well)}
+#modal #order .pickRow button{width:44px;min-width:44px;min-height:44px;padding:0;color:var(--sub)}
+#modal #order .pickRow button.handle{color:var(--mint)}
+.pickRow{gap:0}
+#modal .planFoot{background:var(--surface);z-index:3;gap:6px}
+#modal .planFoot button{padding-inline:9px}
+#choices:after{content:"";height:22px}
+#modal:has(#planName){width:min(610px,calc(100vw - 12px));padding-inline:13px}
+#modal:has(#planName) h2{margin:7px 0 12px}
+#modal:has(#planName) #planName{min-height:44px}
+#modal #team summary{padding:9px 0;min-height:38px}
+#modal #order{margin-bottom:8px}
+#modal:has(#planName) .close{min-width:44px}
+
+#panel>.quickActions.row{width:calc(66.66% - 2px);position:relative;z-index:1;margin:0}
+#panel>.quickActions.row button{flex:1 1 0;min-width:0;white-space:nowrap}
+#panel #extras{margin-top:-44px;border:0}
+#panel #extras>summary{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:12px;margin-inline-start:auto;width:calc(33.33% - 4px);font-size:14px;text-align:center;background:var(--soft);padding:0;height:44px;color:var(--label)}
+#panel #extras>summary::-webkit-details-marker{display:none}
+#panel #extras>summary:after{content:"⌄";line-height:1}
+#panel #extras[open]>summary{background:var(--tint);color:var(--mint)}
+#panel #extras[open]>summary:after{content:"⌃"}
+#panel .panelhead{z-index:4}
+#panel::backdrop{background:#0005}
+#panel:has(#extras[open])::backdrop{background:#0009}
+#panel .easyRow>.row{min-width:0}
+#panel #pageTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel>.quickActions.row button{padding-inline:3px}
+#entrySetup[open] summary{color:var(--mint)}

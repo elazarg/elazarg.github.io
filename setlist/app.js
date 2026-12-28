@@ -5,12 +5,16 @@ document.documentElement.lang=he?'he':'en'
 document.documentElement.dir=he?'rtl':'ltr'
 function language(){localStorage.setItem('setlist-language',he?'en':'he');location.reload()}
 const $=s=>document.querySelector(s), main=$('main'), modal=$('#modal'), chart=$('#chart')
+// A legal ChordPro comment keeps chartless songs readable by older sync clients.
+const pendingChart='{comment: Chart pending}'
+function hasPage(s){return !!s?.text?.trim()&&s.text!==pendingChart}
+function hasGuitar(s){return hasPage(s)&&(chartChords(s).length>0||s.body?.includes('{start_of_tab}'))}
 const defaults=[
  ['Dangerous Woman','Ariana Grande',134,236,3],['Supergirl','Reamonn',116,246],['Umbrella','Rihanna',87,276],['Wild Horses','The Rolling Stones',70.5,343],['Let It Go','Idina Menzel · Frozen',137,225],["How Far I’ll Go","Auliʻi Cravalho · Moana",84,163]
 ].map(([title,artist,bpm,seconds,meter=4],id)=>({title,artist,bpm,seconds,meter,id}))
 const key='setlist-v1', esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
-let list=JSON.parse(localStorage.getItem(key)||'null')||defaults, song, offline=false, installEvent
+let list=JSON.parse(localStorage.getItem(key)||'null')||defaults.map(s=>({...s})), song, offline=false, installEvent
 function save(){try{if(band.active())return band.save();driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
 function status(){if($('#status')){const t=offline?tr('Offline ready','זמין אופליין'):tr('Not cached','ללא אישור מטמון');$('#status').textContent=offline?'●':'○';$('#status').title=t;$('#status').setAttribute('aria-label',t);if($('#offlineDetail'))$('#offlineDetail').textContent=t}}
 if('serviceWorker' in navigator && location.protocol!='file:'){
@@ -28,17 +32,17 @@ const picks=[
  ['misc-cartoons/moana-how-far-ill-go-chords-1899528',1]
 ]
 function recommendation(s,compact=false){
- const i=defaults.findIndex(d=>d.title===s.title&&d.artist===s.artist)
- if(i<0)return ''
- const [slug,v]=picks[i],label='Ultimate Guitar · '+s.title+' · V'+v
- return '<a dir="ltr" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label)+'" title="'+esc(label)+'" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:54px;border-radius:10px;background:#263329;text-decoration:none;font:bold 14px Arial;padding:6px" href="https://tabs.ultimate-guitar.com/tab/'+slug+'">'+(compact?'UG ↗':'Ultimate Guitar · Chords · V'+v+' ↗')+'</a>'
+ const i=defaults.findIndex((d,k)=>picks[k]&&d.title===s.title&&d.artist===s.artist)
+ const url=i>=0?'https://tabs.ultimate-guitar.com/tab/'+picks[i][0]:'https://www.ultimate-guitar.com/search.php?search_type=title&value='+encodeURIComponent((s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'")).trim())
+ const label=(i>=0?'Ultimate Guitar · V'+picks[i][1]:tr('Search Ultimate Guitar','חיפוש ב־Ultimate Guitar'))+' · '+s.title
+ return '<a class="ugLink" dir="ltr" target="_blank" rel="noopener noreferrer" aria-label="'+esc(label)+'" title="'+esc(label)+'" href="'+esc(url)+'">'+(compact?'UG ↗':i>=0?'Ultimate Guitar · V'+picks[i][1]+' ↗':tr('Search Ultimate Guitar ↗','חיפוש ב־Ultimate Guitar ↗'))+'</a>'
 }
 function home(){
  takes.stop()
- stop();song=null;window.scrollTo(0,0)
+ rememberLine();stop();song=null;window.scrollTo(0,0)
  main.className='library'
  main.innerHTML=`<header><div class="brand row" dir="ltr"><img src="192.png" alt="">SETLIST</div><span id="status" class="green"></span><button id="searchToggle" aria-label="${tr('Search songs','חיפוש שירים')}"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button><button id="drive" onclick="driveSync.click()">Drive</button><button id="more" aria-label="${tr('Settings','הגדרות')}">•••</button></header>
- <div class="hero row"><div><h1>${tr('My library','הספרייה שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(s=>s.text).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
+ <div class="hero row"><div><h1>${tr('My library','הספרייה שלי')}</h1><small>${list.length}${tr(' songs · ',' שירים · ')}${list.filter(hasGuitar).length}${tr(' ready',' עם אקורדים')}</small></div><button class="primary" onclick="edit(-1)">${tr('＋ New song','＋ שיר חדש')}</button></div>
  <input id="songFilter" hidden type="search" placeholder="${tr('Search title or artist','חיפוש לפי שם או אמן')}"><section id="tracks">${list.map((s,i)=>`<div class="row" dir="ltr"><button style="min-width:0" dir="ltr" class="song" data-track="${i}" onclick="openSong(${i})"><span class="num">${String(i+1).padStart(2,'0')}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span><span class="tempo">${s.speed||s.bpm} BPM<small dir="auto">${s.text?tr('<span class="green">Play ▶</span>','<span class="green">לנגינה ◀</span>'):tr('Add chart','＋ אקורדים')}</small></span></button><button class="trackMore" aria-label="${tr('Options for ','אפשרויות עבור ')+esc(s.title)}" onclick="songActions(${i})">•••</button></div>`).join('')}
  </section><nav class="libraryActions"><button onclick="$('#files').click()">${tr('Import charts','ייבוא דפים')}</button><button id="plans" class="primary">${tr("Setlists","רשימות")}</button><button id="share" onclick="band.open()">${tr('Band','להקה')}</button></nav>
  <input hidden id="files" multiple type="file" accept="${formats}" onchange="batch([...this.files]);this.value=''">
@@ -62,56 +66,102 @@ function install(){
  popup(he?'<h2>התקנה בטלפון</h2><p>ב־iPhone פתחו ב־Safari ובחרו שיתוף ← הוספה למסך הבית.</p><p>באנדרואיד פתחו ב־Chrome ובחרו בתפריט ⋮ התקנת אפליקציה או הוספה למסך הבית.</p><p>פתחו מהסמל עם אינטרנט, המתינו לסימון הירוק ״זמין אופליין״ ואז בדקו במצב טיסה. כדאי לייבא את הסט אחרי ההתקנה.</p>':'<h2>Install Setlist</h2><p>On iPhone, open Safari → Share → Add to Home Screen.</p><p>On Android, open Chrome → ⋮ → Install app or Add to Home screen.</p><p>Launch once online and wait for Offline ready. Import your backup on the installed app.</p>')
 }
 if(location.hash==='#stage')history.replaceState({},'',location.pathname)
-function openSong(i){if($('#tracks'))listTop=$('#tracks').scrollTop;if(!list[i].text)return edit(i); if(!song)history.pushState({},'','#stage');stage(i)}
+function openSong(i){if($('#tracks'))listTop=$('#tracks').scrollTop;if(!hasPage(list[i])&&!song)return songActions(i); if(!song)history.pushState({},'','#stage');stage(i)}
 window.onpopstate=()=>{modal.close();chart.close();home()}
 function edit(i){
- if(band.active()&&(i>=0||!band.canEdit()))return
+ const fresh=i<0,s=list[i]||{title:'',artist:'',bpm:100,seconds:180,meter:4}
+ if(band.active()&&(!band.canEdit()||hasGuitar(s)))return
  stop()
- const s=list[i]||{title:'',artist:'',bpm:100,seconds:180,meter:4}
- popup(`<h2>${esc(s.title)||tr('New song','שיר חדש')}</h2>${recommendation(s)||(s.title?'<a target="_blank" rel="noreferrer" href="https://www.ultimate-guitar.com/search.php?search_type=title&amp;value='+encodeURIComponent(s.artist.split(' · ')[0]+' '+s.title.replaceAll('’',"'"))+'">'+tr('Search Ultimate Guitar ↗','חיפוש ב־Ultimate Guitar ↗')+'</a>':'')}<nav>${s.text?'<button type="button" id="exportCho">ChordPro ↓</button>':'<button type="button" id="paste" class="primary">'+tr("Paste & play","הדבקה ונגינה")+'</button>'}<button type="button" id="pickFile">${tr("Open file","פתיחת קובץ")}</button></nav><form>
- <div class="row"><label>${tr('Title','שם השיר')}<input dir="auto" required name="title" value="${esc(s.title)}"></label><label>${tr('Artist','מבצע')}<input name="artist" dir="auto" value="${esc(s.artist)}"></label></div>
+ const adding=!fresh&&!hasPage(s)
+ const heading=fresh?tr('Add song','הוספת שיר'):adding?tr('Add chart','הוספת אקורדים'):tr('Song details','פרטי שיר')
+ const cue=!hasPage(s)&&!fresh?noteRow(s)[2]:''
+ popup(`<h2>${heading}</h2>
+ <form id="entry">
+ <div class="row"><label>${tr('Title','שם השיר')}<input dir="auto" required maxlength="400" name="title" value="${esc(s.title)}"></label><label>${tr('Artist','מבצע')}<input name="artist" maxlength="400" dir="auto" value="${esc(s.artist)}"></label></div>
+ ${fresh?'<label>TL;DR <small>'+tr('Optional · a quick cue or a few chords','לא חובה · רמז או כמה אקורדים')+'</small><input dir="auto" name="cue" maxlength="160" placeholder="'+tr('What should we remember?','מה חשוב לזכור?')+'"></label>':cue?'<p class="inlineNote" dir="auto">'+esc(cue)+'</p>':''}
+ ${fresh?'<small>'+tr('A title is enough. Add the chart now or later.','מספיק שם. אפשר להוסיף אקורדים עכשיו או בהמשך.')+'</small>':!hasGuitar(s)?recommendation(s):''}
+ <nav>${s.text?'<button type="button" id="exportCho">ChordPro ↓</button>':'<button type="button" id="paste">'+tr("Paste chart","הדבקת דף")+'</button>'}<button type="button" id="pickFile">${tr("Open file","פתיחת קובץ")}</button></nav>
+ <label>${tr('Chart','דף אקורדים')}${fresh?' · '+tr('optional','לא חובה'):''}<textarea name="text" dir="ltr" spellcheck="false" ${fresh?'':'required'} placeholder="${tr('Paste lyrics, chords or ChordPro','הדביקו מילים, אקורדים או ChordPro')}">${esc(s.text)}</textarea></label>
+ <details id="entrySetup"><summary>${tr('Tempo, length & chart capo','קצב, משך וקאפו')}</summary>
  <div class="row"><label>BPM<input type="number" name="bpm" required min="20" max="400" step=".1" value="${s.bpm}"></label><label>${tr('Length (m:ss)','משך (דק׳:שנ׳)')}<input dir="ltr" name="duration" required pattern="[0-9]+:[0-5][0-9]" value="${fmt(s.seconds)}"></label><label>${tr('Beats / bar','פעימות בתיבה')}<input type="number" name="meter" min="1" max="16" required value="${s.meter}"></label></div>
- <div class="row"><label>${tr('Chart capo','קאפו במקור')}<select name="baseCapo" style="display:block;width:100%"><option value="">${tr('From source','לפי המקור')}</option>${Array.from({length:12},(_,k)=>'<option value="'+k+'" '+(s.baseCapo===String(k)?'selected':'')+'>'+k+'</option>').join('')}</select></label><small style="flex:2">${tr('Set this if the original omits the capo. The stage capo changes shapes while preserving pitch.','למילוי כשהקאפו חסר במקור. הקאפו במסך הנגינה משנה את האצבוע ושומר על גובה הצליל.')}</small></div>
- <label>${tr('Source chart','דף אקורדים')}<textarea name="text" dir="ltr" spellcheck="false" required placeholder="${tr('Paste a chord sheet or ChordPro','הדביקו דף אקורדים או ChordPro')}">${esc(s.text)}</textarea></label>
- <select name="mode"><option value="page">${tr('Scroll by length','גלילה לפי משך')}</option><option value="bars" ${s.mode==='bars'?'selected':''}>${tr('Bars by BPM','תיבות לפי BPM')}</option></select><input hidden type="file" id="txt" accept="${formats}">
- <p>${tr('For bar timing use | between bars and write repeats in full. Use [Verse] or [Chorus] on separate lines.','במצב תיבות, הפרידו תיבות בסימן | וכתבו כותרות כמו [Verse] בשורה נפרדת. כל תיבה נמשכת לפי מספר הפעימות שהוגדר. יש לכתוב חזרות במלואן.')}</p>
- <nav><button class="primary">${tr('Format & play','שמירה ונגינה')}</button><button type="button" onclick="modal.close()">${tr('Cancel','ביטול')}</button></nav></form>`)
- const f=$('form')
- if(band.active()){
- 
- modal.querySelector('h2').textContent=tr('New band song','שיר חדש ללהקה')
- $('#paste').textContent=tr('Paste chart','הדבקת אקורדים')
- $('#modal form .primary').textContent=tr('Add to band','הוספה ללהקה')
+ <label>${tr('Chart capo','קאפו במקור')}<select name="baseCapo"><option value="">${tr('From source','לפי המקור')}</option>${Array.from({length:12},(_,k)=>'<option value="'+k+'" '+(s.baseCapo===String(k)?'selected':'')+'>'+k+'</option>').join('')}</select></label>
+ <select name="mode"><option value="page">${tr('Scroll by length','גלילה לפי משך')}</option><option value="bars" ${s.mode==='bars'?'selected':''}>${tr('Bars by BPM','תיבות לפי BPM')}</option></select>
+ <small>${tr('Use | between timed bars. Set the source capo if the chart omits it.','לתזמון לפי תיבות הפרידו ב־|. הגדירו קאפו אם חסר במקור.')}</small></details>
+ <input hidden type="file" id="txt" accept="${formats}">
+ <div class="stickyActions row"><button class="primary">${band.active()?fresh?tr('Add to band','הוספה ללהקה'):tr('Save to band','שמירה ללהקה'):tr('Save song','שמירה')}</button></div></form>
+ <nav id="alternateAdds"></nav>`)
+ const f=$('#entry'),el=f.elements
+ if(band.active()&&!fresh)el.title.readOnly=el.artist.readOnly=true
+ f.addEventListener('invalid',e=>{if(e.target.closest('details'))$('#entrySetup').open=true},true)
+ if(fresh){
+  if(band.active()){
+   $('#alternateAdds').innerHTML='<button id="copyPrivate">'+tr('Copy from my library','העתקה מהספרייה שלי')+'</button>'
+   $('#copyPrivate').onclick=band.addPrivate
+  }else{
+   $('#alternateAdds').innerHTML='<button id="importSongs">'+tr('Import multiple files','ייבוא קבצים מרובים')+'</button>'
+   $('#importSongs').onclick=()=>{modal.close();$('#files').click()}
+  }
  }
  if($('#exportCho'))$('#exportCho').onclick=()=>exportSong(i)
- if($('#paste'))$('#paste').onclick=()=>pasteInto(i)
+ if($('#paste'))$('#paste').onclick=async()=>{
+  try{const value=await navigator.clipboard.readText();if(f.isConnected&&value.trim())fillText(value)}
+  catch{el.text.focus()}
+ }
  $('#pickFile').onclick=()=>$('#txt').click()
  $('#txt').onchange=async e=>{
- const file=e.target.files[0];if(!file)return
- const btn=$('#pickFile');btn.textContent=tr('Reading…','קורא…')
- try{
- let text=await readFile(file)
- if(!f.isConnected)return
- fillText(text,file.name)
- if(scanned.has(file))btn.textContent=tr('Review scan','בדיקת סריקה')
- else if(!s.text&&i>=0&&chartChords(prepare({},text,true)).length)f.requestSubmit()
- }catch{alert(tr('Cannot read file. Try text or an image.','לא ניתן לפענח את הקובץ.'))}
- finally{if(!scanned.has(file))btn.textContent=tr('Open file','פתיחת קובץ')}
+  const file=e.target.files[0];if(!file)return
+  const btn=$('#pickFile');btn.textContent=tr('Reading…','פענוח…')
+  const submit=f.querySelector('.primary');submit.disabled=true
+  try{
+   const text=await readFile(file)
+   if(!f.isConnected)return
+   fillText(text,file.name)
+   if(scanned.has(file))btn.textContent=tr('Review scan','בדיקת סריקה')
+  }catch{alert(tr('Cannot read file. Try text or an image.','לא ניתן לפענח את הקובץ.'))}
+  finally{submit.disabled=false;if(!scanned.has(file))btn.textContent=tr('Open file','פתיחת קובץ')}
  }
  f.onsubmit=e=>{
- e.preventDefault();let a=Object.fromEntries(new FormData(f)),[m,sec]=a.duration.split(':').map(Number)
- if(!a.text.trim()||!a.title.trim()||!(m*60+sec))return alert(tr('Enter a title, duration and chart.','צריך למלא שם, משך ודף אקורדים'))
- if(a.mode==='bars'&&!a.text.includes('|'))return alert(tr('Separate bars using |','יש לסמן תיבות באמצעות |'))
- if(band.active()&&a.text.length>49000)return alert(tr('Chart exceeds 49,000 characters.','הדף ארוך מדי.'))
- if(i<0)i=list.length
- let next={...s,...a,bpm:+a.bpm,meter:+a.meter,seconds:m*60+sec,speed:s.bpm===+a.bpm?s.speed:null}
- try{
- const baseChanged=(s.baseCapo||'')!==a.baseCapo
- if(baseChanged)delete next.capo
- if(!s.edited||s.text!==a.text||baseChanged){prepare(next,a.text,!s.text||s.text!==a.text||baseChanged);delete next.edited}
- }catch{return alert(tr("Empty chart","דף ריק"))}
- if(band.active())return band.add([next])
- list[i]=next;save();modal.close();openSong(i)
+  e.preventDefault()
+  const a=Object.fromEntries(new FormData(f)),[m,sec]=a.duration.split(':').map(Number)
+  const reminder=(a.cue||'').trim();delete a.cue
+  a.title=a.title.trim();a.artist=a.artist.trim();a.text=a.text.trim()
+  if(!a.title||!(m*60+sec)||(!fresh&&!a.text))return alert(tr('Check title, duration and chart.','בדקו את השם, משך השיר והדף.'))
+  if(a.text&&a.mode==='bars'&&!a.text.includes('|'))return alert(tr('Separate timed bars with |','יש לסמן תיבות באמצעות |'))
+  if(band.active()&&a.text.length>49000)return alert(tr('Chart exceeds 49,000 characters.','הדף ארוך מדי.'))
+  const next={...s,...a,bpm:+a.bpm,meter:+a.meter,seconds:m*60+sec,speed:s.bpm===+a.bpm?s.speed:null}
+  if(fresh){
+   i=-1
+   const j=list.findIndex(v=>v.title.toLowerCase()===a.title.toLowerCase()&&v.artist.toLowerCase()===a.artist.toLowerCase()&&!hasPage(v))
+   if(j>=0){
+    if(!confirm(tr('A song with this name is waiting for a chart. Use that entry?','קיים שיר ללא אקורדים. להשתמש בו?')))return
+    if(reminder&&noteRow(list[j])[2]&&reminder!==noteRow(list[j])[2]&&!confirm(tr('Replace its existing short cue?','להחליף את הרמז הקיים?')))return
+    i=j;Object.assign(next,{id:list[j].id,uid:list[j].uid,insights:list[j].insights})
+   }
+  }
+  if(!a.text){
+   Object.assign(next,{text:'',body:'',listed:true,mode:'page'})
+  }else{
+   try{
+    const baseChanged=(s.baseCapo||'')!==a.baseCapo
+    if(baseChanged||adding)delete next.capo
+    if(!s.edited||s.text!==a.text||baseChanged){
+     prepare(next,a.text,!s.text||s.text!==a.text||baseChanged);delete next.edited
+     if(!hasPage(next)||next.body===pendingChart)throw Error()
+    }
+   }catch{return alert(tr('Empty chart','דף ריק'))}
+  }
+  if(band.active()){
+   if(i<0)return band.add([next],reminder)
+   if(a.text&&!band.revise(list[i],next.body,next))return
+   if(reminder){const row=noteRow(list[i]);row[2]=reminder;if(!band.updateRow('Insights',row))return}
+   modal.close();if(song)stage(i);else home();return
+  }
+  if(i<0)i=list.length
+  if(reminder){const row=noteRow(next);row[2]=reminder;next.insights=row}
+  list[i]=next;save();modal.close()
+  if(fresh&&plans.active()&&!plans.playable().includes(i))plans.choose()
+  if(next.text)openSong(i)
+  else{home();$('#tracks .song[data-track="'+i+'"]')?.scrollIntoView({block:'nearest'})}
  }
 }
 const sharp='C C# D D# E F F# G G# A A# B'.split(' '),flat='C Db D Eb E F Gb G Ab A Bb B'.split(' ')
@@ -141,7 +191,7 @@ function chooseCapo(song){
 }
 function stage(i){
  if(song&&song!==list[i])takes.stop()
- stop();song=list[i];pos=0;window.scrollTo(0,0)
+ rememberLine();stop();song=list[i];pos=0;window.scrollTo(0,0)
  main.className='stage'
  main.innerHTML=`<dialog id="panel">
  <div class="row panelhead"><button id="backSet">${tr('‹ Songs','שירים ›')}</button><strong dir="auto" id="pageTitle">${esc(song.title)}</strong><button aria-label="Close" onclick="$('#panel').close()">✕</button></div>
@@ -159,7 +209,7 @@ function stage(i){
  </dialog><dialog id="jumpList"><button class="close" onclick="$('#jumpList').close()">✕</button><h2>${tr('Sections','חלקים')}</h2><div id="parts" dir="ltr"></div></dialog>
  <div id="sheet" dir="ltr"><article></article></div>
  <footer dir="ltr"><div><button id="play" aria-label="${tr('Start or pause scrolling','גלילה ועצירה')}" class="primary">▶</button><div class="progress"><input id="seek" aria-label="${tr('Position','מיקום')}" type="range" min="0" max="10000" value="0"><span id="time"></span></div><button id="bpm"></button><button id="menu" aria-label="${tr('Song controls','כלי שיר')}">•••</button></div></footer>`
- panelUI();performanceOptions(i)
+ panelUI();performanceOptions(i);playerUI(i)
  $('#showShapes').onclick=()=>{
  const names=songShapes()
  const special=names.find(c=>c.includes('/')||c.includes('m7b5'))||names.find(c=>/sus|add|#|b|^B|^F|^Cm/.test(c))
@@ -169,7 +219,7 @@ function stage(i){
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
  $('#spell').onchange=e=>{song.spell=e.target.value;render()}
  $('#capo').onchange=e=>{song.capo=+e.target.value;render()}
- $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);render()}
+ $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);changeRate(1);render()}
  $('#play').onclick=toggle
  $('#seek').oninput=e=>{pos=e.target.value/10000;sync();paint()}
  $('#bpm').onclick=tempo
@@ -177,7 +227,7 @@ function stage(i){
  bindStage(i)
  sheet.addEventListener('scroll',highlightSection)
  sheet.onscroll=()=>{if(!running&&Math.abs(sheet.scrollTop-previous)>1){pos=sheet.scrollTop/Math.max(1,sheet.scrollHeight-sheet.clientHeight);paint(false)}}
- render()
+ render();restoreLine()
 }
 function render(){
  offset=(song.sourceCapo||0)+(song.shift||0)-(song.capo||0)
@@ -186,9 +236,9 @@ function render(){
  names=song.spell==='flat'||song.spell!=='sharp'&&[1,3,5,8,10].includes(tonic)?flat:sharp
  $('#shift').textContent=(song.shift>0?'+':'')+(song.shift||0)
  $('#spell').value=song.spell||'auto';$('#capo').value=song.capo||0
- $('#bpm').textContent=(song.speed||song.bpm)+' BPM'
+ $('#bpm').textContent=rateLabel()
  $('#sheet').style.fontSize=device.size(song)+'px'
- $('article').innerHTML=page();refreshPanel()
+ $('article').innerHTML=hasPage(song)?page():ideaPage();refreshPanel()
  applySingerView()
  $('#showShapes').disabled=!$('article .ch')
  fitRows()
@@ -199,10 +249,10 @@ function render(){
  $('#jumpList').close();goToLine(sections[+b.dataset.index])}
  bars=[...document.querySelectorAll('.bar')];save();resize();sync()
 }
-function resize(){if(!song)return
+function resize(){if(!song||!$('#sheet'))return
  paint();highlightSection()}
 window.addEventListener('resize',()=>{if(song){fitRows();resize()}})
-function duration(){return (bars.length?bars.length*song.meter*60:song.seconds*song.bpm)/(song.speed||song.bpm)}
+function duration(){return (bars.length?bars.length*song.meter*60/song.bpm:song.seconds)/scrollRate()}
 function sync(){start=performance.now()-pos*duration()*1000}
 function paint(scroll=true){
  let sheet=$('#sheet'),y=(sheet.scrollHeight-sheet.clientHeight)*pos
@@ -216,21 +266,15 @@ function paint(scroll=true){
 }
 function tick(){if(!running)return;pos=Math.min(1,(performance.now()-start)/1000/duration());paint();if(pos>=1)stop();else frame=requestAnimationFrame(tick)}
 function stop(){
- running=false;cancelAnimationFrame(frame);lock?.release();lock=null
+ main.classList.remove('scrolling');running=false;cancelAnimationFrame(frame);lock?.release();lock=null
  if($('#play'))$('#play').textContent='▶'
 }
 async function toggle(){
+ if(!hasPage(song))return
  if(running)return stop()
  if(pos>=1)pos=0
- running=true;$('#play').textContent='Ⅱ';sync();tick()
+ main.classList.add('scrolling');running=true;$('#play').textContent='Ⅱ';sync();tick()
  try{let l=await navigator.wakeLock.request('screen');if(running)lock=l;else l.release()}catch{}
-}
-function tempo(){
- popup(`<h2>${tr('Scroll tempo','קצב גלילה')}</h2><div class="row" dir="ltr"><button id="slow">−</button><input id="rate" aria-label="BPM" type="number" step=".1" min="20" max="400"><button id="fast">＋</button></div><nav><button id="tap">${tr('Tap tempo','הקשת קצב')}</button><button id="orig">${tr('Original ·','מקורי ·')} ${song.bpm}</button><button class="primary" onclick="modal.close()">${tr('Done','סיום')}</button></nav><p>${tr('Tempo is saved for this song. Capo changes chord shapes while keeping concert pitch.','הקצב נשמר לשיר הזה. קאפו משנה את צורות האקורדים תוך שמירה על גובה הצליל של הלהקה.')}</p>`)
- const rate=$('#rate');rate.value=song.speed||song.bpm
- function set(v){if(v>=20&&v<=400){song.speed=+v;rate.value=v;$('#bpm').textContent=v+' BPM';sync();paint();save()}}
- rate.onchange=()=>set(+rate.value);$('#slow').onclick=()=>set(+rate.value-1);$('#fast').onclick=()=>set(+rate.value+1);$('#orig').onclick=()=>set(song.bpm)
- let taps=[];$('#tap').onclick=()=>{let t=performance.now();if(t-taps.at(-1)>3000)taps=[];taps.push(t);if(taps.length>6)taps.shift();if(taps.length>1)set(Math.round(60000*(taps.length-1)/(t-taps[0])))}
 }
 document.onkeydown=e=>{if(song&&!$('dialog[open]')&&e.code==='Space'&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();toggle()}}
 migrate();home();driveSync.init();band.init()

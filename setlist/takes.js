@@ -74,7 +74,12 @@ const takes=(()=>{
    recorder.start(1000);recording={recorder,stream}
    tick();timer=setInterval(tick,500)
    modal.close();$('#panel')?.close()
-   if(song!==s)openSong(list.indexOf(s))
+   if(song!==s){
+    const index=list.indexOf(s)
+    if(index<0){stop();return}
+    if(hasPage(s))openSong(index)
+    else{listTop=$('#tracks').scrollTop;history.pushState({},'','#stage');stage(index)}
+   }
    document.body.append(pill)
   }catch(e){
    stream?.getTracks().forEach(t=>t.stop())

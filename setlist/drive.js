@@ -47,10 +47,12 @@ const driveSync=(()=>{
   if(band.active())return
   let changed=false
   for(const s of list){
-   if(!safe(s))continue
+   if(s.listed)songId(s)
+   const record=s.listed&&!hasPage(s)?{...s,text:pendingChart,body:pendingChart}:s
+   if(!safe(record))continue
    const id=songId(s),old=state.records[id]
-   if(old&&encode(old.song)===encode(s))continue
-   state.records[id]={rev:old?Math.max(Date.now(),old.rev+1):1,by:state.device,song:JSON.parse(encode(s))}
+   if(old&&encode(old.song)===encode(record))continue
+   state.records[id]={rev:old?Math.max(Date.now(),old.rev+1):1,by:state.device,song:JSON.parse(encode(record))}
    if(!old)state.records[id].rev=owner?Date.now():1
    changed=true
   }
@@ -106,7 +108,8 @@ const driveSync=(()=>{
   const copy=list.slice()
   for(const [id,r] of incoming){
    const i=copy.findIndex(s=>songId(s)===id),item=JSON.parse(encode(r.song))
-   if(!item.edited||!item.body)prepare(item,item.text,false)
+   if(item.text===pendingChart){item.listed=true;item.text=item.body=''}
+   else if(!item.edited||!item.body)prepare(item,item.text,false)
    if(i>=0)copy[i]=item;else copy.push(item)
   }
   localStorage.setItem(key,encode(copy))

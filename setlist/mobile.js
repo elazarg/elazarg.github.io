@@ -5,17 +5,19 @@ function mediaLinks(s){
  return '<div class="media" dir="ltr"><a target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/search/'+q+'">Spotify ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+q+'">YouTube ↗</a></div>'
 }
 function songActions(i){
- if(list[i].text){
-  const s=list[i]
-  popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>'+(plans.can()?'<button id="adjust">'+tr('Edit chart','עריכת דף')+'</button><button id="toPlan">'+tr('Add to setlist','הוספה לרשימה')+'</button>':'')+'</nav>'+(band.active()?'':recommendation(s)))
-  attachTools(s,modal)
-  if($('#adjust'))$('#adjust').onclick=()=>{modal.close();arrangeChart(i)}
-  if($('#toPlan'))$('#toPlan').onclick=()=>plans.include(s)
-  return
- }
- const s=list[i]
- popup('<h2 dir="auto">'+esc(s.title)+'</h2><p dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav><button onclick="modal.close();edit('+i+')">'+tr('Edit','עריכה')+'</button>'+(s.text?'<button class="primary" onclick="modal.close();openSong('+i+')">'+tr('Play','נגינה')+'</button>':'')+'</nav>'+recommendation(s))
+ const s=list[i],can=plans.can(),chart=hasPage(s)
+ const link=hasGuitar(s)&&band.active()?'':recommendation(s)
+ const play=chart?'<button class="primary" id="startSong">'+tr('Play','נגינה')+'</button>':noteRow(s)[2]?'<button id="startSong">'+tr('Show cue','הצגת רמז')+'</button>':''
+ const editButton=can?'<button id="adjust" '+(!chart?'class="primary"':'')+'>'+(hasGuitar(s)?tr('Edit chart','עריכת דף'):chart?tr('Add chords','הוספת אקורדים'):tr('Add chart','הוספת דף'))+'</button><button id="toPlan">'+tr('Add to setlist','הוספה לרשימה')+'</button>':''
+ popup('<h2 dir="auto">'+esc(s.title)+'</h2><p class="subtitle" dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav>'+play+editButton+'</nav>'+link)
  attachTools(s,modal)
+ if($('#startSong'))$('#startSong').onclick=()=>{
+  modal.close()
+  if(chart)return openSong(i)
+  listTop=$('#tracks').scrollTop;history.pushState({},'','#stage');stage(i)
+ }
+ if($('#adjust'))$('#adjust').onclick=()=>{if(!hasGuitar(s))edit(i);else{modal.close();arrangeChart(i)}}
+ if($('#toPlan'))$('#toPlan').onclick=()=>plans.include(s)
 }
 function hold(target,fn){
  let start,timer,swallow=0
@@ -59,6 +61,7 @@ function homeTools(){
 }
 function menu(){
  if(!song)return
+ $('#extras').open=false
  sheetDialog('#panel')
 }
 function goToLine(node,play=false){
@@ -88,6 +91,7 @@ function bindStage(i){
  $('#font').onclick=()=>sizeAt(device.def(),sheet.clientHeight*.32,true)
  $('#shapesList').onclick=e=>{if(e.target.dataset.c)diagram(e.target.dataset.c)}
  hold(sheet,(target,y)=>{
+  if(!hasPage(song))return
   const change=target.closest('.ch')
   if(change){diagram(change.dataset.c);return}
   const node=target.closest('.vocal,.part,.bar,.changes,.unit')||document.elementFromPoint(sheet.clientWidth/2,y)?.closest('.vocal,.part,.bar,.changes')

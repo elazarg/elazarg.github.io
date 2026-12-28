@@ -52,7 +52,14 @@ const device=(()=>{
    '<label for="defaultSize">'+tr('Default chart size','גודל טקסט')+'<output dir="ltr"></output></label><input type="range" id="defaultSize" min="13" max="44">'+
    '<p id="fontSample" dir="ltr">Setlist</p><small>'+tr('Pinch to override a song. Tap the size in song controls to reset it.','צבטו כדי לשנות לשיר בודד. לאיפוס לחצו על הגודל בכלי השיר.')+'</small><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button><nav></nav>'
   h.after(body)
-  body.querySelector('label').after(chordPreference('hideChordsDevice'))
+  const picker=document.createElement('label')
+  picker.innerHTML=tr('Capo in list','קאפו ברשימה')+'<select id="listCapo"><option value="changes">'+tr('Changes only','רק שינויים')+'</option><option value="always">'+tr('Always','תמיד')+'</option><option value="never">'+tr('Never','אף פעם')+'</option></select>'
+  body.querySelector('label').after(chordPreference('hideChordsDevice'),picker)
+  const labels=$('#listCapo')
+  labels.value=saved.capoLabels||'changes';picker.hidden=!!saved.hideChords
+  labels.onchange=()=>{saved.capoLabels=labels.value;persist()}
+  $('#hideChordsDevice').addEventListener('change',()=>picker.hidden=!!saved.hideChords)
+  panel.addEventListener('close',()=>{if(panel.isConnected&&!song&&$('#tracks')){for(const el of document.querySelectorAll('.capoHint,.listNote,.libraryRow .ugLink'))el.remove();displayTracks()}})
   body.querySelector('nav').append(lang,install)
   const theme=$('#theme'),range=$('#defaultSize')
   theme.value=saved.theme||'dark';range.value=def()
@@ -75,10 +82,11 @@ const device=(()=>{
    $('#offlineDetail').after(b)
   }
  }
- return {size,def,setSize,setup,chordPreference,lyricsOnly:()=>!!saved.hideChords}
+ return {size,def,setSize,setup,chordPreference,capoLabels:()=>saved.hideChords?'never':saved.capoLabels||'changes',lyricsOnly:()=>!!saved.hideChords}
 })()
 
 const symbols={
+ sliders:'M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6m9 4v6',
  add:'M12 5v14M5 12h14',
  order:'M5 6h14M5 12h14M5 18h14',
  lists:'M4 5h10M4 10h10M4 15h6M17 17V4l4 1M17 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0',
@@ -93,52 +101,57 @@ function libraryUI(){
  logo.append($('#status'))
  logo.after(hero)
  $('#more').innerHTML=icon('settings')
- const first=$('.libraryActions button')
- first.replaceWith(add)
- if(!plans.active())add.removeAttribute('onclick')
- const selected=plans.active()
- if(!selected){
-  add.textContent=tr('Add song','הוספת שיר')
-  add.onclick=()=>{
-   popup('<h2>'+tr('Add song','הוספת שיר')+'</h2><div class="stack"><button class="primary" id="newSong">'+tr('New chart or paste text','דף חדש או הדבקת טקסט')+'</button><button id="importSongs">'+tr('Import files','ייבוא קבצים')+'</button>'+(band.active()?'<button id="copyPrivate">'+tr('Copy from my library','העתקה מהספרייה שלי')+'</button>':'')+'</div>')
-   $('#newSong').onclick=()=>{modal.close();edit(-1)}
-   $('#importSongs').onclick=()=>{
-    modal.close()
-    if(band.active()){edit(-1);$('#txt').click()}
-    else $('#files').click()
-   }
-   if($('#copyPrivate'))$('#copyPrivate').onclick=band.addPrivate
-  }
+ $('.libraryActions button').replaceWith(add)
+ if(!plans.active()){
+  add.removeAttribute('onclick');add.id='newSong';add.textContent=tr('Add song','הוספת שיר')
+  add.onclick=()=>edit(-1)
+ }else if(plans.can()){
+  const plus=document.createElement('button')
+  plus.id='newSong';plus.className='miniAdd';plus.innerHTML=icon('add');plus.setAttribute('aria-label',tr('Add song to library','הוספת שיר לספרייה'))
+  plus.onclick=()=>edit(-1);$('#searchToggle').before(plus)
  }
- const actions=[add,$('#plans'),$('#share')]
  if(band.active())$('#share').textContent=tr('Band','להקה')
+ const actions=[add,$('#plans'),$('#share')]
  actions.forEach((button,i)=>{
   button.classList.remove('primary')
-  button.insertAdjacentHTML('afterbegin',icon([selected?'order':'add','lists','band'][i]))
+  button.insertAdjacentHTML('afterbegin',icon([plans.active()?'order':'add','lists','band'][i]))
  })
- for(const title of document.querySelectorAll('.song[data-track]')){
-  const s=list[+title.dataset.track],cue=noteRow(s)[2]
-  if(!cue||!s.text)continue
-  const tempo=title.querySelector('.tempo'),toggle=document.createElement('button'),preview=document.createElement('button')
-  toggle.className='previewToggle'
-  preview.className='previewText'
-  toggle.setAttribute('aria-label','TL;DR · '+s.title)
-  preview.dir='auto';preview.textContent=cue;preview.hidden=true
-  const label=tempo.querySelector('small')
-  label.textContent='TL;DR ⌄'
-  toggle.setAttribute('aria-expanded','false')
-  toggle.append(tempo);title.after(toggle);title.parentNode.append(preview)
-  toggle.onclick=()=>{
-   preview.hidden=!preview.hidden
-   label.textContent=preview.hidden?'TL;DR ⌄':'TL;DR ⌃'
-   toggle.setAttribute('aria-expanded',!preview.hidden)
-   if(!preview.hidden)preview.scrollIntoView({block:'nearest'})
-  }
-  preview.onclick=()=>insights(s)
- }
+ if(plans.hasDraft())$('#plans').classList.add('draftAvailable')
+ displayTracks()
  device.setup()
 }
 // Keep touch gestures on controls. Editing and native text entry still support copy/paste.
 document.addEventListener('contextmenu',e=>{
  if(!e.target.closest('input,textarea,[contenteditable],audio,a[href]'))e.preventDefault()
 })
+
+function displayTracks(){
+ const mode=device.capoLabels()
+ let prev=0
+ for(const title of document.querySelectorAll('#tracks .song[data-track]')){
+  const i=+title.dataset.track,s=list[i],cue=noteRow(s)[2]
+  const row=title.parentNode,more=row.querySelector('.trackMore'),trackInfo=title.children[1]
+  const guitar=hasGuitar(s),capo=+(s.capo??s.sourceCapo??0)
+  const label=guitar&&mode!=='never'&&(mode==='always'||capo!==prev)
+  if(guitar)prev=capo
+  row.classList.add('libraryRow')
+  const pending=title.querySelector('.pending')
+  title.querySelector('.tempo')?.remove()
+  trackInfo.querySelector('small').textContent=[s.artist,hasPage(s)?s.bpm+' BPM':''].filter(Boolean).join(' · ')
+  if(pending)trackInfo.append(pending)
+  if(!guitar)more.insertAdjacentHTML('beforebegin',recommendation(s,true))
+  const hint=label?(capo?'Capo '+capo:tr('No capo','ללא קאפו')):''
+  if(hint){
+   const info=document.createElement('span');info.className='capoHint';info.textContent=hint
+   title.append(info)
+  }
+  more.innerHTML=cue?'<svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M7 5l5 5-5 5"/></svg>':'•••'
+  if(cue)more.setAttribute('aria-label','TL;DR · '+s.title)
+  more.classList.toggle('hasNote',!!cue)
+  if(!hasPage(s)){
+   title.classList.add('songIdea')
+   if(cue){const text=document.createElement('small');text.className='listNote';text.dir='auto';text.textContent=cue;trackInfo.append(text)}
+   else if(!s.artist)trackInfo.querySelector('small').textContent=tr('No chart yet','עדיין אין דף')
+  }
+ }
+}

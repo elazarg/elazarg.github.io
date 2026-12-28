@@ -33,7 +33,7 @@ function applySingerView(preserve=false){
  // Keep the actual chart in place for editing, section jumps and timed bar playback.
  const empty=$('#emptyVocals')
  if(empty)empty.remove()
- if(hidden&&!sheet.querySelector('.vocal')){
+ if(hidden&&hasPage(song)&&!sheet.querySelector('.vocal')){
   const note=document.createElement('div')
   note.id='emptyVocals'
   note.innerHTML='<p>'+tr('This chart has no lyrics.','אין מילים בדף הזה.')+'</p><button>'+tr('Show chords','הצגת אקורדים')+'</button>'

@@ -78,15 +78,19 @@ function insights(s,editing=false){
  }
 }
 const faveIds=row=>new Set((row[4]||'').split(',').map(v=>v.trim()).filter(Boolean))
-function groupPage(){
+function groupPage(refresh=true){
  if(!band.active())return band.open()
  const can=band.canEdit(),people=band.rows('Members').filter(r=>r[0]&&r[1]&&r[5]!=='archived')
  const roster=plans.members()
- const chosen=new Set(roster.ids||people.filter(r=>roster.today.includes(r[1])).map(r=>r[0]))
+ const chosen=new Set(roster.ids||[])
  const memberError=band.invalid('Members')
  popup('<div class="groupPage"><div class="groupTitle">'+icon('band')+'<h2>'+tr('Band','להקה')+'</h2></div><nav><button id="access">'+tr('Invites & sync','הזמנות וסנכרון')+'</button><button id="syncBand">'+tr('My library','הספרייה שלי')+'</button></nav>'+
-  '<section><div class="row"><h3>'+tr('Playing today','מנגנים היום')+'</h3>'+(can&&!memberError?'<button class="accent" id="addMember">＋ '+tr('Member','חבר')+'</button>':'')+'</div><small>'+tr('Tap names to choose today’s lineup on this device.','בחרו את ההרכב להיום במכשיר זה.')+'</small><div id="members"></div></section>'+
+  '<section><div class="row"><h3>'+tr('Playing today','מנגנים היום')+'</h3>'+(can&&!memberError?'<button class="accent" id="addMember">＋ '+tr('Member','חבר')+'</button>':'')+'</div><small>'+tr('Editors share today’s lineup. Viewer selections stay on this device.','עורכים משתפים את ההרכב. בחירות של צופים נשארות במכשיר.')+'</small><div id="members"></div></section>'+
   '<section class="matching"><div class="groupTitle">'+icon('heart')+'<h3>'+tr('Shared favorites','מועדפים משותפים')+'</h3></div><div id="matches"></div></section><small>'+tr('Profiles and favorites are shared. Adding a profile doesn’t grant access.','הפרופילים והמועדפים משותפים. יצירת פרופיל לא נותנת הרשאה.')+'</small></div>')
+ const sync=document.createElement('button')
+ sync.id='memberSync';sync.onclick=band.refresh
+ $('#access').parentElement.after(sync)
+ band.membersOpen(refresh===true)
  $('#access').onclick=band.open
  $('#syncBand').onclick=band.leave
  if($('#addMember'))$('#addMember').onclick=()=>memberPage()
@@ -98,7 +102,7 @@ function groupPage(){
   const today=active().map(r=>r[1])
   localStorage.setItem(plans.rosterKey(),JSON.stringify({names:people.map(r=>r[1]),ids:active().map(r=>r[0]),today}))
  }
- if(roster.ids)remember()
+
  function match(){
   const selected=active(),favorites=selected.map(faveIds)
   const songs=selected.length?list.filter(s=>favorites.every(set=>set.has(s.uid))):[]
@@ -112,7 +116,11 @@ function groupPage(){
   row.className='member row'
   row.innerHTML='<button class="memberPick" aria-pressed="'+chosen.has(r[0])+'"><i>✓</i><span><b dir="auto">'+esc(r[1])+'</b><small dir="auto">'+esc([r[2],r[3]].filter(Boolean).join(' · '))+'</small></span></button><button class="profile">'+icon('heart')+faveIds(r).size+' ›</button>'
   const pick=row.querySelector('.memberPick')
-  pick.onclick=()=>{if(!chosen.delete(r[0]))chosen.add(r[0]);pick.setAttribute('aria-pressed',chosen.has(r[0]));remember();match()}
+  pick.onclick=()=>{
+   const playing=!chosen.has(r[0])
+   if(can&&!band.updateRow('Members',[...r.slice(0,5),playing?'playing':'available']))return
+   if(playing)chosen.add(r[0]);else chosen.delete(r[0])
+   pick.setAttribute('aria-pressed',chosen.has(r[0]));remember();match()}
   row.lastChild.setAttribute('aria-label',tr('Profile for ','פרופיל ')+r[1])
   row.lastChild.onclick=()=>memberPage(r)
   host.append(row)
@@ -128,13 +136,13 @@ function memberPage(person){
  $('#filterFaves').oninput=e=>{for(const l of $('#faves').children)l.hidden=!l.textContent.toLowerCase().includes(e.target.value.toLowerCase())}
  $('#cancelMember').onclick=groupPage
  if($('#archiveMember'))$('#archiveMember').onclick=()=>{
-  if(confirm(tr('Archive this profile? Drive access stays unchanged.','להעביר לארכיון? הרשאות הגישה יישמרו.'))&&band.updateRow('Members',[...row.slice(0,5),'archived']))groupPage()
+  if(confirm(tr('Archive this profile? Drive access stays unchanged.','להעביר לארכיון? הרשאות הגישה יישמרו.'))&&band.updateRow('Members',[...row.slice(0,5),'archived']))groupPage(false)
  }
  $('#memberForm').onsubmit=e=>{
   e.preventDefault()
   const fields=labels.map((_,i)=>$('#member'+i).value.trim())
   if(!fields[0])return
   const ids=[...document.querySelectorAll('#faves input:checked')].map(x=>list[+x.value].uid)
-  if(band.updateRow('Members',[row[0],...fields,ids.join(','),'active']))groupPage()
+  if(band.updateRow('Members',[row[0],...fields,ids.join(','),row[5]||'active']))groupPage(false)
  }
 }

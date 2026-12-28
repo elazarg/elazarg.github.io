@@ -99,7 +99,14 @@ const plans=(()=>{
   $('#lineups').onclick=band.active()?groupPage:roster
  }
  const rosterKey=()=>storage()+'-players'
- function members(){return JSON.parse(localStorage.getItem(rosterKey())||'{"names":[],"today":[]}')}
+ function members(){
+  const saved=JSON.parse(localStorage.getItem(rosterKey())||'{"names":[],"today":[]}')
+  if(!band.active()||!band.canEdit()&&saved.ids)return saved
+  const profiles=band.rows('Members').filter(r=>r[0]&&r[1]&&r[5]!=='archived')
+  const shared=profiles.some(r=>['playing','available'].includes(r[5]))
+  const selected=profiles.filter(r=>shared?r[5]==='playing':saved.ids?.includes(r[0])||saved.today.includes(r[1]))
+  return {names:profiles.map(r=>r[1]),today:selected.map(r=>r[1]),ids:selected.map(r=>r[0])}
+ }
  function roster(){
   const saved=members()
   const names=[...new Set([...saved.names,...items().flatMap(p=>p.lineup||[])])]
@@ -194,7 +201,9 @@ const plans=(()=>{
    const lineup=$('#planPeople').value.split(',').map(s=>s.trim()).filter(Boolean)
    const plan={id:copy||!p?crypto.randomUUID():p.id,name,songs:seq,lineup,rev:Math.max(Date.now(),(p?.rev||0)+1),change:crypto.randomUUID(),deleted}
    if(JSON.stringify(plan).length>48000)return alert('This setlist is too long.')
-   if(band.active())band.plan(plan);else driveSync.plan(plan)
+   if(band.active()){
+    if(!band.plan(plan,p&&!copy?p.change:null))return
+   }else driveSync.plan(plan)
    dropDraft(draftId);choose(deleted?null:plan.id)
   }
   $('#savePlan').onclick=()=>commit()
@@ -221,4 +230,30 @@ function mergePlans(...sources){
   if(!old||p.rev>old.rev||p.rev===old.rev&&p.change>old.change)map.set(p.id,p)
  }
  return Array.from(map.values())
+}
+
+// The sheet is an append-only log. Replay concurrent edits in sheet order,
+// independent of phone clocks. Append-only changes combine without reordering.
+function replayPlans(log){
+ const heads=new Map(),versions=new Map()
+ for(const entry of log){
+  const p=mergePlans(entry)[0]
+  if(!p||versions.has(p.change))continue
+  const current=heads.get(p.id),base=versions.get(p.parent)
+  let next=p
+  if(current&&p.parent!==undefined&&p.parent!==current.change){
+   const appended=x=>base&&base.id===x.id&&!base.deleted&&!x.deleted&&x.name===base.name&&
+    JSON.stringify(x.lineup)===JSON.stringify(base.lineup)&&base.songs.every((id,i)=>x.songs[i]===id)
+   if(appended(p)&&appended(current)){
+    next={...p,songs:[...new Set([...current.songs,...p.songs])]}
+   }else{
+    // Keep both alternatives selectable, including stale delete requests.
+    next={...p,id:p.id+'-'+p.change,deleted:false,name:p.name+(p.deleted?' (before deletion)':' (conflict copy)')}
+   }
+  }else if(current&&p.parent===undefined&&mergePlans(current,p)[0]===current){
+   versions.set(p.change,p);continue
+  }
+  heads.set(next.id,next);versions.set(p.change,next)
+ }
+ return [...heads.values()]
 }

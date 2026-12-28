@@ -175,7 +175,7 @@ function chord(c){
  if(offset%12===0&&(!song.spell||song.spell==='auto'))label=p[1]+p[2]+(p[3]?'/'+p[3]:'')
  return '<button class="ch" dir="ltr" data-c="'+label+'">'+label+'</button>'
 }
-function easy(){chooseCapo(song);render()}
+function easy(){chooseCapo(song);song.personalCapo=true;render()}
 function chooseCapo(song){
  const roots=chartChords(song)
  if(!roots.length)return
@@ -218,8 +218,8 @@ function stage(i){
  $('#minus').onclick=()=>{song.shift=Math.max(-11,(song.shift||0)-1);render()}
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
  $('#spell').onchange=e=>{song.spell=e.target.value;render()}
- $('#capo').onchange=e=>{song.capo=+e.target.value;render()}
- $('#reset').onclick=()=>{Object.assign(song,{shift:0,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);changeRate(1);render()}
+ $('#capo').onchange=e=>{song.capo=+e.target.value;song.personalCapo=true;render()}
+ $('#reset').onclick=()=>{Object.assign(song,{shift:0,personalCapo:false,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);changeRate(1);render()}
  $('#play').onclick=toggle
  $('#seek').oninput=e=>{pos=e.target.value/10000;sync();paint()}
  $('#bpm').onclick=tempo
@@ -265,7 +265,22 @@ function paint(scroll=true){
  $('#seek').value=pos*10000;$('#time').textContent=fmt(pos*duration())+' / '+fmt(duration())
 }
 function tick(){if(!running)return;pos=Math.min(1,(performance.now()-start)/1000/duration());paint();if(pos>=1)stop();else frame=requestAnimationFrame(tick)}
+// Preserve the screen position of the current lyric when the header changes height.
+function playLayout(playing){
+ const sheet=$('#sheet')
+ if(!sheet)return
+ const y=sheet.scrollTop,top=sheet.getBoundingClientRect().top
+ main.classList.toggle('scrolling',playing)
+ if(bars.length||pos<=0||pos>=1)return
+ const max=sheet.scrollHeight-sheet.clientHeight
+ if(max>0){
+  sheet.scrollTop=y+sheet.getBoundingClientRect().top-top
+  previous=sheet.scrollTop
+  pos=previous/max
+ }
+}
 function stop(){
+ if(running)playLayout(false)
  main.classList.remove('scrolling');running=false;cancelAnimationFrame(frame);lock?.release();lock=null
  if($('#play'))$('#play').textContent='▶'
 }
@@ -273,7 +288,7 @@ async function toggle(){
  if(!hasPage(song))return
  if(running)return stop()
  if(pos>=1)pos=0
- main.classList.add('scrolling');running=true;$('#play').textContent='Ⅱ';sync();tick()
+ playLayout(true);running=true;$('#play').textContent='Ⅱ';sync();tick()
  try{let l=await navigator.wakeLock.request('screen');if(running)lock=l;else l.release()}catch{}
 }
 document.onkeydown=e=>{if(song&&!$('dialog[open]')&&e.code==='Space'&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();toggle()}}

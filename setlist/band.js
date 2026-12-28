@@ -7,8 +7,27 @@ const band=(()=>{
  const drive='https://www.googleapis.com/drive/v3/files/'
  const scope='https://www.googleapis.com/auth/drive.file'
  const headers=['Title','Artist','BPM','Capo','Duration (s)','Beats','Chart · ChordPro','ID','Mode']
+ const journal=bandJournal()
  const storage='band-set-v1',validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{15,150}$/.test(id)
- let data=JSON.parse(localStorage.getItem(storage)||'null')
+ let snapshot=localStorage.getItem(storage)
+ let data=JSON.parse(snapshot||'null')
+ const fresh=()=>snapshot===localStorage.getItem(storage)
+ function persist(value){
+  if(!fresh())throw Error(tr('Another tab changed this band. Reopen the library before saving.','הלהקה השתנתה בחלון אחר. פתחו מחדש לפני השמירה.'))
+  const raw=JSON.stringify(value)
+  if(raw===snapshot)return
+  localStorage.setItem(storage,raw);snapshot=raw
+  journal.record(value)
+ }
+ function reloadTab(){
+  if(fresh()||busy||song||modal.open||$('dialog[open]'))return
+  const raw=localStorage.getItem(storage),latest=JSON.parse(raw||'null')
+  if(latest?.id!==data?.id)return location.reload()
+  data=latest;snapshot=raw
+  if(inBand){list=data.songs;home()}
+ }
+ window.addEventListener('storage',e=>{if(e.key===storage)reloadTab()})
+ document.addEventListener('close',reloadTab,true)
  let inBand=false,personal,pickerPromise,access='',until=0,busy=false,notice='',timer,invited=''
  const last='setlist-library', invitation='setlist-invitation'
  const active=()=>inBand
@@ -18,17 +37,21 @@ const band=(()=>{
   const next={extra:structuredClone(data.extra||{}),pendingMeta:[...data.pendingMeta||[]]}
   try{
    metadata.stage(next,tab,row)
-   localStorage.setItem(storage,JSON.stringify({...data,...next}))
+   persist({...data,...next})
    Object.assign(data,next)
   }catch(e){alert(e.message);return false}
   update();if(online())later(0)
   return true
  }
  const conflicts=()=>data?.changes?.some(e=>e.conflict)||data?.pendingMeta?.some(e=>e.conflict)
- function plan(p){
+ function plan(p,parent){
   if(!inBand||!data.canEdit)return
-  data.plans=mergePlans(data.plans||[],p);data.outbox=mergePlans(data.outbox||[],p)
-  saveBand();if(online())later(0)
+  const pending=data.outbox?.find(x=>x.id===p.id)
+  p.parent=pending?pending.parent:parent
+  const next={...data,plans:mergePlans(data.plans||[],p),outbox:mergePlans(data.outbox||[],p)}
+  try{persist(next)}catch(e){alert(e.message);return false}
+  Object.assign(data,next);if(online())later(0)
+  return true
  }
  function revise(track,body,details){
   if(!inBand||!data.canEdit)return false
@@ -36,19 +59,20 @@ const band=(()=>{
   const prior=old.find(x=>x.id===track.uid)
   // Keep the same song ID when a player supplies a first chart, including while offline.
   const setup=details?{bpm:details.bpm,seconds:details.seconds,meter:details.meter,sourceCapo:details.sourceCapo||0,mode:details.mode}:prior?.setup
-  const item={id:track.uid,from:prior?.from??track.body,to:body,setup}
+  const original=prior?.setup&&prior.original||Object.fromEntries(Object.keys(setup||{}).map(k=>[k,track[k]]))
+  const item={id:track.uid,from:prior?.from??track.body,to:body,setup,original}
   const patch={...setup,body,text:body}
   if(details)Object.assign(patch,{baseCapo:String(setup.sourceCapo),capo:setup.sourceCapo})
   const copy={...data,songs:list.map(s=>s===track?{...track,...patch}:s),changes:old.filter(x=>x.id!==track.uid)}
-  if((!data.queue.includes(track.uid)||busy)&&item.from!==body)copy.changes.push(item)
-  try{localStorage.setItem(storage,JSON.stringify(copy))}catch{alert('Device storage full. Changes were not saved.');return false}
+  if(item.from!==body||Object.keys(setup||{}).some(k=>setup[k]!==original[k]))copy.changes.push(item)
+  try{persist(copy)}catch(e){alert(e.message);return false}
   data.changes=copy.changes;Object.assign(track,patch)
   if(online())later(0)
   else alert(tr('Saved on this device. Connect to sync with the band.','נשמר במכשיר. התחברו לסנכרון.'))
   return true
  }
  const online=()=>access&&Date.now()<until&&navigator.onLine
- function saveBand(){localStorage.setItem(storage,JSON.stringify(data))}
+ function saveBand(){persist(data)}
  function status(){
   if(conflicts())return tr('Edit conflict · Review','התנגשות · תפריט להקה')
   if(pendingCount()){
@@ -67,6 +91,10 @@ const band=(()=>{
   return tr('Synced','מסונכרן')
  }
  function update(){
+  if($('#memberSync')){
+   $('#memberSync').textContent=status()+' · '+(online()?tr('Refresh','רענון'):tr('Connect','חיבור'))
+   $('#memberSync').disabled=busy
+  }
   if($('#bandState'))$('#bandState').textContent=status()+(pendingCount()&&notice?' · '+notice:'')
   const refresh=$('#refreshSet')
   if(refresh){refresh.disabled=busy;refresh.textContent=online()?tr('Sync now','סנכרון כעת'):tr('Connect & sync','חיבור וסנכרון')}
@@ -90,16 +118,17 @@ const band=(()=>{
   localStorage.setItem(last,'personal');inBand=false;list=personal;personal=null;listTop=0;modal.close();home()
  }
  function pack(s,id){
-  const body=!hasPage(s)?pendingChart:s.body||normalize(s.text).body
+  const body=!hasPage(s)?'{comment: Chart pending '+id+'}':s.body||normalize(s.text).body
   if(!body||body.length>49000)throw Error(tr('Chart is empty or exceeds 49,000 characters.','הדף ריק או ארוך מדי.'))
   return [s.title,s.artist,s.bpm,s.sourceCapo||0,s.seconds,s.meter,body,id,s.mode==='bars'?'bars':'page']
  }
+ const waiting=text=>text===pendingChart||/^\{comment: Chart pending [a-zA-Z0-9_-]{15,150}\}$/.test(text)
  function unpack(row){
   const [title,artist,bpm,capo,seconds,meter,text,uid,mode]=row
   if(!validId(uid)||typeof title!=='string'||typeof text!=='string'||text.length>49000||title.length>400||
    ![bpm,capo,seconds,meter].every(v=>Number.isFinite(+v))||+bpm<20||+bpm>400||+capo<0||+capo>11||+seconds<1||+meter<1||+meter>16)return null
   const s={uid,title,artist:String(artist||'').slice(0,400),bpm:+bpm,baseCapo:String(+capo),sourceCapo:+capo,capo:+capo,seconds:+seconds,meter:+meter,text,body:text,format:'ChordPro/3',meta:{},mode:mode==='bars'?'bars':'page'}
-  if(text===pendingChart||!text.trim()){s.text='';s.body=text;s.baseCapo='';delete s.capo}
+  if(waiting(text)||!text.trim()){s.text='';s.body=text;s.baseCapo='';delete s.capo}
   return s
  }
  async function req(url,method='GET',body){
@@ -122,7 +151,7 @@ const band=(()=>{
  function operate(fn){
   if(busy)return
   busy=true;notice='';update()
-  return Promise.resolve().then(fn).catch(e=>{notice=e.message;update();if(!modal.open&&!inBand&&!data)alert(notice)}).finally(()=>{busy=false;update()})
+  return Promise.resolve().then(fn).catch(e=>{notice=e.message;update();if(!modal.open&&!inBand&&!data)alert(notice)}).finally(()=>{busy=false;reloadTab();update()})
  }
  async function create(initial){
   const rows=[headers,...initial.map(s=>pack(s,crypto.randomUUID()))]
@@ -143,7 +172,8 @@ const band=(()=>{
   const sheetId=sheets.find(s=>s.properties.title==='Songs')?.properties.sheetId
   const hasPlans=sheets.some(s=>s.properties.title==='Setlists')
   const setRows=hasPlans?(await req(api+'/'+id+'/values/Setlists!A1:A')).values||[]:[]
-  const sharedPlans=mergePlans(setRows.map(([line])=>{try{return JSON.parse(line)}catch{return null}}))
+  const log=setRows.map(([line])=>{try{return JSON.parse(line)}catch{return null}})
+  const sharedPlans=replayPlans(log)
   for(const row of res.values.slice(1)){
    if(!row.length)continue
    const item=unpack(row)
@@ -151,12 +181,22 @@ const band=(()=>{
    if(!seen.has(item.uid)){seen.add(item.uid);positions[item.uid]=res.values.indexOf(row);rows.push(item)}
   }
   const extra=await metadata.read(req,api+'/'+id,sheets)
-  return {extra,id,songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
+  return {extra,id,receipts:new Set(log.map(p=>p?.change)),songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
  }
  async function join(id){
   if(data&&data.id!==id)throw Error(tr('Leave your current set first.','צאו מהסט הנוכחי קודם.'))
   if(data?.id===id){invited='';show();return pull()}
-  data=await read(id);invited='';saveBand();show()
+  const remote=await read(id)
+  const recovered=await journal.recover(id)
+  data={...remote}
+  if(recovered&&confirm(tr('Restore pending band edits from this browser?','לשחזר שינויים שטרם סונכרנו?'))){
+   const pending=new Map(recovered.songs.map(s=>[s.uid,s]))
+   recovered.songs=remote.songs.map(s=>pending.get(s.uid)||s).concat(recovered.songs.filter(s=>!remote.positions[s.uid]))
+   Object.assign(data,recovered)
+   metadata.merge(data,remote)
+   data.plans=mergePlans(remote.plans,data.outbox)
+  }
+  invited='';saveBand();show()
  }
  async function accept(){
   if(!invited)return pick()
@@ -186,41 +226,70 @@ const band=(()=>{
   }).catch(()=>{pickerPromise=null;alert(tr('Could not open the file picker.','פתיחת בורר הקבצים נכשלה.'))})
  }
  async function pull(){
+  if(!fresh())return
+  if(navigator.locks)return navigator.locks.request('setlist-band-write',()=>fresh()&&pullLocked())
+  return pullLocked()
+ }
+ async function pullLocked(){
   if(!data||!online())return
   const local=data
   let cloud=await read(local.id)
-  if(data!==local)return
+  if(data!==local||!fresh())return
   const pending=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   if(pending.length&&cloud.canEdit){
    const rows=pending.map(id=>pack(local.songs.find(s=>s.uid===id),id))
    await req(api+'/'+local.id+'/values/Songs!A:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{values:rows})
    cloud=await read(local.id)
   }
-  if(data!==local)return
+  if(data!==local||!fresh())return
   const base=api+'/'+local.id
   if(local.outbox?.length&&cloud.canEdit){
    const batch=local.outbox.slice()
    if(!cloud.hasPlans)await req(base+':batchUpdate','POST',{requests:[{addSheet:{properties:{title:'Setlists',gridProperties:{columnCount:1,rowCount:100}}}}]})
-   const unsent=batch.filter(p=>!cloud.plans.some(x=>x.change===p.change))
+   const unsent=batch.filter(p=>!cloud.receipts.has(p.change))
    if(unsent.length)await req(base+'/values/Setlists!A:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{values:unsent.map(p=>[JSON.stringify(p)])})
    cloud=await read(local.id)
-   local.outbox=local.outbox.filter(p=>!batch.includes(p)||!cloud.plans.some(x=>x.id===p.id&&x.rev>=p.rev))
+   local.outbox=local.outbox.filter(p=>!batch.includes(p)||!cloud.receipts.has(p.change))
   }
   for(const e of [...local.changes||[]]){
    if(data!==local||!cloud.canEdit)break
-   const remote=cloud.songs.find(s=>s.uid===e.id)
-   if(remote?.body===e.from&&cloud.sheetId!=null){
+   let remote=cloud.songs.find(s=>s.uid===e.id)
+   if(e.conflict)continue
+   const replaceCell=async(from,replacement)=>{
+    if(data!==local||!fresh())throw Error('Band changed during sync. Retry.')
     const index=cloud.positions[e.id]
-    // Atomic exact match on the original cell, never overwrite a newer chart.
-    if(!e.from)await req(base+'/values:batchUpdate','POST',{valueInputOption:'RAW',data:[{range:'Songs!G'+(index+1),values:[[e.to]]}]})
-    else await req(base+':batchUpdate','POST',{requests:[{findReplace:{range:{sheetId:cloud.sheetId,startRowIndex:index,endRowIndex:index+1,startColumnIndex:6,endColumnIndex:7},find:e.from,replacement:e.to,matchEntireCell:true,matchCase:true,searchByRegex:false}}]})
+    const range={sheetId:cloud.sheetId,startRowIndex:index,endRowIndex:index+1,startColumnIndex:6,endColumnIndex:7}
+    await req(base+':batchUpdate','POST',{requests:[{findReplace:{
+     range,find:from,replacement,matchEntireCell:true,matchCase:true,searchByRegex:false
+    }}]})
     cloud=await read(local.id)
+    remote=cloud.songs.find(s=>s.uid===e.id)
+   }
+   // Give an old shared placeholder a harmless unique nonce first. If a sort
+   // moves the row during this step, no chart content has been written.
+   if(waiting(e.from)&&remote&&waiting(remote.body)){
+    if(remote.body===pendingChart&&cloud.songs.some(s=>s.uid!==e.id&&s.body===pendingChart)){
+     await replaceCell(pendingChart,'{comment: Chart pending '+crypto.randomUUID()+'}')
+    }
+    if(remote&&waiting(remote.body))e.from=remote.body
+   }
+   if(remote&&e.setup&&Object.keys(e.original||{}).some(k=>remote[k]!==e.original[k]&&remote[k]!==e.setup[k])){
+    e.conflict=true;continue
+   }
+   if(remote?.body===e.from&&e.to!==e.from&&cloud.sheetId!=null){
+    if(!e.from||cloud.songs.some(s=>s.uid!==e.id&&s.body===e.from)){
+     e.conflict=true;e.ambiguous=true;continue
+    }
+    await replaceCell(e.from,e.to)
    }
    if(cloud.songs.find(s=>s.uid===e.id)?.body===e.to){
     if(e.setup){
      const n=cloud.positions[e.id]+1
      const {bpm,seconds,meter,sourceCapo,mode}=e.setup
      const remote=cloud.songs.find(s=>s.uid===e.id)
+     if(Object.keys(e.original||{}).some(k=>remote[k]!==e.original[k]&&remote[k]!==e.setup[k])){
+      e.conflict=true;continue
+     }
      if(remote.bpm!==bpm||remote.sourceCapo!==sourceCapo||remote.seconds!==seconds||remote.meter!==meter||remote.mode!==mode){
       await req(base+'/values:batchUpdate','POST',{valueInputOption:'RAW',data:[
        {range:'Songs!C'+n+':F'+n,values:[[bpm,sourceCapo,seconds,meter]]},{range:'Songs!I'+n,values:[[mode]]}
@@ -232,17 +301,19 @@ const band=(()=>{
     }
     local.changes=local.changes.filter(x=>x!==e)
     const newer=local.changes.find(x=>x.id===e.id)
-    if(newer)newer.from=e.to
+    if(newer){newer.from=e.to;if(e.setup)newer.original=e.setup}
    }else e.conflict=true
   }
-  if(data!==local)return
+  if(data!==local||!fresh())return
   if(local.pendingMeta?.length&&cloud.canEdit)cloud=await metadata.publish(req,base,cloud,local,()=>read(local.id))
-  if(data!==local)return
+  if(data!==local||!fresh())return
   const old=new Map(local.songs.map(s=>[s.uid,s]))
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   const permissionsChanged=local.canEdit!==cloud.canEdit
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
-  if(song||$('dialog.studio[open]')||$('#settings')?.open||modal.open&&!modal.querySelector('#bandState')){
+  const group=modal.open&&modal.querySelector('.groupPage')
+  const beforeMembers=JSON.stringify(local.extra?.Members)
+  if(song||$('dialog.studio[open]')||$('#settings')?.open||modal.open&&!modal.querySelector('#bandState')&&!group){
    saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
   }
   const cues=d=>JSON.stringify(d.extra?.Insights?.rows.map(r=>[r[0],r[2]]))
@@ -255,7 +326,12 @@ const band=(()=>{
    const edit=local.changes?.find(x=>x.id===item.uid)
    if(edit)Object.assign(item,edit.setup,{text:edit.to,body:edit.to})
    const prior=old.get(item.uid)
-   if(prior)for(const k of ['size','capo','spell','shift','grips','speed','fit','minSize'])if(prior[k]!=null&&(k!=='capo'||hasPage(prior)))item[k]=prior[k]
+   if(prior){
+    for(const k of ['size','spell','shift','grips','speed','fit','minSize'])if(prior[k]!=null)item[k]=prior[k]
+    if(prior.personalCapo??(hasGuitar(prior)&&prior.capo!=null&&prior.capo!==prior.sourceCapo)){
+     item.personalCapo=true;item.capo=prior.capo
+    }
+   }
    return item
   })
   for(const id of [...local.queue,...(local.changes||[]).map(e=>e.id)])if(old.has(id)&&!next.some(v=>v.uid===id))next.push(old.get(id))
@@ -264,6 +340,9 @@ const band=(()=>{
   if(inBand){
    list=next
    if(changed||permissionsChanged||plansChanged||beforeCues!==cues(local))home()
+   if(group&&(changed||permissionsChanged||beforeMembers!==JSON.stringify(local.extra?.Members))){
+    const y=modal.scrollTop;groupPage(false);modal.scrollTop=y
+   }
    if(modal.open&&modal.querySelector('#bandState'))open()
   }
  }
@@ -272,7 +351,7 @@ const band=(()=>{
   timer=setTimeout(()=>{if(busy)return later();if(data&&online())operate(pull)},ms)
  }
  function refresh(){
-  if(conflicts()&&!modal.open)return open()
+  if(conflicts()&&(!modal.open||$('#memberSync')))return open()
   if(!navigator.onLine){update();return}
   connect(()=>{if(busy)later();else{clearTimeout(timer);operate(pull)}})
  }
@@ -286,7 +365,7 @@ const band=(()=>{
     next.extra=structuredClone(data.extra||{});next.pendingMeta=[...data.pendingMeta||[]]
     metadata.stage(next,'Insights',[additions[0].uid,additions[0].title,cue,'','','','',''])
    }
-   localStorage.setItem(storage,JSON.stringify(next))
+   persist(next)
    data=next;list=next.songs
    localStorage.removeItem('setlist-now-'+data.id)
   }catch(e){alert(e.message);return}
@@ -295,6 +374,7 @@ const band=(()=>{
   refresh()
  }
  function save(){
+  if(!fresh())return
   const before=new Set(data.songs.map(s=>s.uid))
   for(const s of list)if(!s.uid||!before.has(s.uid)){
    if(!s.uid)s.uid=crypto.randomUUID()
@@ -352,6 +432,7 @@ const band=(()=>{
    if(!track)continue
    const n=document.createElement('section')
    n.innerHTML='<p>'+esc(track.title)+' · '+t('The shared chart changed. Your draft is still on this device.','הדף המשותף השתנה. הטיוטה נשמרה במכשיר.')+'</p><nav><button>'+t('Export draft','ייצוא טיוטה')+'</button><button>'+t('Use band version','שימוש בגרסת הלהקה')+'</button></nav>'
+   if(ed.ambiguous)n.querySelector('p').textContent+=tr(' Duplicate or empty source. Export the draft before resolving.','יש לייצא את הטיוטה לפני פתרון ההתנגשות.')
    n.querySelector('button').onclick=()=>exportSong(data.songs.indexOf(track))
    n.querySelector('button:last-child').onclick=()=>{
     if(!online())return refresh()
@@ -369,11 +450,12 @@ const band=(()=>{
   $('#forget').onclick=()=>{
    if(busy||pendingCount())return alert(t('Sync pending changes first.','סנכרנו שינויים קודם.'))
    if(confirm(t('Remove this band copy from this browser? The Drive file stays intact.','למחוק את העותק מהדפדפן? הקובץ ב־Drive יישמר.'))){
-    modal.close();if(inBand)leave();data=null;sessions.forget('band');access='';localStorage.removeItem(storage);home()
+    modal.close();if(inBand)leave();journal.clear(data.id);data=null;sessions.forget('band');access='';localStorage.removeItem(storage);snapshot=null;home()
    }
   }
  }
  function onHome(){
+  if(!fresh())queueMicrotask(reloadTab)
   if(!inBand){
    if(invited&&!data){$('#share').textContent=tr('Open invitation','פתיחת הזמנה')}
    else if(data){$('#share').textContent=tr('Band songs','שירי הלהקה');$('#share').onclick=()=>{show();if(online())later()}}
@@ -421,7 +503,7 @@ const band=(()=>{
    update()
    if(data&&online()&&(inBand||pendingCount())&&!document.hidden&&(!song||pendingCount()))later()
   }
-  setInterval(()=>{if(!document.hidden&&!busy&&!modal.open)resume()},15000)
+  setInterval(()=>{if(!document.hidden&&!busy&&(!modal.open||$('#memberSync')))resume()},15000)
   window.addEventListener('pageshow',resume)
   window.addEventListener('focus',resume)
   window.addEventListener('offline',update)
@@ -430,8 +512,43 @@ const band=(()=>{
   window.addEventListener('online',resume)
   document.addEventListener('visibilitychange',resume)
  }
- return {active,leave,updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
+ return {active,leave,refresh,membersOpen:refresh=>{update();if(refresh&&online())later(0)},updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
    row:(t,id)=>metadata.find(data,t,id),plan,plans:()=>data?.plans||[],id:()=>data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
 })()
 
 
+
+// Independent backup of just the unsent edits, recoverable on rejoining the same sheet.
+// The synchronous local cache remains usable if IndexedDB is unavailable.
+function bandJournal(){
+ let db,chain=Promise.resolve()
+ function open(){
+  if(!db)db=new Promise((resolve,reject)=>{
+   const request=indexedDB.open('setlist-pending',1)
+   request.onupgradeneeded=()=>request.result.createObjectStore('edits')
+   request.onsuccess=()=>resolve(request.result)
+   request.onerror=()=>reject(request.error)
+  })
+  return db
+ }
+ function run(fn){
+  chain=chain.then(open).then(db=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('edits','readwrite')
+   const request=fn(tx.objectStore('edits'))
+   tx.oncomplete=()=>resolve(request.result)
+   tx.onabort=()=>reject(tx.error)
+  })).catch(()=>null)
+  return chain
+ }
+ function record({id,songs,queue,changes=[],pendingMeta=[],outbox=[]}){
+  if(!queue.length&&!changes.length&&!pendingMeta.length&&!outbox.length)return run(store=>store.delete(id))
+  const ids=new Set([...queue,...changes.map(e=>e.id)])
+  const value=structuredClone({songs:songs.filter(s=>ids.has(s.uid)),queue,changes,pendingMeta,outbox})
+  run(store=>store.put(value,id))
+ }
+ async function recover(id){
+  const pending=await run(store=>store.get(id))
+  return pending
+ }
+ return {record,recover,clear:id=>run(store=>store.delete(id))}
+}

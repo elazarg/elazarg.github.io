@@ -168,3 +168,9 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 @media(max-height:620px){.groupPage section.matching{margin-top:8px;padding-block:0}#matches p{margin:0 0 6px;font-size:13px}}
 
 .accountLink{font-size:12px;font-weight:500;color:var(--mint)}
+
+#panel #extras>nav #downloadChart:only-child{grid-column:1/-1}
+.library header #share.login{font:600 14px system-ui;color:var(--mint);min-width:58px;white-space:nowrap}
+.library header:has(.login){grid-template-columns:60px 40px minmax(0,1fr) 40px 60px}
+.library header:has(.login) #more{justify-self:end}
+@media(max-width:370px){.library header:has(.login){grid-template-columns:55px 36px minmax(0,1fr) 36px 55px}}

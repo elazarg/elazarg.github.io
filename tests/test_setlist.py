@@ -159,13 +159,26 @@ def setup(browser):
     user = "owner"
     global page
 
-    def page():
+    def page(public=False):
         c = b.new_context(
             service_workers="allow", viewport={"width": 375, "height": 695}
         )
         c.route("https://accounts.google.com/**", mock)
         c.route("https://*.googleapis.com/**", mock)
         c.route("https://apis.google.com/**", mock)
+        if not public:
+            # Exercise the existing personal-library fixture and invitation paths.
+            c.route("**/guest.js", lambda r: r.fulfill(content_type="application/javascript",
+                body=Path("setlist/guest.js").read_text("utf8").replace("if(band.id())return false","return false")))
+        else:
+            import hashlib
+            c.route("**/guest.js", lambda r: r.fulfill(content_type="application/javascript",
+                body=Path("setlist/guest.js").read_text("utf8").replace(
+                    "e263aa7354c0cba8ba9e845a8f579d2bfe8671483879ec62e5cf55ec90970c97",
+                    hashlib.sha256(sid.encode()).hexdigest())))
+        c.route("**/catalog", lambda r: r.fulfill(json={
+            "rows": rows[1:], "sets": [{"id":"concert", "name":"Concert", "songs":[rows[1][7]]}]
+        }, headers={"Access-Control-Allow-Origin":"*"}))
         p = c.new_page()
         p.set_default_timeout(9500)
         p.on("pageerror", lambda e: print(e))
@@ -259,6 +272,54 @@ def song_sheet(p):
     p.wait_for_selector("#extras", state="hidden")
     p.keyboard.press("Escape")
     p.wait_for_selector("#panel", state="hidden")
+
+
+def public_player(p):
+    v = page(public=True)
+    v.wait_for_selector(".song")
+    assert v.locator(".song").count() == 6
+    assert not v.is_visible("#newSong")
+    v.click("#more")
+    assert not v.is_visible("#privateConfig") and not v.is_visible("#bandConfig")
+    v.select_option("#theme","light")
+    v.click("#sizeOptions summary")
+    v.fill("#defaultSize","26")
+    v.click("#settings .close")
+    v.click("#choosePlan")
+    assert not v.is_visible("#newPlan") and not v.is_visible("#lineups")
+    v.locator(".pickPlan").last.click()
+    assert v.locator(".song").count() == 1
+    v.locator(".song").first.click()
+    v.click("#menu")
+    assert v.inner_text("#font") == "26 px"
+    assert not v.locator("#editSong,#insights,#takes,#sourceEdit").count()
+    v.click("#plus")
+    assert v.inner_text("#shift") == "+1"
+    v.keyboard.press("Escape")
+    v.click("#toSongs")
+    v.reload()
+    v.wait_for_selector(".song")
+    assert v.locator(".song").count() == 1
+    assert v.get_attribute("html","data-theme") == "light"
+    assert not v.evaluate("localStorage.getItem('setlist-v1')")
+    v.locator(".song").first.click()
+    v.click("#menu")
+    assert v.inner_text("#shift") == "+1"
+    v.keyboard.press("Escape")
+    v.click("#toSongs")
+    v.click("#share")
+    v.wait_for_timeout(650)
+    assert not v.is_visible("#bandSub")
+    assert not v.evaluate("localStorage.getItem('band-set-v1')")
+    members.append(["profile-Taylor","Taylor","Vocals","","","active"])
+    v.click("#share")
+    v.wait_for_selector("#bandSub")
+    assert v.is_visible("#newSong")
+    v.click("#share")
+    v.click("#access")
+    v.click("#disconnectBand")
+    v.wait_for_selector("#share.login")
+    assert not v.evaluate("localStorage.getItem('band-set-v1')")
 
 
 def reopen_and_copy(p):
@@ -819,6 +880,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            public_player,
             reopen_and_copy,
             library_panels,
             song_sheet,

@@ -10,7 +10,7 @@ function songActions(i){
  const play=chart?'<button class="primary" id="startSong">'+tr('Play','נגינה')+'</button>':noteRow(s)[2]?'<button id="startSong">'+tr('Show cue','הצגת רמז')+'</button>':''
  const editButton=can?'<button id="adjust" '+(!chart?'class="primary"':'')+'>'+(hasGuitar(s)?tr('Edit chart','עריכת דף'):chart?tr('Add chords','הוספת אקורדים'):tr('Add chart','הוספת דף'))+'</button><button id="toPlan">'+tr('Add to setlist','הוספה לרשימה')+'</button>':''
  popup('<h2 dir="auto">'+esc(s.title)+'</h2><p class="subtitle" dir="auto">'+esc(s.artist)+'</p>'+mediaLinks(s)+'<nav>'+play+editButton+'</nav>'+link)
- attachTools(s,modal)
+ if(!guest.active())attachTools(s,modal)
  if($('#startSong'))$('#startSong').onclick=()=>{
   modal.close()
   if(chart)return openSong(i)

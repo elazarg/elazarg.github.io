@@ -208,6 +208,6 @@ const driveSync=(()=>{
   state.myPlans=mergePlans(state.myPlans||[],p);state.plans=mergePlans(state.plans||[],p);state.pending=true
   store();save();if(owner)later(100)
  }
- return {capture,persist,init,show,click,plans:()=>state.plans||[],plan}
+ return {capture,persist,init,show,click,load,plans:()=>state.plans||[],plan}
 })()
 

@@ -2,7 +2,7 @@
 const plans=(()=>{
  const trk=s=>band.active()?s.uid:Number.isInteger(s.id)?'track-'+s.id:s.uid||(s.uid=crypto.randomUUID())
  const storage=()=> 'setlist-now-'+(band.active()?band.id():'private')
- const all=()=>band.active()?band.plans():driveSync.plans()
+ const all=()=>guest.active()?guest.plans():band.active()?band.plans():driveSync.plans()
  const items=()=>all().filter(x=>!x.deleted).sort((a,b)=>b.rev-a.rev)
  const active=()=>items().find(p=>p.id===localStorage.getItem(storage()))
  const playable=()=>{
@@ -10,7 +10,7 @@ const plans=(()=>{
   return p?p.songs.map(id=>list.findIndex(s=>trk(s)===id)).filter(i=>i>=0):list.map((s,i)=>i)
  }
  const can=()=>!band.active()||band.canEdit()
- const library=()=>band.active()?tr('Band songs','שירי הלהקה'):tr('My library','הספרייה שלי')
+ const library=()=>guest.active()?tr('Songs','שירים'):band.active()?tr('Band songs','שירי הלהקה'):tr('My library','הספרייה שלי')
  const total=seq=>{
   const known=seq.filter(i=>hasPage(list[i]))
   return known.length?fmt(known.reduce((s,i)=>s+list[i].seconds,0))+(known.length<seq.length?' + ?':''):'—'
@@ -67,7 +67,7 @@ const plans=(()=>{
  function render(){
   const choices=items(),view=$('#setsView')
   const y=view.scrollTop
-  const libraryChoice=band.id()?'<label class="scopeChoice">'+tr('Library','ספרייה')+'<select id="collection" aria-label="'+tr('Song library','ספריית שירים')+'"><option value="band">'+tr('Band songs','שירי הלהקה')+'</option><option value="personal">'+tr('My library','הספרייה שלי')+'</option></select></label>':''
+  const libraryChoice=!guest.active()&&band.id()?'<label class="scopeChoice">'+tr('Library','ספרייה')+'<select id="collection" aria-label="'+tr('Song library','ספריית שירים')+'"><option value="band">'+tr('Band songs','שירי הלהקה')+'</option><option value="personal">'+tr('My library','הספרייה שלי')+'</option></select></label>':''
   view.innerHTML='<div class="tabHead"><h2>'+tr('Setlists','רשימות שירים')+'</h2>'+(can()?'<button class="primary" id="newPlan">'+icon('add')+tr('New setlist','רשימה חדשה')+'</button>':'')+'</div>'+libraryChoice+'<div class="planChoices"></div>'+
    (!band.active()?'<button id="lineups">'+icon('band')+tr('Personal lineup','הרכב אישי')+'</button>':'')
   if($('#collection')){

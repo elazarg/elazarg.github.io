@@ -120,4 +120,5 @@ function playerUI(i){
   extra.querySelectorAll(':scope > small').forEach(n=>n.hidden=true)
  }
  if(!plans.can())$('#editSong').hidden=true
+ if(guest.active())for(const id of ['insights','takes','sourceEdit','editSong'])$('#'+id).remove()
 }

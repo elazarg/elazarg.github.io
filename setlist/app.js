@@ -15,8 +15,8 @@ const defaults=[
 const key='setlist-v1', esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
 let list=JSON.parse(localStorage.getItem(key)||'null')||defaults.map(s=>({...s})), song, offline=false, installEvent
-function save(){try{if(band.active())return band.save();driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
-function status(){if($('#status')){const t=offline?tr('Offline ready','זמין אופליין'):tr('Not cached','ללא אישור מטמון');$('#status').textContent=offline?'●':'○';$('#status').title=t;$('#status').setAttribute('aria-label',t);if($('#offlineDetail'))$('#offlineDetail').textContent=t}}
+function save(){if(guest.active())return guest.save();try{if(band.active())return band.save();driveSync.capture();localStorage.setItem(key,JSON.stringify(list));driveSync.persist()}catch{alert(tr('Storage full. Export a backup before closing.','השמירה נכשלה. יש לייצא גיבוי לפני סגירה.'))}}
+function status(){if($('#status')||$('#offlineDetail')){const t=offline?tr('Offline ready','זמין אופליין'):tr('Not cached','ללא אישור מטמון');if($('#status')){$('#status').textContent=offline?'●':'○';$('#status').title=t;$('#status').setAttribute('aria-label',t)}if($('#offlineDetail'))$('#offlineDetail').textContent=t}}
 if('serviceWorker' in navigator && location.protocol!='file:'){
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;status()}).catch(console.warn)
 }
@@ -63,7 +63,7 @@ function home(tab=libraryView(),resetSearch=false){
  <input hidden id="load" type="file" accept=".json">
  <details id="info" class="configLinks"><summary>${tr('Install & about','התקנה ומידע')}</summary><button onclick="$('#settings').close();install()">${tr('Install Setlist','התקנת האפליקציה')}</button>
  <p><a href="privacy.html" target="_blank" rel="noopener">Setlist · Privacy policy</a></p><details><summary>${tr('Credits & licenses','מקורות ורישיונות')}</summary><p>${tr('Estimated tempo and length from SongBPM. Some songs use half-time.','קצב ומשך משוערים לפי SongBPM. בחלק מהשירים הקצב מוצג בחצי מהירות ספירה.')}</p>${defaults.map(s=>`<p><a href="${sources[s.id]}" target="_blank" rel="noopener">${s.title}</a></p>`).join('')}<a href="pdf-license.txt">PDF.js · Apache 2.0</a> · <a href="ocr-license.txt">Tesseract · Apache 2.0</a> · <a href="fflate-license.txt">fflate · MIT</a> · <a href="chords-license.txt">Guitar shapes · David Rubert · MIT</a></details></details></div></dialog>`
- homeTools();status();driveSync.show();band.home();plans.decorate();libraryUI()
+ homeTools();status();driveSync.show();band.home();plans.decorate();libraryUI();if(guest.active())guest.decorate()
  if(!resetSearch&&search&&!search.hidden&&tab!=='songs'){
   const next=$('#songFilter');next.hidden=false;next.value=search.value;next.oninput()
  }
@@ -309,7 +309,8 @@ async function toggle(){
  try{let l=await navigator.wakeLock.request('screen');if(running)lock=l;else l.release()}catch{}
 }
 document.onkeydown=e=>{if(song&&!$('dialog[open]')&&e.code==='Space'&&!['SELECT','INPUT','BUTTON'].includes(e.target.tagName)){e.preventDefault();toggle()}}
-migrate();home();driveSync.init();band.init()
+if(!guest.start()){migrate();home();driveSync.init()}
+band.init()
 async function extract(file){
  if(!/\.pdf$/i.test(file.name))return file.text()
  const pdf=await import('./pdf.min.js')

@@ -1,0 +1,609 @@
+"""Run python tests/test_setlist.py with Playwright Chromium. All Google services are simulated."""
+
+import json, threading, os
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from playwright.sync_api import sync_playwright
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+Handler.extensions_map[".js"] = "application/javascript"
+os.chdir(Path(__file__).resolve().parents[1])
+srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+url = "http://127.0.0.1:%s/setlist/" % srv.server_port
+
+user = "owner"
+
+
+def route(rt):
+    global user
+    req = rt.request
+    u = req.url
+    hdr = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
+        "Access-Control-Allow-Headers": "authorization,content-type",
+    }
+    if req.method == "OPTIONS":
+        return rt.fulfill(status=204, headers=hdr)
+    if u.endswith("/gsi/client"):
+        return rt.fulfill(
+            content_type="application/javascript",
+            body="""window.google={accounts:{oauth2:{initTokenClient(opts){return {requestAccessToken(){opts.callback({access_token:'fake',scope:opts.scope,expires_in:3600})}}}}}}""",
+        )
+    return rt.abort()
+
+
+sid = "testBandSet012345678"
+
+
+def mock(rt):
+    r = rt.request
+    if "accounts.google.com" in r.url or r.method == "OPTIONS":
+        return route(rt)
+    if "apis.google.com/" in r.url:
+        return rt.fulfill(
+            content_type="application/javascript",
+            body="""window.gapi={load(_,x){x.callback()}};google.picker={ViewId:{},DocsViewMode:{},Action:{PICKED:'picked'},DocsView:class{setMode(){return this}},PickerBuilder:class{addView(){return this}setAppId(){return this}setDeveloperKey(){return this}setOAuthToken(){return this}setTitle(){return this}setCallback(f){this.f=f;return this}build(){return this}setVisible(){this.f({action:'picked',docs:[{id:'testBandSet012345678'}]})}}}""",
+        )
+    if "fields=spreadsheetId" in r.url:
+        for row in r.post_data_json["sheets"][0]["data"][0]["rowData"]:
+            rows.append(
+                [next(iter(c["userEnteredValue"].values())) for c in row["values"]]
+            )
+        res = {"spreadsheetId": sid}
+    elif "drive/v3/" in r.url:
+        res = {
+            "ownedByMe": user == "owner",
+            "capabilities": {"canEdit": user != "viewer"},
+        }
+    elif "fields=sheets" in r.url:
+        res = {
+            "sheets": tabs
+            + [
+                {"properties": {"title": name, "sheetId": i + 101}}
+                for i, name in enumerate(["Insights", "Members"])
+            ]
+        }
+    elif "/values:batchGet" in r.url:
+        if len(ins) == 1:
+            ins.extend([[row[7], row[0]] for row in rows[1:]])
+        res = {"valueRanges": [{"values": ins}, {"values": members}]}
+    elif "/values:batchUpdate" in r.url:
+        for cell in r.post_data_json["data"]:
+            tab, where = cell["range"].split("!")
+            if tab == "Songs":
+                n = int(where[1:].split(":")[0])
+                indice = ord(where[0]) - 65
+                rows[n - 1][indice : indice + len(cell["values"][0])] = cell["values"][
+                    0
+                ]
+                continue
+            table = ins if tab == "Insights" else members
+            row = table[int(where[1:]) - 1]
+            col = ord(where[0]) - 65
+            while len(row) <= col:
+                row.append("")
+            row[col] = cell["values"][0][0]
+        res = {}
+    elif "/values/Insights" in r.url:
+        ins.extend(r.post_data_json["values"])
+        res = {}
+    elif "/values/Members" in r.url:
+        members.extend(r.post_data_json["values"])
+        res = {}
+    elif ":batchUpdate" in r.url:
+        item = r.post_data_json["requests"][0]
+        if "addSheet" in item:
+            tabs.append({"properties": {"title": "Setlists", "sheetId": 77}})
+        else:
+            a = item["findReplace"]
+            assert a["range"]["sheetId"] == 42 and a["range"]["startColumnIndex"] == 6
+            i = a["range"]["startRowIndex"]
+            if swap:
+                rows[-1], rows[-2] = rows[-2], rows[-1]
+            if a["find"] == rows[i][6]:
+                rows[i][6] = a["replacement"]
+        res = {}
+    elif "/values/Setlists" in r.url:
+        if ":append" in r.url:
+            sets.extend(r.post_data_json["values"])
+        res = {"values": sets}
+    elif ":append" in r.url:
+        rows.extend(r.post_data_json["values"])
+        if lose_ack:
+            return rt.abort("failed")
+        res = {}
+    else:
+        res = {"values": rows}
+    rt.fulfill(json=res, headers={"Access-Control-Allow-Origin": "*"})
+
+
+def setup(browser):
+    global b, rows, tabs, sets, ins, members, user, swap, lose_ack
+    b = browser
+    swap = lose_ack = False
+    rows = []
+    sets = []
+    tabs = [{"properties": {"title": "Songs", "sheetId": 42}}]
+    ins = [
+        [
+            "Song ID",
+            "Title",
+            "TL;DR",
+            "Key",
+            "Scales",
+            "Improvisation",
+            "Arrangement",
+            "Recording URL",
+        ]
+    ]
+    members = [
+        ["Member ID", "Name", "Role", "Instruments", "Favorite song IDs", "Status"]
+    ]
+    user = "owner"
+    global page
+
+    def page():
+        c = b.new_context(
+            service_workers="allow", viewport={"width": 375, "height": 695}
+        )
+        c.route("https://accounts.google.com/**", mock)
+        c.route("https://*.googleapis.com/**", mock)
+        c.route("https://apis.google.com/**", mock)
+        p = c.new_page()
+        p.set_default_timeout(9500)
+        p.on("pageerror", lambda e: print(e))
+        p.on("dialog", lambda d: (print(d.message), d.accept()))
+        p.goto(url + ("" if user == "owner" else "#join=" + sid))
+        return p
+
+    p = page()
+    p.set_input_files(
+        "#load",
+        {
+            "name": "test.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(
+                [
+                    dict(
+                        title="Test " + str(i),
+                        artist="QA",
+                        id=i,
+                        bpm=100,
+                        meter=4,
+                        seconds=180,
+                        text="[C]Example line\n" * 70,
+                    )
+                    for i in range(6)
+                ]
+            ).encode(),
+        },
+    )
+    p.wait_for_selector("text=6 songs · 6 ready")
+    p.click("#share")
+    p.check("#seed")
+    p.click("#createSet")
+    p.wait_for_timeout(500)
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    assert len(rows) == 7
+    p.close()
+    user = "editor"
+    p = page()
+    p.click("#pick")
+    p.wait_for_selector("#bandSub")
+
+    return p
+
+
+def band_members(p):
+    global swap, lose_ack
+
+    v = page()
+    v.click("#pick")
+    v.wait_for_selector("#bandSub")
+    v.click("#share")
+    v.wait_for_selector('#memberSync:has-text("Synced")')
+    p.click("#share")
+    p.click("#addMember")
+    p.fill("#member0", "Sample")
+    p.fill("#member2", "Bass")
+    p.click("#memberForm .primary")
+    p.wait_for_selector('#memberSync:has-text("Synced")')
+    assert len(members) == 2
+    p.click(".memberPick")
+    p.wait_for_selector('#memberSync:has-text("Synced")')
+    print("server", members[-1][5])
+    assert members[-1][5] == "playing"
+    v.wait_for_selector(".memberPick[aria-pressed=true]", timeout=22000)
+    assert "Bass" in v.inner_text(".memberPick")
+    v.context.set_offline(True)
+    v.click(".memberPick")
+    v.context.set_offline(False)
+    v.wait_for_selector('#memberSync:has-text("Synced")')
+    assert members[-1][5] == "available"
+    p.click("#memberSync")
+    p.wait_for_selector(".memberPick[aria-pressed=false]")
+    print("member sync both directions PASS")
+
+
+def lost_ack(p):
+    global swap, lose_ack
+    lose_ack = True
+
+    p.wait_for_selector('#status[aria-label="Offline ready"]')
+
+    def detail():
+        return p.evaluate(
+            """()=>{const data=JSON.parse(localStorage.getItem('band-set-v1'));return {queue:data.queue.length,changes:(data.changes||[]).length,filled:!!data.songs.at(-1).text,rendered:!!list.at(-1).text,status:document.querySelector("#bandSub").textContent}}"""
+        )
+
+    p.click("#newSong")
+    p.fill("input[name=title]", "My example")
+    p.click("#entry .primary")
+    p.wait_for_timeout(700)
+    print("First request failed after append", len(rows), detail())
+    assert len(rows) == 8
+    p.context.set_offline(True)
+    p.locator(".song").last.click()
+    p.click("#adjust")
+    p.fill("textarea", "[C]Test content")
+    p.click("#entry .primary")
+    print("First chart saved offline", detail())
+    p.context.set_offline(False)
+    p.wait_for_selector('#bandSub:has-text("Synced")', timeout=7500)
+    print(
+        "After reconnect",
+        detail(),
+        "pending remote",
+        rows[-1][6] == "{comment: Chart pending}",
+    )
+    assert (
+        detail()["filled"] and not detail()["queue"] and "Test content" in rows[-1][6]
+    )
+
+
+def two_tabs(p):
+    global swap, lose_ack
+
+    p.wait_for_selector('#status[aria-label="Offline ready"]')
+    q = p.context.new_page()
+    q.set_default_timeout(5000)
+    q.goto(url)
+    q.wait_for_selector("#bandSub")
+    p.context.set_offline(True)
+
+    def detail():
+        return p.evaluate(
+            """()=>{const data=JSON.parse(localStorage.getItem('band-set-v1'));return {queue:data.queue.length,meta:(data.pendingMeta||[]).length,songCount:data.songs.length,visible:list.length}}"""
+        )
+
+    print("start", detail())
+    p.click("#newSong")
+    p.fill("input[name=title]", "My sample")
+    p.fill("input[name=cue]", "A reminder")
+    p.click("#entry .primary")
+    p.wait_for_selector("#bandSub.unsent")
+    print("after song added", detail())
+    q.locator(".song").first.click()
+    q.wait_for_selector("#menu")
+    print("after other tab plays", detail())
+    p.reload()
+    p.wait_for_selector("#bandSub")
+    print("reloaded", detail())
+    assert detail()["queue"] == 1 and detail()["meta"] == 1 and detail()["visible"] == 7
+
+
+def inherit_capo(p):
+    global swap, lose_ack
+
+    def sync():
+        p.click("#bandSub")
+        p.wait_for_selector('#bandSub:has-text("Synced")')
+
+    def detail():
+        return p.evaluate(
+            """()=>{const item=list.at(-1);return {count:list.length,capo:item.capo,source:item.sourceCapo,hasGuitar:hasGuitar(item),hasPage:hasPage(item),bpm:item.bpm}}"""
+        )
+
+    rows.append(
+        [
+            "An example",
+            "",
+            100,
+            0,
+            180,
+            4,
+            "Only lyrics here",
+            "testUniqueSongKey123456",
+            "page",
+        ]
+    )
+    sync()
+    print("lyrics only", detail())
+    user = "editor"
+    v = page()
+    v.click("#pick")
+    v.wait_for_selector("#bandSub")
+    v.locator(".song").last.click()
+    if not v.is_visible('button:has-text("Add chords")'):
+        v.click("#menu")
+    if (
+        not v.is_visible('button:has-text("Add chords")')
+        and v.locator("#extras summary").count()
+    ):
+        v.click("#extras summary")
+    print("adjust available?", v.is_visible('button:has-text("Add chords")'))
+    if v.is_visible('button:has-text("Add chords")'):
+        v.click('button:has-text("Add chords")')
+        v.fill("textarea", "[C]Only lyrics here")
+        v.click("#entrySetup summary")
+        v.fill("input[name=bpm]", "95")
+        v.select_option("select[name=baseCapo]", "3")
+        v.click("#entry .primary")
+        v.wait_for_timeout(1000)
+        print(
+            "editor first chart",
+            v.evaluate("[list.at(-1).capo,list.at(-1).sourceCapo]"),
+        )
+    else:
+        raise AssertionError("Missing Add chords")
+    sync()
+    print("after chart added on 2nd device", detail())
+    print("sheet capo", rows[-1][3])
+    assert detail()["capo"] == 3 and detail()["bpm"] == 95
+
+
+def tempo_only(p):
+    global swap, lose_ack
+
+    def sync():
+        p.click("#bandSub")
+        p.wait_for_selector('#bandSub:has-text("Synced")')
+
+    def detail():
+        return p.evaluate(
+            """()=>{const item=list.at(-1);return {count:list.length,capo:item.capo,source:item.sourceCapo,hasGuitar:hasGuitar(item),hasPage:hasPage(item),bpm:item.bpm}}"""
+        )
+
+    rows.append(
+        [
+            "An example",
+            "",
+            100,
+            0,
+            180,
+            4,
+            "Only lyrics here",
+            "testUniqueSongKey123456",
+            "page",
+        ]
+    )
+    sync()
+    print("lyrics only", detail())
+    user = "editor"
+    v = page()
+    v.click("#pick")
+    v.wait_for_selector("#bandSub")
+    v.locator(".song").last.click()
+    if not v.is_visible('button:has-text("Add chords")'):
+        v.click("#menu")
+    if (
+        not v.is_visible('button:has-text("Add chords")')
+        and v.locator("#extras summary").count()
+    ):
+        v.click("#extras summary")
+    print("adjust available?", v.is_visible('button:has-text("Add chords")'))
+    if v.is_visible('button:has-text("Add chords")'):
+        v.click('button:has-text("Add chords")')
+        v.click("#entrySetup summary")
+        v.fill("input[name=bpm]", "95")
+        v.select_option("select[name=baseCapo]", "3")
+        v.click("#entry .primary")
+        v.wait_for_timeout(400)
+        print(
+            "setup after save",
+            v.evaluate(
+                '[list.at(-1).bpm,JSON.parse(localStorage.getItem("band-set-v1")).changes?.length]'
+            ),
+        )
+        v.click("#toSongs")
+        v.wait_for_selector("#bandSub")
+        v.click("#bandSub")
+        v.wait_for_selector('#bandSub:has-text("Synced")')
+        print(
+            "setup after sync", v.evaluate("[list.at(-1).bpm,list.at(-1).sourceCapo]")
+        )
+        print(
+            "editor first chart",
+            v.evaluate("[list.at(-1).capo,list.at(-1).sourceCapo]"),
+        )
+    else:
+        raise AssertionError("Missing Add chords")
+    sync()
+    print("after chart added on 2nd device", detail())
+    print("sheet capo", rows[-1][3])
+    assert detail()["bpm"] == 95
+
+
+def legacy_placeholders(p):
+    for name in ["One", "Two"]:
+        rows.append(
+            [
+                name,
+                "",
+                100,
+                0,
+                180,
+                4,
+                "{comment: Chart pending}",
+                "testUniqueSongKeyFor" + name,
+                "page",
+            ]
+        )
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    p.locator(".song").nth(6).click()
+    p.click("#adjust")
+    p.fill("textarea", "[C]Demo")
+    p.click("#entry .primary")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    assert "Demo" in rows[-2][6] and "Demo" not in rows[-1][6]
+
+
+def restore_pending(p):
+    p.context.set_offline(True)
+    p.click("#newSong")
+    p.fill("input[name=title]", "Recover me")
+    p.click("#entry .primary")
+    p.wait_for_selector("#bandSub.unsent")
+    p.wait_for_timeout(300)
+    p.evaluate("localStorage.removeItem('band-set-v1')")
+    p.context.set_offline(False)
+    p.goto(url + "?rejoin#join=" + sid)
+    p.click("#pick")
+    p.wait_for_selector("#bandSub")
+    assert "Recover me" in p.inner_text("#tracks")
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    assert rows[-1][0] == "Recover me"
+
+
+def sorted_sheet(p):
+    global swap, lose_ack
+    swap = True
+
+    for name in ["Alpha", "Beta"]:
+        rows.append(
+            [
+                name,
+                "",
+                100,
+                0,
+                180,
+                4,
+                "{comment: Chart pending testUniqueSongKeyFor" + name + "}",
+                "testUniqueSongKeyFor" + name,
+                "page",
+            ]
+        )
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    p.locator(".song").nth(6).click()
+    p.click("#adjust")
+    p.fill("textarea", "[C]Demo Alpha")
+    p.click("#entry .primary")
+    p.wait_for_timeout(900)
+    print("status", p.inner_text("#bandSub"))
+    print("after sorting", [(r[0], "Demo Alpha" in r[6]) for r in rows[-2:]])
+    assert rows[-1][0] == "Alpha" and all("Demo Alpha" not in r[6] for r in rows[-2:])
+
+
+def plan_additions(p):
+    global swap, lose_ack
+
+    p.wait_for_selector('#status[aria-label="Offline ready"]')
+    p.click("#plans")
+    p.click("#newPlan")
+    p.fill("#planName", "Sample set")
+    p.locator("#choices button").first.click()
+    p.click("#orderTab")
+    p.click("#savePlan")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    p.wait_for_timeout(200)
+    print("initial", len(sets))
+    v = page()
+    v.click("#pick")
+    v.wait_for_selector("#bandSub")
+    v.click("#plans")
+    v.locator(".pickPlan").last.click()
+    p.context.set_offline(True)
+    v.context.set_offline(True)
+    for a, i in [(p, 1), (v, 2)]:
+        a.get_by_text("Arrange", exact=True).first.click()
+        a.click("#pickTab")
+        a.locator(f'#choices button[data-i="{i}"]').click()
+        a.click("#orderTab")
+        a.click("#savePlan")
+        a.wait_for_selector("#bandSub.unsent")
+        print(
+            "saved",
+            a.evaluate("plans.active().songs.map(id=>list.findIndex(s=>s.uid===id))"),
+        )
+    for a in [p, v]:
+        a.context.set_offline(False)
+        a.wait_for_selector('#bandSub:has-text("Synced")', timeout=7500)
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    for a in [p, v]:
+        print(
+            "final",
+            a.evaluate("plans.active().songs.map(id=>list.findIndex(s=>s.uid===id))"),
+            "draft",
+            a.evaluate("plans.hasDraft()"),
+            a.inner_text("#bandSub"),
+        )
+    print("revisions on sheet", len(sets))
+    assert all(a.evaluate("plans.active().songs.length") == 3 for a in [p, v])
+
+
+def player(p):
+    global swap, lose_ack
+
+    p.set_default_timeout(3500)
+    p.locator(".song").first.click()
+    p.wait_for_selector("#play")
+
+    def measure():
+        return p.evaluate(
+            "()=>{const sheet=document.querySelector('#sheet');return [Math.round(sheet.getBoundingClientRect().top),sheet.scrollTop,sheet.clientHeight,Math.round(window.mark.getBoundingClientRect().y),pos.toFixed(4)]}"
+        )
+
+    p.locator("#sheet").evaluate("s=>s.scrollTop=600")
+    p.wait_for_timeout(200)
+    p.evaluate(
+        'window.mark=[...document.querySelectorAll(".vocal")].find(x=>x.getBoundingClientRect().y>125);true'
+    )
+    paused = measure()
+    p.click("#play")
+    p.wait_for_timeout(100)
+    playing = measure()
+    p.click("#play")
+    p.wait_for_timeout(100)
+    print("paused 2", measure())
+    p.click("#toSongs")
+    p.wait_for_selector("#tracks")
+    p.locator(".song").first.click()
+    p.wait_for_timeout(100)
+    print(
+        "after navigating back",
+        p.evaluate("document.querySelector('#sheet').scrollTop"),
+    )
+    assert abs(playing[3] - paused[3]) < 14
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
+        for test in [
+            band_members,
+            lost_ack,
+            two_tabs,
+            inherit_capo,
+            tempo_only,
+            sorted_sheet,
+            legacy_placeholders,
+            restore_pending,
+            plan_additions,
+            player,
+        ]:
+            test(setup(browser))
+            print("PASS", test.__name__)
+            for context in browser.contexts:
+                context.close()
+        browser.close()

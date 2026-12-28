@@ -82,6 +82,7 @@ const driveSync=(()=>{
   }))
   return entries
  }
+ const pace=syncPace(30)
  const remote=new Map()
  async function write(file,rows){
   const data=encode({schema:1,rows,plans:state.myPlans||[]})
@@ -116,15 +117,17 @@ const driveSync=(()=>{
   state.records=combined;store();list=copy;home()
   return true
  }
- async function run(){
+ async function run(quiet=false){
   if(!token||!owner||profile?.permissionId!==owner)return draw(owner?'login':'idle')
   if(!navigator.onLine)return draw('offline')
   if(Date.now()>=expires){token='';return draw('login')}
   if(busy){again=true;return}
   busy=true;const current=seq
   try{
-   draw('work')
+   if(!quiet)draw('work')
+   const versions=new Map([...remote].map(([id,file])=>[id,file.version]))
    const files=await readAll()
+   pace.finish(state.pending||files.some(f=>versions.get(f.id)!==f.version))
    if(current!==seq)return
    const merged=mergePlans(state.plans||[],...files.map(f=>f.plans))
    const plansChanged=encode(merged)!==encode(state.plans||[])
@@ -147,8 +150,8 @@ const driveSync=(()=>{
  }
  function fail(e){
   if(e.status===401){sessions.expire('private');token='';draw('login');return}
-  last=e.message;draw('error')
-  if(token&&owner&&retry++<4)later(5000*retry)
+  pace.finish(false,true);last=e.message;draw('error')
+  if(token&&owner&&retry++<4)later(5000*2**(retry-1))
  }
  async function authorize(res){
   if(res.error||!res.access_token||!res.scope?.split(' ').includes(scope)){draw(owner?'login':'idle');return}
@@ -200,8 +203,9 @@ const driveSync=(()=>{
   window.addEventListener('online',resume)
   window.addEventListener('online',()=>{load();run()})
   window.addEventListener('offline',()=>draw('offline'))
-  document.addEventListener('visibilitychange',()=>{if(token&&profile&&(!document.hidden||state.pending))run()})
-  setInterval(()=>{if(!document.hidden&&navigator.onLine&&token)run()},60000)
+  pace.listen(()=>{
+   if(token&&profile&&!busy&&(!retry||retry>4)&&((!band.active()&&!song&&!$('dialog[open]'))||state.pending))run(true)
+  })
  }
  function show(){if(token&&Date.now()>=expires){token='';mode='login'}draw();if(token&&mode==='later')later(100)}
  function plan(p){

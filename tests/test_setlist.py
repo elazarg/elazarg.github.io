@@ -274,6 +274,127 @@ def song_sheet(p):
     p.wait_for_selector("#panel", state="hidden")
 
 
+def adaptive_sync(p):
+    # Exercise real request scheduling with an artificial clock and Drive version.
+    version = ["1"]
+    probes, reads = [], []
+
+    def file(rt):
+        if rt.request.method == "OPTIONS":
+            return route(rt)
+        if "fields=version,trashed" in rt.request.url:
+            probes.append(version[0])
+        rt.fulfill(json={"version":version[0], "capabilities":{"canEdit":True}},
+                   headers={"Access-Control-Allow-Origin":"*"})
+
+    p.route("**/drive/v3/files/*?fields=*", file)
+    p.on("request",lambda r: reads.append(1) if r.method=="GET" and "/values/Songs!" in r.url else None)
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    assert len(reads)==1
+    p.evaluate("""() => {
+        const start=Date.now()
+        window.advance=(seconds)=>{Date.now=()=>start+seconds*1000;window.dispatchEvent(new Event("focus"))}
+    }""")
+    p.evaluate("advance(3)")
+    p.wait_for_timeout(100)
+    assert not probes
+    p.evaluate("advance(16)")
+    p.wait_for_timeout(300)
+    assert probes==["1"] and len(reads)==1, (probes,reads)
+    version[0]="2"
+    p.evaluate("advance(34)")
+    p.wait_for_timeout(500)
+    assert probes==["1","2"] and len(reads)==2
+    p.locator(".song").first.click()
+    p.evaluate("advance(110)")
+    p.wait_for_timeout(100)
+    assert len(probes)==2
+    assert p.evaluate("""()=>{
+        let now=100000
+        Date.now=()=>now
+        const pace=syncPace()
+        for(const seconds of [15,30,60,120,240,300,300]){
+            pace.finish()
+            now+=seconds*1000-1
+            if(pace.ready())return false
+            now++
+            if(!pace.ready())return false
+        }
+        pace.finish(true)
+        now+=15000
+        if(!pace.ready())return false
+        for(const seconds of [10,20,40,80,160,300]){
+            pace.finish(false,true)
+            now+=seconds*1000-1
+            if(pace.ready(true))return false
+            now++
+            if(!pace.ready())return false
+        }
+        return true
+    }""")
+
+
+def instrument_views(p):
+    members.append(["member-Taylor", "Taylor", "Singer", "Vocal, Bass, Keyboards, Guitar, Drums", "", "active"])
+    rows[1][3] = 2
+    p.click("#bandSub")
+    p.wait_for_selector('#bandSub:has-text("Synced")')
+    p.locator(".song").first.click()
+    p.click("#menu")
+    assert not p.locator("#instrument").count()
+    p.keyboard.press("Escape")
+    p.click("#toSongs")
+    p.click("#more")
+    p.click("#experiments summary")
+    p.check("#useInstrument")
+    p.click("#settings .close")
+    p.locator(".song").first.click()
+    p.click("#menu")
+    p.click("#sheetHandle")
+    assert p.locator("#instrument option").count() == 6
+    p.select_option("#instrument", "bass")
+    assert p.locator("article .ch").first.inner_text() == "D"
+    assert not p.is_visible("#capo")
+    p.click("#showShapes")
+    assert "Bass note" in p.inner_text(".pitchNotes")
+    p.keyboard.press("Escape")
+    p.select_option("#instrument","keys")
+    p.click("#showShapes")
+    assert "D · F# · A" in p.inner_text(".pitchNotes")
+    p.keyboard.press("Escape")
+    p.select_option("#instrument","voice")
+    assert not p.locator("article .ch").first.is_visible()
+    p.click("#showChords")
+    assert p.locator("article .ch").first.is_visible()
+    p.select_option("#instrument","drums")
+    assert "BPM" in p.inner_text("#details")
+    p.select_option("#instrument","guitar")
+    assert p.input_value("#capo") == "2"
+    assert p.locator("article .ch").first.inner_text() == "C"
+    p.select_option("#instrument","bass")
+    p.click("#insights")
+    assert "Bass note" in p.inner_text("#modal")
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    p.click("#toSongs")
+    p.locator(".song").nth(1).click()
+    assert p.input_value("#instrument") == ""
+    p.click("#toSongs")
+    p.locator(".song").first.click()
+    assert p.input_value("#instrument") == "bass"
+    assert not p.evaluate("localStorage.getItem('band-set-v1').includes('setlist-instrument')")
+    assert len(ins) == 7 and rows[1][3] == 2
+    p.click("#toSongs")
+    p.click("#more")
+    p.click("#experiments summary")
+    p.uncheck("#useInstrument")
+    p.click("#settings .close")
+    p.locator(".song").first.click()
+    assert not p.locator("#instrument").count()
+    assert p.locator("article .ch").first.inner_text() == "C"
+
+
 def public_player(p):
     v = page(public=True)
     v.wait_for_selector(".song")
@@ -892,6 +1013,8 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
+            adaptive_sync,
+            instrument_views,
             public_player,
             reopen_and_copy,
             library_panels,

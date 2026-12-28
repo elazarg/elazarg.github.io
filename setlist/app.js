@@ -226,7 +226,7 @@ function stage(i){
  </dialog><dialog id="jumpList"><button class="close" onclick="$('#jumpList').close()">✕</button><h2>${tr('Sections','חלקים')}</h2><div id="parts" dir="ltr"></div></dialog>
  <div id="sheet" dir="ltr"><article></article></div>
  <footer dir="ltr"><div><button id="play" aria-label="${tr('Start or pause scrolling','גלילה ועצירה')}" class="primary">▶</button><div class="progress"><input id="seek" aria-label="${tr('Position','מיקום')}" type="range" min="0" max="10000" value="0"><span id="time"></span></div><button id="bpm"></button><button id="menu" aria-label="${tr('Song controls','כלי שיר')}">•••</button></div></footer>`
- panelUI();performanceOptions(i);playerUI(i)
+ panelUI();performanceOptions(i);playerUI(i);instruments.panel()
  $('#showShapes').onclick=()=>{
  const names=songShapes()
  const special=names.find(c=>c.includes('/')||c.includes('m7b5'))||names.find(c=>/sus|add|#|b|^B|^F|^Cm/.test(c))
@@ -236,7 +236,7 @@ function stage(i){
  $('#plus').onclick=()=>{song.shift=Math.min(11,(song.shift||0)+1);render()}
  $('#spell').onchange=e=>{song.spell=e.target.value;render()}
  $('#capo').onchange=e=>{song.capo=+e.target.value;song.personalCapo=true;render()}
- $('#reset').onclick=()=>{Object.assign(song,{shift:0,personalCapo:false,capo:song.sourceCapo||0,spell:'auto',speed:null});device.setSize(song,null);changeRate(1);render()}
+ $('#reset').onclick=()=>{Object.assign(song,{shift:0,...(instruments.concert()?{}:{personalCapo:false,capo:song.sourceCapo||0}),spell:'auto',speed:null});device.setSize(song,null);changeRate(1);render()}
  $('#play').onclick=toggle
  $('#seek').oninput=e=>{pos=e.target.value/10000;sync();paint()}
  $('#bpm').onclick=tempo
@@ -247,7 +247,7 @@ function stage(i){
  render();restoreLine()
 }
 function render(){
- offset=(song.sourceCapo||0)+(song.shift||0)-(song.capo||0)
+ offset=(song.sourceCapo||0)+(song.shift||0)-(instruments.concert()?0:song.capo||0)
  let first=chartChords(song)[0]
  let tonic=first?(pitch(first[1])+offset+120+(/^m(?!aj)/.test(first[2])?3:0))%12:0
  names=song.spell==='flat'||song.spell!=='sharp'&&[1,3,5,8,10].includes(tonic)?flat:sharp
@@ -256,7 +256,7 @@ function render(){
  $('#bpm').textContent=rateLabel()
  $('#sheet').style.fontSize=device.size(song)+'px'
  $('article').innerHTML=hasPage(song)?page():ideaPage();refreshPanel()
- applySingerView()
+ instruments.adapt();applySingerView()
  $('#showShapes').disabled=!$('article .ch')
  fitRows()
  const sections=[...document.querySelectorAll('.part')]

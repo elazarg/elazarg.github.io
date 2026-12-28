@@ -23,6 +23,7 @@ const device=(()=>{
   const input=label.firstChild
   input.checked=!!saved.hideChords
   input.onchange=()=>{
+   if(song&&instruments.setLyrics(input.checked)){applySingerView(true);return}
    saved.hideChords=input.checked
    persist()
    if(song)applySingerView(true)
@@ -46,6 +47,7 @@ const device=(()=>{
    '<label id="capoPref">'+tr('Capo in list','קאפו ברשימה')+'<select id="listCapo"><option value="changes">'+tr('Changes only','רק שינויים')+'</option><option value="always">'+tr('Always','תמיד')+'</option><option value="never">'+tr('Never','אף פעם')+'</option></select></label>'+
    '<details id="sizeOptions"><summary>'+tr('Default text size','גודל טקסט רגיל')+'<output dir="ltr"></output></summary><input aria-label="'+tr('Default text size','גודל טקסט רגיל')+'" type="range" id="defaultSize" min="13" max="44">'+
    '<div id="fontSample" dir="auto">'+tr('One, two','אחת, שתיים')+'</div><button id="allSizes">'+tr('Apply to all songs','החלה על כל השירים')+'</button></details>'
+  instruments.preference()
   const picker=$('#capoPref')
   panel.querySelector('.lang').value=he?'he':'en'
   panel.querySelector('.lang').onchange=language
@@ -69,7 +71,7 @@ const device=(()=>{
    saved.sizes={};saved.font=+range.value;persist();$('#allSizes').textContent=tr('Applied','בוצע')
   }
  }
- return {size,def,setSize,setup,chordPreference,capoLabels:()=>saved.hideChords?'never':saved.capoLabels||'changes',lyricsOnly:()=>!!saved.hideChords}
+ return {size,def,setSize,setup,chordPreference,capoLabels:()=>saved.hideChords?'never':saved.capoLabels||'changes',lyricsOnly:()=>instruments.lyrics(!!saved.hideChords)}
 })()
 
 const symbols={
@@ -167,8 +169,9 @@ function displayTracks(){
   const i=+title.dataset.track,s=list[i],cue=noteRow(s)[2]
   const row=title.parentNode,more=row.querySelector('.trackMore'),trackInfo=title.children[1]
   const guitar=hasGuitar(s),capo=+(s.capo??s.sourceCapo??0)
-  const label=guitar&&mode!=='never'&&(mode==='always'||capo!==prev)
-  if(guitar)prev=capo
+  const instrument=instruments.role(s)
+  const label=(!instrument||instrument==='guitar')&&guitar&&mode!=='never'&&(mode==='always'||capo!==prev)
+  if(guitar&&(!instrument||instrument==='guitar'))prev=capo
   row.classList.add('libraryRow')
   const pending=title.querySelector('.pending')
   title.querySelector('.tempo')?.remove()

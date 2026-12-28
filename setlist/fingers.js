@@ -97,7 +97,7 @@ function songShapes(){
  return [...new Set([...document.querySelectorAll('article .ch')].map(el=>el.dataset.c))]
 }
 function diagram(c,j){
- let variants=optionsFor(c)
+ let variants=instruments.concert()?[]:optionsFor(c)
  const selected=Number(song.grips?.[c])||0
  if(j==null)j=variants[selected]?selected:0
  const chordList=songShapes()
@@ -108,6 +108,7 @@ function diagram(c,j){
   '<small>'+tr('× mute · ○ open · 1 index · 2 middle · 3 ring · 4 little','× מושתק · ○ פתוח · 1 מורה · 2 אמה · 3 קמיצה · 4 זרת')+'</small>'+
   (variants.length>1?'<nav><button id="alt">'+tr('Next shape','אצבוע נוסף')+' '+(j+1)+'/'+variants.length+'</button><button id="prefer" '+(selected===j?'disabled':'class="primary"')+'>'+(selected===j?tr('✓ Saved','✓ נשמר'):tr('Use this shape','בחירת אצבוע'))+'</button></nav>':'')
  }
+ if(instruments.concert())content='<p dir="ltr" class="pitchNotes">'+esc(instruments.tones(c))+'</p>'
  chart.innerHTML='<button class="close" onclick="chart.close()">✕</button><h2 dir="ltr">'+esc(c)+'</h2>'+content+'<div class="allgrips" dir="ltr">'+chordList.map(name=>'<button data-name="'+esc(name)+'" class="'+(name===c?'primary':'')+'">'+esc(name)+'</button>').join('')+'</div>'
  chart.querySelector('.allgrips').onclick=e=>{if(e.target.dataset.name)diagram(e.target.dataset.name)}
  if($('#alt'))$('#alt').onclick=()=>diagram(c,(j+1)%variants.length)

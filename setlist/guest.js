@@ -14,6 +14,7 @@ const guest=(()=>{
    if(res.ok)published=version
   }catch{}finally{publishing=false}
  }
+ const pace=syncPace(30)
  const cache='setlist-public-v1'
  async function matches(id){
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))
@@ -48,10 +49,11 @@ const guest=(()=>{
    if(!res.ok)throw Error()
    const catalog=await res.json()
    const raw=JSON.stringify(catalog)
+   pace.finish(raw!==last)
    if(!active||song||raw===last||list.length&&($('dialog[open]')||!$('#songFilter')?.hidden))return
    display(catalog);last=raw;home()
    try{localStorage.setItem(cache,raw)}catch{}
-  }catch{if(active&&!list.length&&$('#tracks'))$('#tracks').textContent=tr('Connect to load the songs.','יש להתחבר לרשת לטעינת השירים.')}
+  }catch{pace.finish(false,true);if(active&&!list.length&&$('#tracks'))$('#tracks').textContent=tr('Connect to load the songs.','יש להתחבר לרשת לטעינת השירים.')}
   finally{request=false}
  }
  function start(){
@@ -61,9 +63,7 @@ const guest=(()=>{
   try{last=localStorage.getItem(cache)||'';if(last)display(JSON.parse(last))}catch{last=''}
   home()
   refresh()
-  window.addEventListener('online',refresh)
-  document.addEventListener('visibilitychange',refresh)
-  setInterval(refresh,60000)
+  pace.listen(refresh)
   return true
  }
  function leave(){

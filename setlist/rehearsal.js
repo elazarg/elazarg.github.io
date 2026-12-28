@@ -53,12 +53,13 @@ function insights(s,editing=false){
  const fields=[[(band.active()?tr('TL;DR · Public','TL;DR · ציבורי'):'TL;DR'),160],[tr('Concert key','סולם מקורי'),60],[tr('Scales','סולמות'),1000],[tr('Improvisation','אלתור'),2500],[tr('Arrangement','עיבוד'),3000],[tr('Drive recording link','קישור להקלטה ב־Drive'),2000]]
  const link=recordingURL(row[7])
  const invalid=band.active()&&band.invalid('Insights')
- const empty=!row.slice(2).some(Boolean)
+ const personalView=instruments.insight(s)
+ const empty=!personalView&&!row.slice(2).some(Boolean)
  const can=plans.can()&&!invalid
  const head='<h2>'+tr('Insights','תובנות')+'</h2><p class="subtitle" dir="auto">'+esc(s.title)+'</p>'+(s.shift?'<p class="inlineNote">'+tr('Written key · your shift is ','סולם המקור · השינוי שלך ')+esc(s.shift>0?'+'+s.shift:s.shift)+'</p>':'')
  if(invalid)return popup(head+'<p>Check the Insights headings and duplicate IDs in Sheets.</p>')
  if(!can||(!editing&&!empty)){
-  popup(head+(empty?'<p>'+tr('No insights yet.','אין תובנות עדיין.')+'</p>':'')+fields.map(([label],i)=>{
+  popup(head+personalView+(empty?'<p>'+tr('No insights yet.','אין תובנות עדיין.')+'</p>':'')+fields.map(([label],i)=>{
    const value=row[i+2]
    if(!value)return ''
    return '<section class="readNote"><strong>'+label+'</strong>'+(i===5?(link?'<a href="'+esc(link)+'" target="_blank" rel="noreferrer">'+tr('Open recording ↗','פתיחת הקלטה ↗')+'</a>':'Check Drive URL'):'<p dir="auto">'+esc(value)+'</p>')+'</section>'

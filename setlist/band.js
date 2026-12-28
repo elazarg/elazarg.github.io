@@ -8,6 +8,8 @@ const band=(()=>{
  const scope='https://www.googleapis.com/auth/drive.file'
  const headers=['Title','Artist','BPM','Capo','Duration (s)','Beats','Chart · ChordPro','ID','Mode']
  const journal=bandJournal()
+ const pace=syncPace()
+ let checkedVersion,fullRead=0
  const storage='band-set-v1',validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{15,150}$/.test(id)
  let snapshot=localStorage.getItem(storage)
  let data=JSON.parse(snapshot||'null')
@@ -122,7 +124,9 @@ const band=(()=>{
  function show(tab='songs'){
   if(!inBand){personal=list;inBand=true}
   localStorage.setItem(last,'band');localStorage.removeItem(invitation);invited=''
-  list=data.songs;listTop=0;modal.close();home(tab,true);if(online())later(1500)
+  list=data.songs;listTop=0;modal.close();home(tab,true)
+  if(online()&&pendingCount())later(0)
+  else if(online()&&pace.ready(true))setTimeout(()=>{if(pace.ready(true))poll()},300)
  }
  function leave(tab='songs'){
   if(!inBand)return
@@ -159,10 +163,10 @@ const band=(()=>{
   const fail=()=>{notice=tr('Sign-in cancelled','החיבור בוטל');update()}
   sessions.choose('band',receive,()=>google.accounts.oauth2.initTokenClient({client_id:driveClientId,scope,include_granted_scopes:false,callback:receive,error_callback:fail}).requestAccessToken({prompt:data?'':'select_account'}),fail)
  }
- function operate(fn){
+ function operate(fn,quiet=false){
   if(busy)return
-  busy=true;notice='';update()
-  return Promise.resolve().then(fn).catch(e=>{notice=e.message;update();if(!modal.open&&!inBand&&!data)alert(notice)}).finally(()=>{busy=false;reloadTab();update()})
+  busy=true;notice='';if(!quiet)update()
+  return Promise.resolve().then(fn).catch(e=>{if(data)pace.finish(false,true);notice=e.message;update();if(!modal.open&&!inBand&&!data)alert(notice)}).finally(()=>{busy=false;reloadTab();update()})
  }
  async function create(initial){
   const rows=[headers,...initial.map(s=>pack(s,crypto.randomUUID()))]
@@ -237,7 +241,7 @@ const band=(()=>{
    if(!accounts.some(a=>a.id===me)||info.permissions?.some(p=>p.type==='anyone')||
      info.permissions&&!info.permissions.some(p=>p.type==='user'&&p.id===me&&!p.deleted))throw denied()
   }
-  return {version:info.version,accounts,extra,id,receipts:new Set(log.map(p=>p?.change)),songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
+  return {myMember:accounts.find(a=>a.id===identity?.permissionId)?.member,version:info.version,accounts,extra,id,receipts:new Set(log.map(p=>p?.change)),songs:rows,queue:[],plans:sharedPlans,hasPlans,sheetId,positions,canEdit:!!info.capabilities?.canEdit,owner:!!info.ownedByMe}
  }
  function denied(){
   sessions.forget('band');access='';identity=null;identityToken=''
@@ -325,14 +329,25 @@ const band=(()=>{
    picker.setVisible(true)
   }).catch(()=>{pickerPromise=null;alert(tr('Could not open the file picker.','פתיחת בורר הקבצים נכשלה.'))})
  }
- async function pull(){
+ async function pull(background=false){
   if(!fresh())return
-  if(navigator.locks)return navigator.locks.request('setlist-band-write',()=>fresh()&&pullLocked())
-  return pullLocked()
+  if(navigator.locks)return navigator.locks.request('setlist-band-write',()=>fresh()&&pullLocked(background))
+  return pullLocked(background)
  }
- async function pullLocked(){
+ async function pullLocked(background){
   if(!data||!online())return
   const local=data
+  const writing=!!pendingCount()
+  // A version is usable only after the full merge completed in this session.
+  if(background&&!writing&&checkedVersion&&Date.now()-fullRead<900000&&identityToken===access){
+   const info=await req(drive+local.id+'?fields=version,trashed')
+   if(data!==local||!fresh())return
+   if(!info.trashed&&info.version===checkedVersion&&!pendingCount()){
+    if(local.canEdit)guest.publish(local.id,access,info.version)
+    pace.finish()
+    return
+   }
+  }
   const beforeIdentity=access&&identityToken===access?identity?.permissionId:undefined
   let cloud=await read(local.id)
   if(data!==local||!fresh())return
@@ -412,12 +427,12 @@ const band=(()=>{
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   if(cloud.canEdit)guest.publish(cloud.id,access,cloud.version)
   const permissionsChanged=local.canEdit!==cloud.canEdit||JSON.stringify(local.accounts)!==JSON.stringify(cloud.accounts)
-  local.accounts=cloud.accounts
+  local.accounts=cloud.accounts;local.myMember=cloud.myMember
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
   const group=libraryView()==='band'
   const beforeMembers=JSON.stringify(local.extra?.Members)
   if(song||$('dialog.studio[open]')||$('#settings')?.open||modal.open&&!modal.querySelector('#bandState')){
-   saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
+   checkedVersion=undefined;pace.finish(true);saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
   }
   const cues=d=>JSON.stringify(d.extra?.Insights?.rows.map(r=>[r[0],r[2]]))
   const beforeCues=cues(local)
@@ -440,6 +455,8 @@ const band=(()=>{
   for(const id of [...local.queue,...(local.changes||[]).map(e=>e.id)])if(old.has(id)&&!next.some(v=>v.uid===id))next.push(old.get(id))
   const changed=JSON.stringify(next)!==JSON.stringify(local.songs)
   local.songs=next;saveBand()
+  pace.finish((writing&&!pendingCount())||changed||plansChanged||permissionsChanged||checkedVersion!==cloud.version||beforeMembers!==JSON.stringify(local.extra?.Members))
+  checkedVersion=cloud.version;fullRead=Date.now()
   if(inBand)list=next
   if(inBand&&(changed||permissionsChanged||plansChanged||beforeCues!==cues(local)))home()
   else if(group&&(changed||permissionsChanged||beforeIdentity!==identity?.permissionId||beforeMembers!==JSON.stringify(local.extra?.Members)))groupPage(false)
@@ -447,12 +464,12 @@ const band=(()=>{
  }
  function later(ms=250){
   clearTimeout(timer)
-  timer=setTimeout(()=>{if(busy)return later();if(data&&online())operate(pull)},ms)
+  timer=setTimeout(()=>{timer=null;if(busy)return later();if(data&&online())operate(pull)},ms)
  }
  function refresh(){
   if(conflicts()&&!modal.open)return open()
   if(!navigator.onLine){update();return}
-  connect(()=>{if(busy)later();else{clearTimeout(timer);operate(pull)}})
+  connect(()=>{if(busy)later();else{clearTimeout(timer);timer=null;operate(pull)}})
  }
  function add(items,cue=''){
   if(!items.length||!inBand||!data.canEdit)return
@@ -610,20 +627,23 @@ const band=(()=>{
   document.addEventListener('visibilitychange',restore)
   window.addEventListener('online',restore)
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#join='))route()})
+  pace.listen(poll)
   function resume(){
    update()
-   if(data&&online()&&(inBand||libraryView()==='band'||pendingCount())&&!document.hidden&&(!song||pendingCount()))later()
+   if(notice===tr('Refresh on return','רענון בחזרה לסט')||pendingCount())later()
+   else if(pace.ready(true))poll()
   }
-  setInterval(()=>{if(!document.hidden&&!busy&&!modal.open)resume()},15000)
-  window.addEventListener('pageshow',resume)
-  window.addEventListener('focus',resume)
   window.addEventListener('offline',update)
   document.addEventListener('close',e=>{if(e.target.id==='settings'&&inBand)resume()},true)
   modal.addEventListener('close',()=>{if(notice===tr('Refresh on return','רענון בחזרה לסט'))resume()})
-  window.addEventListener('online',resume)
-  document.addEventListener('visibilitychange',resume)
+  window.addEventListener('online',()=>{if(pendingCount()&&online()&&!busy)later(0);else update()})
  }
- return {unpack,login,account,active,leave,show,songs:()=>data?.songs||[],refresh,membersOpen:refresh=>{update();if(refresh&&online())later(0)},updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
+ function poll(){
+  if(!data||busy||timer||!online()||document.hidden)return
+  if((!pendingCount()||conflicts())&&(song||modal.open||$('#settings')?.open||(!inBand&&libraryView()!=='band')))return
+  operate(()=>pull(true),!pendingCount())
+ }
+ return {myProfile:()=>inBand&&data?.myMember?metadata.find(data,'Members',data.myMember):null,unpack,login,account,active,leave,show,songs:()=>data?.songs||[],refresh,membersOpen:refresh=>{update();if(refresh&&pace.ready(true))poll()},updateRow,addPrivate,rows:t=>data?.extra?.[t]?.rows||[],invalid:t=>data?.extra?.[t]?.invalid,
    row:(t,id)=>metadata.find(data,t,id),plan,plans:()=>data?.plans||[],id:()=>guest.active()?'public':data?.id,revise,add,save,open,home:onHome,init,canEdit:()=>!!data?.canEdit}
 })()
 

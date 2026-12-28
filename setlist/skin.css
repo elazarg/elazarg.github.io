@@ -72,11 +72,11 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 #settings[open]{display:flex;flex-direction:column}
 .settingsBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 18px 10px}
 #settings .settingsHead{flex:none;margin:0 18px}
-#settings :is(#info,#sizeOptions)>summary{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--label);font-size:16px;font-weight:500;cursor:pointer;list-style:none}
+#settings :is(#info,#sizeOptions,#experiments)>summary{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--label);font-size:16px;font-weight:500;cursor:pointer;list-style:none}
 #settings summary::-webkit-details-marker{display:none}
-#settings :is(#info,#sizeOptions)>summary:after{content:"";width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px 4px;margin-inline-start:auto;flex:none}
+#settings :is(#info,#sizeOptions,#experiments)>summary:after{content:"";width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px 4px;margin-inline-start:auto;flex:none}
 #settings #sizeOptions>summary:after{margin-inline-start:0}
-#settings :is(#info,#sizeOptions)[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
+#settings :is(#info,#sizeOptions,#experiments)[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}
 #settings #sizeOptions output{margin-inline-start:auto}
 #settings #sizeOptions{border-bottom:1px solid var(--line)}
 #settings #bandConfig{margin-top:8px}
@@ -174,3 +174,13 @@ fieldset.stack{border:0;margin:0;padding:0;min-inline-size:0}
 .library header:has(.login){grid-template-columns:60px 40px minmax(0,1fr) 40px 60px}
 .library header:has(.login) #more{justify-self:end}
 @media(max-width:370px){.library header:has(.login){grid-template-columns:55px 36px minmax(0,1fr) 36px 55px}}
+
+#experiments{border-bottom:1px solid var(--line)}
+#experiments label,#panel .instrumentChoice{display:flex;align-items:center;justify-content:space-between;min-height:46px;color:var(--label);gap:8px;margin:0}
+#experiments label{flex-direction:row-reverse}
+#experiments small{display:block;padding-bottom:12px;color:var(--sub);line-height:1.5}
+#panel .instrumentChoice select{max-width:55%;margin:0}
+#panel.concert :is(#capo,[onclick="easy()"],#riffs),#panel.drums #riffs{display:none}
+#panel.concert .extrasRow{grid-template-columns:1fr 1fr}
+#panel.drums #details{display:block;color:var(--mint)}
+#chart .pitchNotes{font-weight:650;font-size:22px;color:var(--mint);text-align:center}

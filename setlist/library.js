@@ -86,36 +86,46 @@ const symbols={
  heart:'M12 20C0 12 2 4 7 4q3 0 5 3 2-3 5-3c5 0 7 8-5 16Z'
 }
 function icon(name){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+symbols[name]+'"/></svg>'}
-function currentTab(){
- return main.querySelector('[role=tab][aria-selected=true]')?.getAttribute('aria-controls').slice(0,-4)||'songs'
+function libraryView(){
+ const panel=$('#libraryPanel')
+ return panel?.open?panel.dataset.view:'songs'
 }
-function selectTab(name,refresh=true){
- const dest=$('#'+name+'View')
- if(!dest)return
- const prev=currentTab()
- if(refresh&&prev===name)return
- if(refresh&&prev==='songs')listTop=$('#tracks').scrollTop
- for(const button of main.querySelectorAll('[role=tab]')){
-  const view=document.getElementById(button.getAttribute('aria-controls'))
-  const selected=view===dest
-  button.setAttribute('aria-selected',String(selected))
-  button.tabIndex=selected?0:-1
-  if(!selected&&view.id!=='songsView'){
-   if(!view.hidden)view.dataset.top=view.scrollTop
-   view.replaceChildren()
-  }
-  view.hidden=!selected
+function showLibraryView(name,refresh=true){
+ const panel=$('#libraryPanel')
+ if(!panel)return
+ if(name==='songs'){panel.close();$('#tracks').scrollTop=listTop;return}
+ if(!panel.open&&refresh)listTop=$('#tracks').scrollTop
+ panel.dataset.view=name
+ panel.setAttribute('aria-labelledby',name==='sets'?'choosePlan':'share')
+ for(const id of ['sets','band']){
+  const view=$('#'+id+'View')
+  view.hidden=id!==name
+  if(view.hidden)view.replaceChildren()
  }
  if(name==='sets')plans.render()
- else if(name==='band')groupPage(refresh)
- else $('#tracks').scrollTop=listTop
- if(name!=='songs')dest.scrollTop=Number(dest.dataset.top)||0
+ else groupPage(refresh)
+ if(!panel.open)panel.showModal()
 }
 function libraryUI(){
- const hero=$('.hero'),logo=$('.brand'),add=$('.hero>button')
- logo.lastChild.remove()
- logo.append($('#status'))
- logo.after(hero)
+ const hero=$('.hero'),add=$('.hero>button'),panel=$('#libraryPanel')
+ $('#share').append($('#status'))
+ $('#share').after($('#searchToggle'),hero)
+ $('#share').onclick=()=>showLibraryView('band')
+ $('#choosePlan').setAttribute('aria-haspopup','dialog')
+ $('#closeLibrary').onclick=()=>panel.close()
+ const outside=e=>{
+  const rect=panel.getBoundingClientRect()
+  return e.target===panel&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)
+ }
+ let backdrop=false
+ panel.onpointerdown=e=>{backdrop=outside(e)}
+ panel.onclick=e=>{if(backdrop&&outside(e))panel.close();backdrop=false}
+ panel.onclose=()=>{
+  if(panel.open)return
+  for(const view of panel.querySelectorAll(':scope > section')){
+   view.hidden=true;view.replaceChildren()
+  }
+ }
  if(!band.active()){
   const info=document.createElement('div'),count=hero.querySelector('small:not(.collectionName)')
   info.className='privateInfo'
@@ -123,7 +133,7 @@ function libraryUI(){
   info.append(count,$('#drive'))
  }
  $('#more').innerHTML=icon('settings')
- // These actions belong to Songs. Tab labels and destinations never change.
+
  add.remove()
  if(plans.can()){
   if(plans.active()){
@@ -131,27 +141,16 @@ function libraryUI(){
    add.className='miniAdd'
    add.setAttribute('aria-label',tr('Arrange setlist','סידור רשימה'))
    add.innerHTML=icon('order')+'<span>'+tr('Arrange','סידור')+'</span>'
-   $('#searchToggle').before(add)
-  }
-  const plus=document.createElement('button')
-  plus.id='newSong';plus.className='miniAdd';plus.innerHTML=icon('add')
-  plus.setAttribute('aria-label',plans.active()?tr('Add song to library','הוספת שיר לספרייה'):tr('Add song','הוספת שיר'))
-  plus.title=plus.getAttribute('aria-label')
-  $('#searchToggle').before(plus);plus.onclick=()=>edit(-1)
- }
- const tabs=[...main.querySelectorAll('[role=tab]')]
- for(const [i,button] of tabs.entries()){
-  button.onclick=()=>selectTab(button.getAttribute('aria-controls').slice(0,-4))
-  button.onkeydown=e=>{
-   const step=he?-1:1
-   const at={ArrowRight:i+step,ArrowLeft:i-step,Home:0,End:tabs.length-1}[e.key]
-   if(at==null)return
-   e.preventDefault()
-   const target=tabs[(at+tabs.length)%tabs.length]
-   target.click();target.focus({preventScroll:true})
+   hero.after(add)
+  }else{
+   const plus=document.createElement('button')
+   plus.id='newSong';plus.className='miniAdd';plus.innerHTML=icon('add')
+   plus.setAttribute('aria-label',tr('Add song','הוספת שיר'))
+   plus.title=plus.getAttribute('aria-label')
+   hero.after(plus);plus.onclick=()=>edit(-1)
   }
  }
- if(plans.hasDraft())$('#plans').classList.add('draftAvailable')
+ if(plans.hasDraft())$('#choosePlan').classList.add('draftAvailable')
  displayTracks()
  device.setup()
 }

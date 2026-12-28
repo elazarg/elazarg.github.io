@@ -20,11 +20,11 @@ const band=(()=>{
   journal.record(value)
  }
  function reloadTab(){
-  if(fresh()||busy||song||modal.open||$('dialog[open]'))return
+  if(fresh()||busy||song||modal.open||$('dialog[open]:not(#libraryPanel)'))return
   const raw=localStorage.getItem(storage),latest=JSON.parse(raw||'null')
   if(latest?.id!==data?.id)return location.reload()
   data=latest;snapshot=raw
-  if(inBand){list=data.songs;home()}else if(currentTab()==='band')home()
+  if(inBand){list=data.songs;home()}else if(libraryView()==='band')home()
  }
  window.addEventListener('storage',e=>{if(e.key===storage)reloadTab()})
  document.addEventListener('close',reloadTab,true)
@@ -222,14 +222,15 @@ const band=(()=>{
    const g=google.picker
    const view=new g.DocsView(g.ViewId.SPREADSHEETS).setMode(g.DocsViewMode.LIST)
    const picker=new g.PickerBuilder().addView(view).setAppId(driveClientId.split('-')[0]).setDeveloperKey(pickerKey).setOAuthToken(access).setTitle(tr('Select Band Set','בחירת סט להקה')).setCallback(e=>{
-    if(e.action===g.Action.CANCEL)open(!data&&currentTab()==='band')
+    if(e.action===g.Action.CANCEL)open(!data&&libraryView()==='band')
     if(e.action===g.Action.PICKED){
      const id=e.docs[0].id
      if(invited&&invited!==id){alert(tr('Choose the invited set.','בחרו את הסט מההזמנה.'));return open()}
      operate(()=>join(id))
     }
    }).build()
-   picker.setVisible(true);modal.close()
+   modal.close();$('#libraryPanel')?.close()
+   picker.setVisible(true)
   }).catch(()=>{pickerPromise=null;alert(tr('Could not open the file picker.','פתיחת בורר הקבצים נכשלה.'))})
  }
  async function pull(){
@@ -318,7 +319,7 @@ const band=(()=>{
   local.queue=local.queue.filter(id=>!cloud.songs.some(s=>s.uid===id))
   const permissionsChanged=local.canEdit!==cloud.canEdit
   local.canEdit=cloud.canEdit;local.owner=cloud.owner
-  const group=currentTab()==='band'
+  const group=libraryView()==='band'
   const beforeMembers=JSON.stringify(local.extra?.Members)
   if(song||$('dialog.studio[open]')||$('#settings')?.open||modal.open&&!modal.querySelector('#bandState')){
    saveBand();notice=tr('Refresh on return','רענון בחזרה לסט');return
@@ -393,16 +394,16 @@ const band=(()=>{
    add([...modal.querySelectorAll('input:checked')].map(e=>available[+e.value]))
   }
  }
- function open(inTab=false){
+ function open(inPanel=false){
   const t=tr
   const present=html=>{
-   if(inTab===true&&$('#bandView')){
+   if(inPanel===true&&$('#bandView')){
     $('#bandView').innerHTML='<div class="bandSetup">'+html+'</div>'
    }else popup(html)
   }
   const intro='<h2>'+t('Band access & sync','גישה וסנכרון')+'</h2><p id="bandState">'+esc(status())+'</p>'
   if(!data){
-   if(!modal.open&&currentTab()==='band')inTab=true
+   if(!modal.open&&libraryView()==='band')inPanel=true
    if(invited){
     present('<h2>'+t('Open Band Set','פתיחת סט להקה')+'</h2><p>'+t('Sign in with the Google account that received the invitation. If Google asks you to choose a spreadsheet, select <b>Band Set</b>.','התחברו לחשבון Google שקיבל את ההזמנה. אם תתבקשו לבחור גיליון, בחרו <b>Band Set</b>.')+'</p><p id="bandState" role="status">'+esc(notice)+'</p><nav><button class="primary" id="pick">'+t('Open shared charts','פתיחת האקורדים המשותפים')+'</button></nav><small>'+t('Your personal library stays separate.','הסט שלי הוא הספרייה האישית הנפרדת.')+'</small>')
     $('#pick').onclick=()=>connect(()=>operate(accept))
@@ -495,7 +496,7 @@ const band=(()=>{
    const res=await sessions.restore('band')
    if(!res||current!==data?.id||!sessions.saved('band'))return
    access=res.access_token;until=Date.now()+Number(res.expires_in)*1000-30000;notice=''
-   if(inBand||currentTab()==='band'||pendingCount())later(0)
+   if(inBand||libraryView()==='band'||pendingCount())later(0)
   }
   restore();setInterval(restore,45000)
   document.addEventListener('visibilitychange',restore)
@@ -503,7 +504,7 @@ const band=(()=>{
   window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#join='))route()})
   function resume(){
    update()
-   if(data&&online()&&(inBand||currentTab()==='band'||pendingCount())&&!document.hidden&&(!song||pendingCount()))later()
+   if(data&&online()&&(inBand||libraryView()==='band'||pendingCount())&&!document.hidden&&(!song||pendingCount()))later()
   }
   setInterval(()=>{if(!document.hidden&&!busy&&!modal.open)resume()},15000)
   window.addEventListener('pageshow',resume)

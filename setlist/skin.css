@@ -4,8 +4,6 @@ input,textarea,[contenteditable],[contenteditable] *,audio{-webkit-user-select:t
 body{--surface:#181e1f;--well:#101516;--label:#f2f5f4;--sub:#b4c1c1;--soft:#212b2c;--tint:#263b28}
 .library header{gap:6px;padding:8px 0 9px;align-items:center;flex-shrink:0}
 .library header .hero{flex:1;min-width:0;margin:0;display:block}
-.library .brand{height:42px;width:39px;flex:none;position:relative}
-.library .brand img{display:block;width:36px;height:36px;border-radius:11px}
 #status{position:absolute;inset-inline-end:1px;bottom:2px;font-size:10px;line-height:10px;background:var(--well);border-radius:50%;padding:1px}
 .library .hero h1{margin:0;letter-spacing:0}
 #choosePlan{font:720 clamp(19px,5.5vw,25px)/1.13 system-ui;letter-spacing:-.035em;min-height:29px;gap:4px}
@@ -15,10 +13,7 @@ body{--surface:#181e1f;--well:#101516;--label:#f2f5f4;--sub:#b4c1c1;--soft:#212b
 .library header #drive{max-width:75px;font-size:12px;min-height:42px;padding-inline:6px}
 .library .lineup{font-size:13px;margin:0 0 6px;padding-inline-start:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #tracks .song{padding-block:14px}
-.libraryActions{border-top:1px solid var(--line);padding-top:6px;margin:0 0 calc(5px + env(safe-area-inset-bottom));gap:5px}
-.libraryActions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;color:var(--sub);border:0;min-height:55px;padding:6px 2px;font:560 12.5px/1.15 system-ui}
-.libraryActions button:active,.trackMore:active,.song:active{background:var(--soft)}
-@media(min-width:610px){.libraryActions button{flex-direction:row;gap:10px;font-size:15px}.library .brand{margin-inline-end:6px}}
+.trackMore:active,.song:active{background:var(--soft)}
 @media(max-width:365px){.library header{gap:3px}.library .brand{display:none}.library header #drive{font-size:11px}}
 #modal,.groupPage{overflow-wrap:anywhere}
 .groupTitle,.groupPage .row,.memberPick,.profile{display:flex;align-items:center;gap:10px}

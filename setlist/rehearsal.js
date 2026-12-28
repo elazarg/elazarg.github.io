@@ -113,7 +113,7 @@ function groupPage(refresh=true){
   if($('#useMatches'))$('#useMatches').onclick=()=>{
    remember()
    if(!band.active())band.show()
-   selectTab('sets')
+   showLibraryView('sets')
    plans.compose(null,null,songs.map(s=>s.uid))
   }
  }

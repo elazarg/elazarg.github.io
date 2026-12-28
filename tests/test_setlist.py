@@ -251,62 +251,62 @@ def song_sheet(p):
     p.wait_for_selector("#panel", state="hidden")
 
 
-def library_tabs(p):
+def library_panels(p):
     members.append(["member-table-id1", "Player", "Drums", "Drums", "", "active"])
 
     def check(active):
-        tabs = p.locator("[role=tablist] [role=tab]")
-        assert tabs.all_inner_texts() == ["Songs", "Setlists", "Band"]
-        assert p.locator("[role=tab][aria-selected=true]").get_attribute("id") == active
-        assert p.locator("[role=tabpanel]:visible").count() == 1
-        assert (
-            p.locator("[role=tabpanel]:visible").get_attribute("aria-labelledby")
-            == active
-        )
-        assert p.locator("dialog[open]").count() == 0
-        return [el.bounding_box() for el in tabs.all()]
+        assert not p.locator("[role=tablist]").count()
+        assert p.locator("header").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        assert p.locator("#libraryPanel[open]").count() == int(active!="songs")
+        assert p.evaluate("libraryView()") == active
+        assert p.evaluate("document.body.scrollWidth<=innerWidth")
+        if active=="songs":
+            assert p.locator("header #share").is_visible()
+        else:
+            assert p.locator("#closeLibrary").is_visible()
 
     p.set_viewport_size({"width": 320, "height": 480})
-    initial = check("songsTab")
+    check("songs")
     p.click("#searchToggle")
     p.fill("#songFilter", "Test")
     p.locator("#tracks").evaluate("el=>el.scrollTop=70")
     p.wait_for_timeout(100)
-    p.click("#plans")
-    assert check("plans") == initial
+    p.click("#choosePlan")
+    check("sets")
     p.click("#newPlan")
     p.fill("#planName", "Friday")
     p.click("#modal .close")
     p.wait_for_selector(".resumePlan")
-    assert check("plans") == initial
+    check("sets")
+    p.keyboard.press("Escape")
     p.click("#share")
     p.wait_for_selector(".memberPick")
-    assert check("share") == initial
+    check("band")
     p.click(".profile")
     p.click("#modal .close")
-    assert check("share") == initial
+    check("band")
     p.click("#access")
     p.click("#modal .close")
-    assert check("share") == initial
-    p.click("#songsTab")
-    assert check("songsTab") == initial
+    check("band")
+    p.mouse.click(2, 180)
+    check("songs")
     assert p.input_value("#songFilter") == "Test"
     assert p.locator("#tracks").evaluate("el=>el.scrollTop") == 70
-    p.focus("#songsTab")
-    p.keyboard.press("ArrowRight")
-    assert check("plans") == initial
+    p.click("#choosePlan")
+    check("sets")
     p.select_option("#collection", "personal")
-    assert check("plans") == initial
+    check("sets")
+    p.keyboard.press("Escape")
     p.click("#share")
     p.click(".profile")
     assert "Test 0" in p.inner_text("#faves")
     p.click("#cancelMember")
-    p.click("#songsTab")
+    p.click("#closeLibrary")
     assert not p.is_visible("#bandSub") and p.is_visible("#drive")
-    assert check("songsTab") == initial
-    p.click("#plans")
+    check("songs")
+    p.click("#choosePlan")
     p.select_option("#collection", "band")
-    p.click("#songsTab")
+    p.click("#closeLibrary")
     assert p.is_visible("#bandSub")
 
 
@@ -320,9 +320,9 @@ def settings(p):
     p.uncheck("#hideChordsDevice")
     p.select_option("#listCapo", "never")
     p.click("#settings .close")
-    p.click("#plans")
+    p.click("#choosePlan")
     p.select_option("#collection", "personal")
-    p.click("#songsTab")
+    p.click("#closeLibrary")
     p.click("#more")
     assert p.is_visible("#privateConfig") and not p.is_visible("#bandConfig")
     assert p.input_value("#listCapo") == "never"
@@ -354,10 +354,8 @@ def roster_grid(p):
         assert p.locator(".memberPick").count() == 7
         tile = p.locator("#addMember").bounding_box()
         assert tile["y"] + tile["height"] <= h
-        assert (
-            p.locator("[role=tablist]").bounding_box()["y"]
-            >= tile["y"] + tile["height"]
-        )
+        panel = p.locator("#libraryPanel").bounding_box()
+        assert panel["y"] + panel["height"] >= tile["y"] + tile["height"]
     p.locator(".profile").first.click()
     p.wait_for_selector("#memberForm")
 
@@ -669,7 +667,7 @@ def plan_additions(p):
     global swap, lose_ack
 
     p.wait_for_selector('#status[aria-label="Offline ready"]')
-    p.click("#plans")
+    p.click("#choosePlan")
     p.click("#newPlan")
     p.fill("#planName", "Sample set")
     p.locator("#choices button").first.click()
@@ -681,7 +679,7 @@ def plan_additions(p):
     v = page()
     v.click("#pick")
     v.wait_for_selector("#bandSub")
-    v.click("#plans")
+    v.click("#choosePlan")
     v.locator(".pickPlan").last.click()
     p.context.set_offline(True)
     v.context.set_offline(True)
@@ -752,7 +750,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
         for test in [
-            library_tabs,
+            library_panels,
             song_sheet,
             settings,
             roster_grid,

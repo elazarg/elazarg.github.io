@@ -3,8 +3,6 @@ body{--stage-bg:#101716;--action:#bef978;--accent-text:#142818;--warm:#efc28f}
 [data-theme=light] body{--stage-bg:#f5f7f3;--action:#28611d;--accent-text:white;--warm:#864609}
 body,.stage footer{background:var(--stage-bg)}
 .library header{padding-block:10px;gap:6px}
-.library header .brand{width:34px}
-.library header .brand img{width:31px;height:31px}
 #choosePlan{min-height:33px}
 #bandSub{padding:0;min-height:23px;color:var(--sub)}
 #bandSub.unsent{color:var(--warm)}
@@ -21,10 +19,9 @@ body,.stage footer{background:var(--stage-bg)}
 .ugLink{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;background:var(--tint);border-radius:12px;color:var(--mint);font-size:14px;font-weight:650;text-decoration:none}
 #tracks .ugLink{background:none;min-width:44px;padding:4px;text-align:center;font-size:13px}
 #tracks .songIdea small:empty{display:none}
-#plans.draftAvailable{position:relative}
-#plans.draftAvailable:after{content:"";background:var(--warm);width:7px;height:7px;border-radius:50%;position:absolute;top:6px;right:18%}
-.libraryActions{border-color:var(--line)}
-@media(max-width:370px){#tracks .libraryRow .song{grid-template-columns:minmax(0,1fr) auto;gap:4px}.library header{gap:2px}.library header .brand{display:none}}
+#choosePlan.draftAvailable{position:relative}
+#choosePlan.draftAvailable:after{content:"";background:var(--warm);width:7px;height:7px;border-radius:50%;position:absolute;top:2px;inset-inline-end:0}
+@media(max-width:370px){#tracks .libraryRow .song{grid-template-columns:minmax(0,1fr) auto;gap:4px}.library header{gap:2px}}
 /* New songs */
 #entry input,#entry textarea,#entry select{display:block;width:100%;margin-top:5px;font-size:16px;min-height:44px}
 #entry label{font-size:14px;margin-block:8px;color:var(--label);display:block;min-width:0}
@@ -149,14 +146,34 @@ body,.stage footer{background:var(--stage-bg)}
 #panel #extras .shapeList{margin:0 0 10px;border-block:1px solid var(--line)}
 @media(max-width:360px){#panel .extrasRow{display:grid;grid-template-columns:1fr 1fr}#panel #extras .singerChoice small{display:block;margin:0}}
 
-/* The three library panels share a single, fixed-size tab strip. */
-.library [role=tabpanel]{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.library #songsView{display:flex;flex-direction:column;overflow:hidden}
-.library [role=tablist]{order:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none;border-top:1px solid var(--line);padding:4px 0 0;margin:0 0 calc(4px + env(safe-area-inset-bottom))}
-.library [role=tablist] [role=tab]{position:relative;min-height:54px;color:var(--sub);font-weight:550;gap:4px;border-radius:12px;background:transparent}
-.library [role=tablist] [role=tab][aria-selected=true]{color:var(--mint);font-weight:700;background:var(--tint)}
-.library [role=tab]:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
-.library [role=tab][aria-selected=true] svg{stroke-width:2.35}
+.library #songsView{display:flex;flex:1;min-height:0;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+.library header{display:grid;grid-template-columns:42px 40px minmax(0,1fr) 40px 40px}
+.library header #more{grid-column:5}
+.library header #share{grid-column:1}
+.library header #searchToggle{grid-column:2}
+.library header .hero{grid-column:3}
+.library header .hero{text-align:center}
+.library header #choosePlan,.library header #bandSub{margin-inline:auto;justify-content:center}
+.library header .privateInfo{justify-content:center;overflow:hidden}
+.library header #share{position:relative;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;font:600 11px system-ui;color:var(--sub);background:none;border:0;padding:0;min-height:46px}
+#libraryPanel{width:min(580px,94vw);padding:0 12px 12px;overflow:hidden;background:var(--surface);border-color:var(--line)}
+#libraryPanel>section{max-height:min(82dvh,700px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#closeLibrary{position:absolute;inset-inline-end:9px;top:6px;width:42px;height:44px;background:none;color:var(--sub);padding:0;border:0;font-size:18px;z-index:2}
+#libraryPanel .tabHead,#libraryPanel .bandSetup h2{padding-inline-end:43px;position:sticky;top:0;background:var(--surface);z-index:1}
+#libraryPanel .tabHead{padding-block:6px;min-height:56px}
+#libraryPanel .bandSetup h2{padding-block:14px}
+#libraryPanel .bandSetup{padding:0}
+@media(max-width:420px){
+ #libraryPanel{padding-inline:9px}
+ #libraryPanel .tabHead{gap:2px}
+ #libraryPanel h2{font-size:17px}
+ #libraryPanel #newPlan{padding-inline:7px}
+ #libraryPanel #newPlan svg{display:none}
+ #libraryPanel #members{gap:6px}
+ #libraryPanel .member,#libraryPanel #addMember{min-height:0;height:88px}
+ #libraryPanel .memberPick{padding:5px 8px}
+ #libraryPanel .memberPick i{width:27px;height:27px}
+}
 .library #tracks{border-bottom:0}
 .library header .miniAdd,.library header #more,.library #searchToggle{min-width:40px;min-height:44px}
 .library header .miniAdd{background:none;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--mint)}
@@ -184,7 +201,6 @@ body,.stage footer{background:var(--stage-bg)}
 .bandSetup .check{color:var(--label)}
 @media(max-width:540px){
  .library #arrangeSet span,#memberSync:not(.unsent) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .library header:has(#arrangeSet) .brand{display:none}
 
 }
 @media(max-width:365px){
@@ -193,8 +209,6 @@ body,.stage footer{background:var(--stage-bg)}
  .library header{gap:0}
 }
 @media(orientation:landscape) and (max-height:500px){
- .library [role=tab]{min-height:44px;flex-direction:row;padding-block:0}
- .library [role=tablist]{padding-top:2px;margin-bottom:env(safe-area-inset-bottom)}
  .tabHead{padding-block:3px}
 }
 

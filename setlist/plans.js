@@ -56,13 +56,13 @@ const plans=(()=>{
  function writeDrafts(all){
   try{localStorage.setItem(draftKey(),JSON.stringify(all))}
   catch{alert(tr('Storage full. Could not keep this draft.','אין מקום לשמירת טיוטה.'));return}
-  $('#plans')?.classList.toggle('draftAvailable',!!all.length)
+  $('#choosePlan')?.classList.toggle('draftAvailable',!!all.length)
  }
  function dropDraft(id){writeDrafts(drafts().filter(d=>d.key!==id))}
  function show(){
   if(modal.open)modal.close()
-  if(currentTab()==='sets')render()
-  else selectTab('sets')
+  if(libraryView()==='sets')render()
+  else showLibraryView('sets')
  }
  function render(){
   const choices=items(),view=$('#setsView')
@@ -75,6 +75,12 @@ const plans=(()=>{
    $('#collection').onchange=e=>e.target.value==='band'?band.show('sets'):band.leave('sets')
   }
   const container=view.querySelector('.planChoices')
+  if(active()&&can()){
+   const add=document.createElement('button')
+   add.textContent=tr('＋ Add song to library','＋ הוספת שיר לספרייה')
+   add.onclick=()=>{showLibraryView('songs');edit(-1)}
+   container.after(add)
+  }
   if(hasDraft()){
    const local=document.createElement('div')
    local.className='drafts'
@@ -208,7 +214,7 @@ const plans=(()=>{
   $('#findTrack').oninput=choices
   $('#plansBack').onclick=()=>modal.close()
   modal.addEventListener('close',()=>{
-   if(currentTab()==='sets'&&!modal.open)render()
+   if(libraryView()==='sets'&&!modal.open)render()
   },{once:true})
   function commit(copy=false,deleted=false){
    const name=$('#planName').value.trim()+(copy?tr(' copy',' עותק'):'')

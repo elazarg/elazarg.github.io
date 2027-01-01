@@ -16,7 +16,7 @@ PAGES = {  # picture: (file, address, title, one line of at most 80 characters)
     'potion-pals': ('games/potion-pals/index.html', '/games/potion-pals/', 'Potion Pals', 'Choose potions that turn each pal into the one it wishes to be.'),
     'tumblekins': ('games/tumblekins/index.html', '/games/tumblekins/', 'Tumblekins', 'Bolt slides and mushrooms to the board so every animal lands in its pot.'),
     'two-ways-home': ('games/two-ways-home/index.html', '/games/two-ways-home/', 'Two ways home', 'Twins take different roads. Place the gates so they match when they meet.'),
-    'minute-thief': ('games/minute-thief/index.html', '/games/minute-thief/', 'The Minute Thief', 'Every midnight the city takes a minute from everyone. Steal yours back.'),
+    'minute-thief': ('games/minute-thief/index.html', '/games/minute-thief/', 'The Minute Thief', 'Your sister calls from a train stuck at 11:59. Trade places with your shadow.'),
     'broodwright': ('games/broodwright/index.html', '/games/broodwright/', 'Broodwright', 'Breed war-beasts and lead them through nine fights. Nothing is random.'),
     'war-of-aerlith': ('games/war-of-aerlith/index.html', '/games/war-of-aerlith/', 'The War of Aerlith', 'Command four dragons as a feud between two valleys turns into an invasion.'),
     'west-gate': ('games/west-gate/index.html', '/games/west-gate/', 'The West Gate', 'Hold a mountain pass with six companies while families run for shelter.'),

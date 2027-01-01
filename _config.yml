@@ -39,3 +39,10 @@ plugins:
 #   - vendor/cache/
 #   - vendor/gems/
 #   - vendor/ruby/
+
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
+  - games/share.py
+  - Gemfile
+  - Gemfile.lock

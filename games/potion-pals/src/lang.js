@@ -18,7 +18,7 @@
   const count = (n, one, many) => n === 1 ? one : n + ' ' + many;
   const moves = n => count(n, 'מהלך אחד', 'מהלכים'), stars = n => count(n, 'כוכב אחד', 'כוכבים');
   const HE = {
-    'Potion Pals': 'חברי השיקויים',
+    'Potion Pals': 'מיצימיאו',
     'Match the pals on the stump to their wish. Order matters. Tap a tool or use the number keys. Hold a tool to preview its effect. H gives a hint, U undoes a move, L opens the level map, W opens the wishes on a Firefly Trail, and the question mark opens the picture guide.':
       'החברים שעל הגזע צריכים להיראות כמו במשאלה. גם הסדר חשוב. הקישו על כלי או השתמשו במקשי המספרים. החזיקו כלי כדי לראות מה הוא עושה. H נותן רמז, U חוזר אחורה, L פותח את מפת השלבים, W פותח את המשאלות בשביל הגחליליות, וסימן השאלה פותח את המדריך בתמונות.',
 

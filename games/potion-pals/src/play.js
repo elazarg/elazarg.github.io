@@ -25,7 +25,7 @@
     }
 
     preload() {
-      const names = new Set(['jade','gold','oak','level','stump','logo','album','mushroom','motion-cat','motion-bear','motion-bunny']);
+      const names = new Set(['jade','gold','oak','level','stump',game.lang==='he'?'logo-he':'logo','album','mushroom','motion-cat','motion-bear','motion-bunny']);
       for (const p of Object.keys(game.colours)) {
         for (const a of Object.keys(game.animals)) names.add(game.animals[a]+'-'+game.colours[p]);
       }

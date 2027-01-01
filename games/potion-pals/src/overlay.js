@@ -254,7 +254,7 @@
       const labels = card*.165;
       const art = panel(cx,cy,card*.916,rowH*.91,rowH*.33,i%2===0?'#fffbdf':'#ffe9ab') +
         item(id,left+card*.124,cy,toolSize,before) +
-        letters(spells[id].name,left+card*.262,cy,rowH*.225,{edge:null,fill:'#6b3019',weight:16,maxWidth:labels}) +
+        letters(spells[id].name,left+card*.262,cy,rowH*.225,{edge:null,fill:'#6b3019',weight:16,maxWidth:labels*(game.lang==='he'?.86:1)}) +
         guideRow(before,left+card*.504,cy,cell,chartHeight) +
         icon('next',left+card*.665,cy,Math.min(rowH*.37,card*.052),'#ba743b') +
         guideRow(after,left+card*.825,cy,cell,chartHeight);

@@ -20,15 +20,7 @@
     return out;
   }
 
-  // The painted logo is in English. The Hebrew one is lettered in its colours, with the same heart flask.
-  function name(x, y, size) {
-    if (game.lang !== 'he') return image('logo', x, y, size, size*.607);
-    const style = { edge: '#4b1d0d', weight: 21, border: 9, depth: 9 };
-    return at(x, y, '<g transform="rotate(-4)">' +
-      letters('חברי', size*.13, -size*.135, size*.215, { ...style, fill: '#ffeccd', maxWidth: size*.6 }) +
-      letters('השיקויים', 0, size*.115, size*.215, { ...style, fill: '#ffc928', maxWidth: size*.97 }) +
-      '</g>' + image('flask-pink', -size*.335, -size*.13, size*.25));
-  }
+  const name = (x, y, size) => image(game.lang === 'he' ? 'logo-he' : 'logo', x, y, size, size*.607);
 
   function header(g, s, action) {
     const { w, h, header: { y, d, sign, logo, right }, tall } = g;

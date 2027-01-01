@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071c24">
+  <meta name="description" content="A stolen minute. A train that never leaves. Trade places with your shadow in an illustrated clockwork adventure.">
+  <title>The Minute Thief</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="recordings.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="game" aria-label="The Minute Thief">
+    <div id="cover" aria-hidden="true"><img id="poster" alt=""></div>
+    <canvas id="stage" aria-label="Game scene. Move with A and D or the arrow keys. Space jumps, tap Shift to dash or hold it with five seconds to stop time, E leaves an echo or rewinds, Q trades places with your shadow and Escape pauses."></canvas>
+    <div id="home">
+      <h1><img id="logo" alt="The Minute Thief"></h1>
+      <nav id="menu" aria-label="Main menu"></nav>
+    </div>
+    <div id="transmission" hidden>
+      <div id="scene-label"></div>
+      <div id="stage-strip">
+        <div id="direction" aria-live="polite"></div>
+        <div id="desk"></div>
+      </div>
+    </div>
+    <div id="subtitles" aria-live="polite" hidden>
+      <div class="caller"><b></b><i></i><b></b></div>
+      <div class="words"></div>
+    </div>
+    <div id="tools"></div>
+    <div id="touch" hidden></div>
+    <div id="shade" hidden><section id="dialog" aria-labelledby="heading" aria-modal="true" role="dialog"></section></div>
+    <div class="sr" id="announcer" aria-live="polite"></div>
+    <div id="curtain" aria-hidden="true"></div>
+  </main>
+  <noscript>JavaScript is needed to play The Minute Thief.</noscript>
+</body>
+</html>

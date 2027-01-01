@@ -28,6 +28,9 @@ Publications:
 - Elazar Gershuni, Yuval Pinter. *Restoring Hebrew Diacritics Without a Dictionary.* Findings of NAACL 2022. [ACL Anthology](https://aclanthology.org/2022.findings-naacl.75)
 - Elazar Gershuni, Nadav Amit, Arie Gurfinkel, Nina Narodytska, Jorge A. Navas, Noam Rinetzky, Leonid Ryzhyk, Mooly Sagiv. *Simple and Precise Static Analysis of Untrusted Linux Kernel Extensions.* PLDI 2019. [DOI](https://doi.org/10.1145/3314221.3314590) · [Local PDF](pldi19main-final.pdf)
 
+Games:
+- [Games to play in the browser](/games/): adventures, tactics, picture puzzles and simulations.
+
 Contact:
 - `elazarg@gmail.com`
 - [GitHub](https://github.com/elazarg)

@@ -1,0 +1,72 @@
+* { box-sizing: border-box; min-width: 0 }
+html, body { height: 100% }
+body { margin: 0; background: #2b93b0; color: #33253f; color-scheme: light; font: 600 16px/1.5 "Baloo 2", "Trebuchet MS", sans-serif; overflow: hidden }
+#game { position: relative; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none }
+#stage { display: block; width: 100%; height: 100%; touch-action: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent }
+.round { position: absolute; top: 12px; width: 52px; height: 52px; padding: 7px; border-radius: 50%; background: #fff8e6; color: #a56c37; box-shadow: 0 4px 0 #a56c37 }
+.round:active { transform: translateY(3px); box-shadow: 0 1px 0 #a56c37 }
+.round svg { display: block; width: 100%; height: 100% }
+#home { left: 14px } #owl { right: 14px } #sound { right: 78px }
+#sound:not([data-mode="1"]) .waves, #sound:not([data-mode="2"]) .tune, #sound:not([data-mode="0"]) .mute { display: none } #sound[data-mode="0"] { color: #b9ab98 }
+#owl::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(#ef5b4c calc(var(--p, 0) * 1%), transparent 0); mask: radial-gradient(closest-side, transparent 86%, #000 88%); -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%) }
+#owltip { position: absolute; top: 72px; right: 14px; margin: 0; padding: 4px 12px; border-radius: 12px; background: #fff8e6; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s }
+#owltip.on { opacity: 1 }
+#pips { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex }
+#pips button { width: min(46px, 12vw); height: 48px; padding: 0; background: none; display: grid; place-items: center }
+#pips i { width: 20px; height: 20px; border-radius: 50%; background: #fff; opacity: .8; border: 3px solid transparent; transition: transform .2s }
+#pips .done i { background: #ffd23f; opacity: 1; border-color: #c98a10 }
+#pips [aria-current] i { transform: scale(1.45); opacity: 1; border-color: #ef5b4c }
+#pips button:disabled { cursor: default } #pips button:disabled i { opacity: .45; transform: scale(.7) }
+#next { position: absolute; left: 50%; top: 50%; width: 132px; height: 132px; margin: -66px; padding: 28px 22px 28px 34px; border-radius: 50%; background: #56b862; box-shadow: 0 8px 0 #328a48, 0 0 0 9px #fff8e6; animation: grow .45s cubic-bezier(.3, 1.7, .5, 1) }
+#next[hidden], .off { display: none !important }
+#next svg { width: 100%; height: 100% }
+@keyframes grow { from { transform: scale(0) } }
+@media (max-width: 560px) { #pips { top: 72px } #owltip { top: 72px; z-index: 1 } }
+
+#stage [role=button] { cursor: pointer; outline: none }
+#stage [role=button]:focus-visible .ring, #stage [role=button]:focus-visible { filter: none }
+#stage .ring { opacity: 0 } #stage [role=button]:focus-visible .ring { opacity: 1 }
+button:focus-visible { outline: 4px solid #33253f; outline-offset: 3px }
+#stage text { font-family: "Baloo 2", "Trebuchet MS", sans-serif; font-weight: 800 }
+.gap { animation: breathe 1.5s ease-in-out infinite alternate }
+.go-ready { animation: breathe .6s ease-in-out infinite alternate }
+.wiggle { animation: wiggle .5s ease-in-out 5 }
+.eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite }
+.bob { animation: bob 1.1s ease-in-out infinite alternate }
+.drift { animation: drift 60s ease-in-out infinite alternate }
+@keyframes breathe { from { transform: scale(.96); opacity: .8 } to { transform: scale(1.05); opacity: 1 } }
+@keyframes wiggle { 25% { transform: rotate(-7deg) scale(1.08) } 75% { transform: rotate(7deg) scale(1.08) } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1) } 97% { transform: scaleY(.08) } }
+@keyframes bob { to { transform: translateY(-5px) } }
+@keyframes drift { to { transform: translateX(70px) } }
+@media (prefers-reduced-motion: reduce) { .gap, .go-ready, .eye, .bob, .drift, #next { animation: none } }
+
+/* The owl's notebook: squared paper, blue-black ink */
+#book { width: min(860px, 100vw - 20px); max-width: none; height: min(900px, 100% - 20px); max-height: none; padding: 0; border: 0; border-radius: 18px; background: #fdfdfb; color: #1c2550; font: 400 17px/1.55 "STIX Two Text", Georgia, serif; overflow: hidden }
+#book[open] { display: flex; flex-direction: column }
+#book::backdrop { background: rgb(20 26 77 / .6) }
+#book header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px clamp(16px, 4vw, 34px) 10px; background: #1c2550; color: #fdfdfb }
+#book h2 { margin: 0; font: inherit; font-weight: 600; font-size: 28px; line-height: 1.1 }
+#shut { min-height: 44px; padding: 0 18px; border-radius: 22px; background: #fdfdfb; color: #1c2550 }
+#book :focus-visible { outline: 3px solid #d63c5e; outline-offset: 2px }
+#page:focus { outline: none !important }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 clamp(16px, 4vw, 34px); background: #1c2550 }
+#tabs button { min-height: 44px; padding: 0 16px; border-radius: 10px 10px 0 0; background: #35407a; color: #fff }
+#tabs [aria-selected=true] { background: #fdfdfb; color: #1c2550; font-weight: 600 }
+#page { flex: 1; overflow-y: auto; padding: 22px clamp(16px, 4vw, 34px) 40px }
+#page h3 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; font-weight: 600 } #page h4 { margin: 26px 0 4px; font-size: 20px; line-height: 1.2; font-weight: 600 }
+#page p { margin: 0 0 12px; max-width: 66ch }
+#page .where { margin: 0 0 4px; color: #5a648f }
+#page .paper { margin: 14px 0; background: #f3f6fc repeating-linear-gradient(0deg, #dbe4f5 0 1px, transparent 1px 22px); background-image: repeating-linear-gradient(0deg, #dbe4f5 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, #dbe4f5 0 1px, transparent 1px 22px); border-radius: 8px }
+#page .paper svg { display: block; width: 100%; height: auto; max-height: 330px }
+.paper text { font: italic 24px "STIX Two Text", Georgia, serif; fill: #1c2550; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #f3f6fc; stroke-width: 7px; stroke-linejoin: round }
+.paper .q { fill: #d63c5e; font-weight: 600 }
+#page .eq { font-size: 21px; margin: 4px 0 } #page .eq b { color: #d63c5e; font-weight: 600 }
+#page ul { padding: 0; margin: 6px 0 14px; list-style: none } #page li { padding: 5px 0 5px 3.2em; text-indent: -3.2em; } #page li i { display: inline-block; width: 3.2em; text-indent: 0 }
+#page details { margin: 14px 0; padding: 0 } #page summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #b02748; text-decoration: underline; text-underline-offset: 3px }
+#page dl { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); margin: 12px 0 } #page dt, #page dd { margin: 0; padding: 10px 14px 10px 0; border-top: 1px solid #c9d3ea } #page dt { font-weight: 600 }
+#page .open { min-height: 44px; padding: 0; background: none; color: #b02748; text-align: left; text-decoration: underline; text-underline-offset: 3px }
+@media (max-width: 600px) { #page dl { display: block } #page dd { border: 0; padding-top: 0 } #book h2 { font-size: 23px } #tabs button { padding: 0 11px; font-size: 15px } }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#183f36">
+  <title>Potion Pals</title>
+  <link rel="icon" type="image/webp" href="art/flask-pink.webp">
+  <link rel="preload" href="art/glade.webp" as="image">
+  <link rel="preload" href="art/cat-blue.webp" as="image">
+  <link rel="preload" href="art/motion-cat.webp" as="image">
+  <link rel="stylesheet" href="src/style.css">
+  <script src="src/magic.js" defer></script>
+  <script src="src/levels.js" defer></script>
+  <script src="src/session.js" defer></script>
+  <script src="src/letters.js" defer></script>
+  <script src="src/draw.js" defer></script>
+  <script src="src/actors.js" defer></script>
+  <script src="src/layout.js" defer></script>
+  <script src="src/scene.js" defer></script>
+  <script src="src/overlay.js" defer></script>
+  <script src="src/recipe.js" defer></script>
+  <script src="src/motion.js" defer></script>
+  <script src="src/effects.js" defer></script>
+  <script src="src/sound.js" defer></script>
+  <script src="src/play.js" defer></script>
+</head>
+<body>
+  <main id="game" aria-label="Potion Pals">
+    <h1 class="reader">Potion Pals</h1>
+    <p class="reader" id="instructions">Match the pals on the stump to their wish. Order matters.
+      Tap a tool or use the number keys. Hold a tool to preview its effect. H gives a hint, U undoes a move, L opens the level map,
+      W opens the wishes on a Firefly Trail, and the question mark opens the picture guide.</p>
+    <div id="stage" aria-hidden="true"></div>
+    <canvas id="effects" aria-hidden="true"></canvas>
+    <div id="controls" role="group" aria-label="Play" aria-describedby="instructions"></div>
+    <div class="reader" id="updates" role="status" aria-atomic="true"></div>
+    <noscript>This game needs JavaScript to play.</noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games · Elazar Gershuni</title>
+<meta name="description" content="Adventures, tactics, picture puzzles and simulations to play in the browser.">
+<meta name="theme-color" content="#17151a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Games · Elazar Gershuni">
+<meta property="og:description" content="Adventures, tactics, picture puzzles and simulations to play in the browser.">
+<meta property="og:url" content="https://elazarg.github.io/games/">
+<meta property="og:image" content="https://elazarg.github.io/games/covers/minute-thief.webp">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;800&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --ground: #17151a;
+  --ink: #f3eee4;
+  --soft: #b3aca3;
+  --gold: #f4bd54;
+  --gap: clamp(1.1rem, 2.4vw, 2rem);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 78rem;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) 4rem;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1.125rem/1.4 "Alegreya Sans", "Gill Sans", "Segoe UI", sans-serif;
+}
+a { color: inherit; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; }
+h1 { font-size: clamp(2.75rem, 7vw, 4.5rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+header a { color: var(--soft); text-underline-offset: .2em; }
+header a:hover { color: var(--gold); }
+
+section { margin-top: clamp(2.25rem, 5vw, 3.75rem); }
+h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+h2 + p { max-width: 42rem; color: var(--soft); }
+.row { display: grid; gap: var(--gap); margin-top: 1rem; }
+.lead { grid-template-columns: 2fr 1fr; margin-top: clamp(1.25rem, 3vw, 2rem); }
+.three { grid-template-columns: repeat(3, 1fr); }
+.four { grid-template-columns: repeat(4, 1fr); }
+.two { grid-template-columns: repeat(2, 1fr); }
+
+.row a { display: flex; flex-direction: column; height: 100%; text-decoration: none; border-radius: .6rem; outline-offset: .4rem; }
+.row a:focus-visible, header a:focus-visible, footer a:focus-visible { outline: 3px solid var(--gold); }
+.art { display: block; overflow: hidden; aspect-ratio: 16 / 10; border-radius: .6rem; background: #252229; }
+.art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease-out; }
+.lead .art { flex: 1 0 auto; }
+.lead .alex .art { flex: 1; aspect-ratio: auto; min-height: 0; position: relative; }
+.lead .alex img { position: absolute; inset: 0; object-position: 50% 35%; }
+.row a:hover img { transform: scale(1.035); }
+h3 { margin-top: .7rem; font-size: 1.375rem; font-weight: 800; line-height: 1.15; }
+.lead .thief h3 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.row a:hover h3 { color: var(--gold); }
+.row p { margin-top: .2rem; }
+.row .how { color: var(--soft); font-size: 1rem; }
+
+footer { margin-top: clamp(3rem, 6vw, 4.5rem); max-width: 46rem; color: var(--soft); font-size: 1rem; }
+footer p + p { margin-top: .6rem; }
+
+@media (max-width: 60rem) {
+  .four { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 44rem) {
+  .row { grid-template-columns: 1fr; }
+  .row li:not(.thief) a { display: grid; grid-template-columns: 42% 1fr; grid-template-rows: auto auto 1fr; gap: 0 .9rem; align-items: start; }
+  .row li:not(.thief) .art { grid-row: 1 / span 3; }
+  .row li:not(.thief) :is(h3, p) { grid-column: 2; }
+  .row li:not(.thief) h3 { margin-top: 0; font-size: 1.25rem; }
+  .row li:not(.thief) p { font-size: 1rem; line-height: 1.3; }
+  .row li:not(.thief) .how { font-size: .9375rem; }
+  .lead .alex .art { aspect-ratio: 16 / 10; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art img { transition: none; }
+  .row a:hover img { transform: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Games</h1>
+  <a href="/">Elazar Gershuni</a>
+</header>
+
+<main>
+<ul class="row lead">
+  <li class="thief"><a href="minute-thief/">
+    <span class="art"><img src="covers/minute-thief.webp" width="1280" height="800" alt="A masked courier in a red coat crouches in front of a giant clock face, holding a pocket watch."></span>
+    <h3>The Minute Thief</h3>
+    <p>Every midnight the city takes a minute from everyone. Run the rooftops, swap places with your own shadow, and steal yours back.</p>
+    <p class="how">Voiced adventure. Keyboard, gamepad or touch.</p>
+  </a></li>
+  <li class="alex"><a href="/alex-palm-island/">
+    <span class="art"><img src="covers/alex.webp" width="640" height="800" alt="The game’s orange CD, with a cartoon of Alex waving."></span>
+    <h3>Alex: Palm Island Mission</h3>
+    <p>A 1996 DOS adventure for Hebrew speakers learning English, recovered from a scratched CD.</p>
+    <p class="how">78 MB to load. Best on a computer.</p>
+  </a></li>
+</ul>
+
+<section>
+  <h2>Tactics</h2>
+  <ul class="row three">
+    <li><a href="broodwright/">
+      <span class="art"><img src="covers/broodwright.webp" width="960" height="600" alt="Two packs of horned beasts face each other across a purple canyon marked with hexes."></span>
+      <h3>Broodwright</h3>
+      <p>Breed war-beasts and lead them through nine fights. Nothing is random, and you can undo anything you did this turn.</p>
+      <p class="how">Turn-based.</p>
+    </a></li>
+    <li><a href="war-of-aerlith/">
+      <span class="art"><img src="covers/war-of-aerlith.webp" width="960" height="600" alt="Dragons fight over two stone bridges between a blue castle and a red one."></span>
+      <h3>The War of Aerlith</h3>
+      <p>Command four dragons as a feud between two valleys turns into an invasion.</p>
+      <p class="how">Turn-based. Five battles.</p>
+    </a></li>
+    <li><a href="west-gate/">
+      <span class="art"><img src="covers/west-gate.webp" width="960" height="600" alt="A huge armoured dragon and lines of riflemen meet a charge in a dusty pass."></span>
+      <h3>The West Gate</h3>
+      <p>Hold a mountain pass with six companies, and get at least four of its six households to shelter before dusk.</p>
+      <p class="how">Real time, with a pause. One short battle.</p>
+    </a></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Puzzles for children and adults</h2>
+  <p>All four are built on category theory. They never say so to the children playing.</p>
+  <ul class="row four">
+    <li><a href="puff-post/">
+      <span class="art"><img src="covers/puff-post.webp" width="960" height="600" loading="lazy" alt="A winged bunny and a fox on floating islands, with stamps on the clouds between them."></span>
+      <h3>Puff Post</h3>
+      <p>Put stamps on the clouds so the seed you send arrives as a strawberry.</p>
+      <p class="how">36 deliveries and 88 harder ones.</p>
+    </a></li>
+    <li><a href="potion-pals/">
+      <span class="art"><img src="covers/potion-pals.webp" width="960" height="600" loading="lazy" alt="A blue kitten on a tree stump wishes it were pink. Three potions stand in front of it."></span>
+      <h3>Potion Pals</h3>
+      <p>Choose potions that turn each pal into the one it wishes to be.</p>
+      <p class="how">40 levels.</p>
+    </a></li>
+    <li><a href="tumblekins/">
+      <span class="art"><img src="covers/tumblekins.webp" width="960" height="600" loading="lazy" alt="A round yellow chick slides down a wooden board floating in space."></span>
+      <h3>Tumblekins</h3>
+      <p>Bolt slides, bridges and mushrooms to the board so every animal lands in the right pot.</p>
+      <p class="how">80 puzzles, and one endless fall.</p>
+    </a></li>
+    <li><a href="two-ways-home/">
+      <span class="art"><img src="covers/two-ways-home.webp" width="960" height="600" loading="lazy" alt="Eight small islands in a blue sea, each with its own puzzle."></span>
+      <h3>Two ways home</h3>
+      <p>Twins take different roads. Place the gates so they match when they meet.</p>
+      <p class="how">47 puzzles, no reading needed.</p>
+    </a></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Simulations</h2>
+  <ul class="row two">
+    <li><a href="vera-bella/">
+      <span class="art"><img src="covers/vera-bella.webp" width="960" height="600" loading="lazy" alt="Soldiers walk in a loose line across a meadow towards a hedgerow."></span>
+      <h3>Vera Bella</h3>
+      <p>Historical battles simulated soldier by soldier. Watch one unfold, or follow a single man and see only what he believes.</p>
+      <p class="how">You watch and the soldiers decide. 17 MB to load. Best on a computer.</p>
+    </a></li>
+    <li><a href="day-office/">
+      <span class="art"><img src="covers/day-office.webp" width="960" height="600" loading="lazy" alt="A dispatch desk with three outgoing mail bags and two couriers."></span>
+      <h3>The Day Office</h3>
+      <p>Two couriers, three destinations, eight hours. Get every mail bag signed for by its deadline.</p>
+      <p class="how">You are the clerk. Runs on the Vera Bella simulator.</p>
+    </a></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Small ones</h2>
+  <ul class="row three">
+    <li><a href="/snake">
+      <span class="art"><img src="covers/snake.webp" width="480" height="300" loading="lazy" alt="A short green snake on a black board."></span>
+      <h3>Snake</h3>
+      <p class="how">Arrow keys.</p>
+    </a></li>
+    <li><a href="/reversi">
+      <span class="art"><img src="covers/reversi.webp" width="480" height="300" loading="lazy" alt="Green and purple discs on a Reversi board."></span>
+      <h3>Reversi</h3>
+      <p class="how">Against the computer.</p>
+    </a></li>
+    <li><a href="/11">
+      <span class="art"><img src="covers/11.webp" width="480" height="300" loading="lazy" alt="Numbered tiles on a four by four board."></span>
+      <h3>11</h3>
+      <p class="how">2048, in logarithms.</p>
+    </a></li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p>Games that save your progress keep it in this browser, on this device.</p>
+  <p>The War of Aerlith and The West Gate are unofficial games based on Jack Vance’s <cite>The Dragon Masters</cite>. Music in Broodwright, Tumblekins and Two ways home is by <a href="https://incompetech.com">Kevin MacLeod</a>, shortened, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+</footer>
+</body>
+</html>

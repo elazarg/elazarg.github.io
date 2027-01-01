@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
+  <meta name="theme-color" content="#4bc8fa">
+  <meta name="description" content="Put magic stamps in the clouds and fly with Pip. A picture puzzle adventure through six sky islands.">
+  <title>Puff Post</title>
+  <link rel="icon" type="image/webp" href="assets/art/mail.webp">
+  <link rel="preload" href="assets/fonts/puff-round.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/art/meadow.webp" as="image">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="game" aria-label="Puff Post">
+    <div id="sky"></div>
+    <div id="stage">
+      <div id="scenery" aria-hidden="true"></div>
+      <header>
+        <img class="logo" src="assets/art/logo.webp" alt="Puff Post" draggable="false">
+        <div class="mission">
+          <button id="delivery" class="ribbon" data-do="map" aria-label="Choose a delivery">
+            <svg viewBox="0 0 306 76" aria-hidden="true">
+              <defs>
+                <linearGradient id="blue" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="#4badef"/><stop offset=".45" stop-color="#2f83d9"/><stop offset="1" stop-color="#2463b6"/>
+                </linearGradient>
+                <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="#fff8a1"/><stop offset=".6" stop-color="#ffda60"/><stop offset="1" stop-color="#ffb437"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#174477" stroke-linejoin="round">
+                <path fill="#1a68b8" stroke-width="3" d="M4 23L48 17L68 66L6 74L19 48Z M302 23L258 17L238 66L300 74L287 48Z"/>
+                <path fill="#1d4487" stroke-width="3" d="M39 57L68 66L63 40Z M267 57L238 66L243 40Z"/>
+                <path fill="url(#gold)" stroke-width="3" d="M38 10Q153 -4 268 10Q272 11 271 15L266 55Q265 59 261 58Q153 46 45 58Q41 59 40 55L35 15Q34 11 38 10Z"/>
+                <path fill="url(#blue)" stroke-width="1.6" d="M40 15Q153 1 266 15L261.5 53Q153 41 44.5 53Z"/>
+              </g>
+            </svg>
+            <span id="number">Delivery 1</span>
+          </button>
+          <h1 id="mission"></h1>
+          <div id="multi" hidden></div>
+        </div>
+        <nav class="toolbar" aria-label="Game menu">
+          <button class="round" data-do="map" aria-label="Delivery map" title="Delivery map (M)"><img draggable="false" alt="" src="assets/art/map.webp"></button>
+          <button class="round" data-do="sound" id="sound" aria-label="Sound" aria-pressed="true"><img draggable="false" alt="" src="assets/art/sound.webp"></button>
+          <button class="round" data-do="help" aria-label="How to play" title="How to play (?)"><img draggable="false" alt="" src="assets/art/help.webp"></button>
+        </nav>
+      </header>
+      <div id="field">
+        <svg id="trail" aria-hidden="true"></svg>
+        <div id="start" class="end">
+          <img class="island" src="assets/art/outpost.webp" alt="" draggable="false">
+          <button class="animal" data-do="pip" aria-label="Pip the post bunny"><img src="assets/art/pip.webp" alt="" draggable="false"></button>
+          <button id="from" class="bubble" data-do="orders"></button>
+        </div>
+        <div id="clouds" role="group" aria-label="Flight path"></div>
+        <div id="finish" class="end">
+          <img class="island" src="assets/art/inbox.webp" alt="" draggable="false">
+          <button id="pal" class="animal" data-do="pal"><img id="pal-image" src="assets/art/maple.webp" alt="" draggable="false"></button>
+          <button id="to" class="bubble" data-do="orders"></button>
+        </div>
+        <div id="flier" hidden aria-hidden="true">
+          <img id="airborne" alt="" src="assets/art/flying.webp" draggable="false">
+          <div id="cargo"></div>
+        </div>
+      </div>
+      <footer id="bench">
+        <div id="message"><span id="note"></span></div>
+        <div id="tools">
+          <button data-do="undo" id="undo" class="side-button" title="Undo (Backspace)"><span class="round"><img src="assets/art/undo.webp" alt="" draggable="false"></span>Undo</button>
+          <button data-do="hint" id="hint" class="side-button" title="Hint (H)"><span class="round"><img src="assets/art/hint.webp" alt="" draggable="false"></span>Hint</button>
+        </div>
+        <div id="deck" role="group" aria-label="Magic stamps"></div>
+        <button data-do="fly" id="fly" title="Fly (Enter)"><img src="assets/art/mail.webp" alt="" draggable="false"><span>Fly!</span></button>
+      </footer>
+      <div id="particles" aria-hidden="true"></div>
+    </div>
+    <div class="sr" role="status" id="live"></div>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <noscript>Puff Post needs JavaScript to fly. Please enable it and open this page again.</noscript>
+</body>
+</html>

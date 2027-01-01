@@ -25,14 +25,14 @@
   <script defer src="game.js"></script>
 </head>
 <body>
-  <main id="game" aria-label="Puff Post">
+  <main id="game" aria-label="Puff Post" data-label="Puff Post">
     <div id="sky"></div>
     <div id="stage">
       <div id="scenery" aria-hidden="true"></div>
       <header>
-        <img class="logo" src="assets/art/logo.webp" alt="Puff Post" draggable="false">
+        <img class="logo" fetchpriority="low" src="assets/art/logo.webp" alt="Puff Post" draggable="false">
         <div class="mission">
-          <button id="delivery" class="ribbon" data-do="map" aria-label="Choose a delivery">
+          <button id="delivery" class="ribbon" data-do="map" aria-label="Choose a delivery" data-label="Choose a delivery">
             <svg viewBox="0 0 306 76" aria-hidden="true">
               <defs>
                 <linearGradient id="blue" x1="0" x2="0" y1="0" y2="1">
@@ -54,20 +54,20 @@
           <h1 id="mission"></h1>
           <div id="multi" hidden></div>
         </div>
-        <nav class="toolbar" aria-label="Game menu">
-          <button class="round" data-do="map" aria-label="Delivery map" title="Delivery map (M)"><img draggable="false" alt="" src="assets/art/map.webp"></button>
-          <button class="round" data-do="sound" id="sound" aria-label="Sound" aria-pressed="true"><img draggable="false" alt="" src="assets/art/sound.webp"></button>
-          <button class="round" data-do="help" aria-label="How to play" title="How to play (?)"><img draggable="false" alt="" src="assets/art/help.webp"></button>
+        <nav class="toolbar" aria-label="Game menu" data-label="Game menu">
+          <button class="round" data-do="map" aria-label="Delivery map" data-label="Delivery map" title="Delivery map (M)" data-tip="Delivery map (M)"><img draggable="false" alt="" src="assets/art/map.webp"></button>
+          <button class="round" data-do="sound" id="sound" aria-label="Sound" data-label="Sound" aria-pressed="true"><img draggable="false" alt="" src="assets/art/sound.webp"></button>
+          <button class="round" data-do="help" aria-label="How to play" data-label="How to play" title="How to play (?)" data-tip="How to play (?)"><img draggable="false" alt="" src="assets/art/help.webp"></button>
         </nav>
       </header>
       <div id="field">
         <svg id="trail" aria-hidden="true"></svg>
         <div id="start" class="end">
           <img class="island" src="assets/art/outpost.webp" alt="" draggable="false">
-          <button class="animal" data-do="pip" aria-label="Pip the post bunny"><img src="assets/art/pip.webp" alt="" draggable="false"></button>
+          <button class="animal" data-do="pip" aria-label="Pip the post bunny" data-label="Pip the post bunny"><img src="assets/art/pip.webp" alt="" draggable="false"></button>
           <button id="from" class="bubble" data-do="orders"></button>
         </div>
-        <div id="clouds" role="group" aria-label="Flight path"></div>
+        <div id="clouds" role="group" aria-label="Flight path" data-label="Flight path"></div>
         <div id="finish" class="end">
           <img class="island" src="assets/art/inbox.webp" alt="" draggable="false">
           <button id="pal" class="animal" data-do="pal"><img id="pal-image" src="assets/art/maple.webp" alt="" draggable="false"></button>
@@ -81,17 +81,17 @@
       <footer id="bench">
         <div id="message"><span id="note"></span></div>
         <div id="tools">
-          <button data-do="undo" id="undo" class="side-button" title="Undo (Backspace)"><span class="round"><img src="assets/art/undo.webp" alt="" draggable="false"></span>Undo</button>
-          <button data-do="hint" id="hint" class="side-button" title="Hint (H)"><span class="round"><img src="assets/art/hint.webp" alt="" draggable="false"></span>Hint</button>
+          <button data-do="undo" id="undo" class="side-button" title="Undo (Backspace)" data-tip="Undo (Backspace)"><span class="round"><img src="assets/art/undo.webp" alt="" draggable="false"></span><span data-t="Undo">Undo</span></button>
+          <button data-do="hint" id="hint" class="side-button" title="Hint (H)" data-tip="Hint (H)"><span class="round"><img src="assets/art/hint.webp" alt="" draggable="false"></span><span data-t="Hint">Hint</span></button>
         </div>
-        <div id="deck" role="group" aria-label="Magic stamps"></div>
-        <button data-do="fly" id="fly" title="Fly (Enter)"><img src="assets/art/mail.webp" alt="" draggable="false"><span>Fly!</span></button>
+        <div id="deck" role="group" aria-label="Magic stamps" data-label="Magic stamps"></div>
+        <button data-do="fly" id="fly" title="Fly (Enter)" data-tip="Fly (Enter)"><img src="assets/art/mail.webp" alt="" draggable="false"><span data-t="Fly!">Fly!</span></button>
       </footer>
       <div id="particles" aria-hidden="true"></div>
     </div>
     <div class="sr" role="status" id="live"></div>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-  <noscript>Puff Post needs JavaScript to fly. Please enable it and open this page again.</noscript>
+  <noscript>Puff Post needs JavaScript to fly. Please enable it and open this page again. <span lang="he" dir="rtl">דואר פוף צריך JavaScript כדי לטוס. הפעילו אותו ופתחו את הדף שוב.</span></noscript>
 </body>
 </html>

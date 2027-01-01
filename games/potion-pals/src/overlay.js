@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const game = globalThis.PotionPals;
-  const { letters, cast, spells, woods, same, fits, capacity } = game;
+  const { letters, word, cast, spells, woods, same, fits, capacity } = game;
   const { at, icon, medal, glint, image, item, pal, circle, button, panel, shadow, firefly } = game.draw;
 
   // Thick, candy-coloured wooden buttons. Keep the hit area rectangular
@@ -16,7 +16,7 @@
       panel(x,y,w-h*.104,h*.897,h*.45,rim,'#fff39b',h*.045) +
       panel(x,y-.056*h,w-h*.148,h*.75,h*.382,fill,hi,h*.026) +
       letters(label,x-(symbol?h*.24:0),y-h*.037,h*.427,
-        { weight:18, border:5, maxWidth:w-h*(symbol==='bonus'||symbol==='bug' ? 1.199 : symbol ? .96 : .55), edge }) +
+        { weight:18, border:5, maxWidth:w-h*(!symbol ? .55 : game.lang==='he' ? 1.37 : symbol==='bonus'||symbol==='bug' ? 1.199 : .96), edge }) +
       (symbol==='bug' ? firefly(x+w/2-h*.612,y-.041*h,h*.777,true) : symbol ? icon(symbol,x+w/2-h*.555,y-.016*h,h*.471,edge) +
                 icon(symbol,x+w/2-h*.555,y-.047*h,h*.471) : '');
   }
@@ -31,7 +31,7 @@
         circle(x+size*.32,y-size*.278,size*.153,'url(#heart)') +
         letters('!',x+size*.32,y-size*.278,size*.207,{edge:null, weight:21});
     }
-    return action('album',(fresh?'New stickers! ':'')+'Sticker book, '+found+' of 9 pals',x,y,size,size,art);
+    return action('album',(fresh?word('New stickers!')+' ':'')+word('Sticker book, {n} of 9 pals',{n:found}),x,y,size,size,art);
   }
 
   function album(g, session, action) {
@@ -47,7 +47,7 @@
       panel(x,y,bw-size*.181,bh-size*.217,size*.17,'#cf9854','#005c55',size*.04) +
       panel(x,y-size*.051,bw-size*.214,bh-size*.277,size*.18,'url(#parchment)','#fff4c7',size*.029);
     out += letters('Sticker book',x,top+size*.466,size*.277,{fill:'#ffd745',weight:17}) +
-      letters(found.length===9 ? 'All 9 pals!' : found.length+' / 9 pals',x,y+size*1.737,size*.193,
+      letters(found.length===9 ? 'All 9 pals!' : word('{n} / 9 pals',{n:found.length}),x,y+size*1.737,size*.193,
         {edge:null,fill:'#7c3d1c',weight:15});
     game.stickers.forEach((code,i) => {
       const has = found.includes(code);
@@ -64,9 +64,9 @@
       } else {
         art += '<g opacity=".36">'+pet+'</g>' +
           panel(cx,cy+size*.303,size*.825,size*.261,size*.13,'url(#cocoa)') +
-          letters('Level '+level,cx,cy+size*.302,size*.134,{edge:null,weight:15,maxWidth:size*.74});
+          letters(word('Level {n}',{n:level}),cx,cy+size*.302,size*.134,{edge:null,weight:15,maxWidth:size*.74});
       }
-      const title = (has?'Pet your ':'Play level '+level+' to collect the ') + game.describe([code]);
+      const title = word(has?'Pet your {pal}':'Play level {n} to collect the {pal}',{n:level,pal:game.describe([code])});
       out += action('sticker-'+code,title,cx,cy,size*.967,size*.97,art);
     });
     const d = Math.max(42,size*.472);
@@ -122,7 +122,7 @@
         art += medal(x+d*j*.28, y+d*(j===0 ? .471 : .406), d*(j===0 ? .306 : .268), scores[i]>j+1, j*11);
       }
       if (current) art += glint(x-d*.33,y-d*.357,d*.279,'#fffbd8',1);
-      out += action('level-'+(index+1), 'Level ' + (index+1) + ', ' + scores[i] + ' stars', x,y,d,d*1.1,art);
+      out += action('level-'+(index+1), word('Level {n}, {s} stars',{n:index+1,s:scores[i]}), x,y,d,d*1.1,art);
     });
 
     const nav = Math.max(44, Math.min(.134*w,.103*h));
@@ -132,6 +132,8 @@
     out += action('forward','Next forest',w-nx,ny,nav,nav,button('oak','forward',w-nx,ny,nav));
     const xd = Math.min(nav,Math.max(43,u*.079)), xx=w-xd*.762, xy=xd*.803;
     out += action('close','Back to the game',xx,xy,xd,xd,button('oak','close',xx,xy,xd));
+    const other = game.lang==='he' ? 'English' : 'עברית', lh=xd*.86, lw=lh*2.5, low=cols===2 && h>500, lx=low ? w/2 : xd*.262+lw/2, ly=low ? h*.955 : tall && cols===4 && h>500 ? h*.157 : Math.min(xy,h*.134);
+    out += action('language',other,lx,ly,lw,lh,pill(lx,ly,lw,lh,other,null,false));
 
     const py = h*(tall ? .877 : .841);
     const ph = Math.min(u*.106, w*.125);
@@ -144,7 +146,7 @@
     const lit=session.progress.trails[page];
     let art=pill(tx,py,trail,ph,'Trail','bug');
     for (let i=-1; i<=1; i++) art+=medal(tx+i*ph*.419,py+ph*(i===0?.578:.544),ph*.395,lit>i+1,i*11);
-    out += action('trail','Firefly Trail. Light three wishes in any order. '+lit+' stars',tx,py,trail,ph,art);
+    out += action('trail',word('Firefly Trail. Light three wishes in any order. {s} stars',{s:lit}),tx,py,trail,ph,art);
     out += medal(bx-ph*.487,py+ph*.819,ph*.384,true,-12) +
       letters(collected+' / 24',bx+ph*.198,py+ph*.816,ph*.226,{maxWidth:ph*.989,border:8});
     return out;
@@ -182,7 +184,7 @@
       if (lit) art+=glint(sx-sz*.396,cy+sz*.23,sz*.431,'#fff',i*.55);
       art+=guideRow(goal,x,cy,bw*.625,step*.922);
       art+=button(lit?'gold':'jade',lit?'check':'play',x+width*.332,cy,sz*.769);
-      out+=action('wish-'+i,(lit?'Already lit. ':'Choose ')+game.describe(goal),x,cy,bw,step*.9,art,lit);
+      out+=action('wish-'+i,word(lit?'Already lit. {pals}':'Choose {pals}',{pals:game.describe(goal)}),x,cy,bw,step*.9,art,lit);
     });
     const size=Math.max(42,Math.min(height*.119,width*.141));
     const cx=Math.min(w-size*.561,x+width/2-rim),cy=Math.max(size*.539,top+rim*.688);
@@ -257,7 +259,7 @@
         icon('next',left+card*.665,cy,Math.min(rowH*.37,card*.052),'#ba743b') +
         guideRow(after,left+card*.825,cy,cell,chartHeight);
       const unavailable = !!session.won || !fits(id,session.row.length,capacity(session.level));
-      const label = spells[id].tip + (unavailable ? '. Unavailable now' : '. Find this tool');
+      const label = word(unavailable ? '{tip}. Unavailable now' : '{tip}. Find this tool',{tip:word(spells[id].tip)});
       out += action('show-'+id,label,cx,cy,card*.915,rowH*.923,
         unavailable ? '<g opacity=".68">'+art+'</g>' : art,unavailable);
     });
@@ -268,7 +270,7 @@
     const px = l+width*.764;
     const score = l + width*.323;
     const sz = Math.min(foot*.224,width*.04);
-    out += letters(par+(par===1?' move':' moves')+' for',l+width*.228,bottom,sz,
+    out += letters(word(par===1?'{n} move for':'{n} moves for',{n:par}),l+width*.228,bottom,sz,
       { fill:'#783b1d',edge:null,weight:15,maxWidth:width*.285 });
     for (let i=-1; i<=1; i++) out += medal(score+width*.132+sz*1.075*i,bottom,sz*1.051,true,i*11);
     out += action('play','Back to the game',px,bottom,pw,ph,pill(px,bottom,pw,ph,'Play','play'));

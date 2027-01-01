@@ -10,6 +10,14 @@
   font-weight: 700;
   font-display: swap;
 }
+/* Hebrew letters for both faces. Fetched only when there is Hebrew to draw. */
+@font-face {
+  font-family: Puff;
+  src: url("assets/fonts/fredoka-he.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
 :root {
   font: 700 18px/1.2 Puff, Lato, sans-serif;
   color: #173e62;
@@ -747,10 +755,11 @@ dialog::backdrop { background: #0b345c87; backdrop-filter: blur(4px); }
   z-index: 5;
 }
 .corner.close { right: 21px; }
-.corner.back { left: 21px; }
+.corner.back, .corner.language { left: 21px; }
+.corner.language { width: auto; padding: 0 13px; border-radius: 21px; font-size: 17px; color: #154670; }
 .corner svg { width: 60%; }
 .caption, .reading, .keys-list, .how p, .stamp-list p, .panel .extras, .meter {
-  font: 700 17px/1.36 Lato, sans-serif;
+  font: 700 17px/1.36 Lato, Puff, sans-serif;
   color: #335a76;
 }
 .caption { text-wrap: balance; }
@@ -1184,7 +1193,8 @@ dialog::backdrop { background: #0b345c87; backdrop-filter: blur(4px); }
   .panel h2, .win .panel h2 { font-size: 25px; padding-inline: 37px; margin-bottom: 12px; }
   .corner { top: 14px; width:38px; height:38px; }
   .corner.close { right:13px; }
-  .corner.back { left:13px; }
+  .corner.back, .corner.language { left:13px; }
+  .corner.language { padding: 0 9px; font-size: 15px; }
   .panel .small, .panel .action { font-size: 16px; padding: 10px 13px; min-height:46px; gap: 5px; }
   .panel .action img, .panel .small img { width:25px; }
   .panel-actions { gap: 10px; }
@@ -1279,3 +1289,14 @@ dialog::backdrop { background: #0b345c87; backdrop-filter: blur(4px); }
   .win .extras { clear:both; padding: 6px 0 0; margin-top: 17px; }
   .win .corner { top: 11px; width:36px; height:36px; }
 }
+
+/* Hebrew reads from the right. Flights, rows of stamps and arrows keep running left to right. */
+:lang(he) :is(.caption, .thanks, .how p, .stamp-list p, .keys-list dd) { direction: rtl; }
+:lang(he) :is(.how, .stamp-list) > div, :lang(he) .keys-list { direction: rtl; text-align: right; }
+:lang(he) :is(.stamp, .examples, .keys-list dt) { direction: ltr; }
+:lang(he) .stamp-list .examples { justify-content: flex-end; }
+:lang(he) .how > div { grid-template-columns: 62px 1fr; }
+:lang(he) :is(.stamp-name, .panel h2) { letter-spacing: 0; }
+:lang(he) #fly:not(.flying *) span { font-size: .84em; }
+:lang(he) .trail-mark { white-space: nowrap; }
+@media (min-width: 560px) { :lang(he) .map .panel-actions { gap: 9px; } :lang(he) .map .panel-actions button { padding-inline: 8px; font-size: 16px; } }

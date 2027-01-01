@@ -2,6 +2,7 @@
 // and spacing identical on a tablet, offline, and in exported SVG frames.
 (() => {
   'use strict';
+  const game = globalThis.PotionPals;
   const glyphs = {
     A: [54, 'M0 68L26 2Q27 -1 28 2L54 68M9 47H45'],
     B: [48, 'M1 68V1H23Q44 0 44 17Q44 33 24 33H2M22 33Q48 32 48 51Q48 69 24 68H1'],
@@ -71,7 +72,40 @@
     '.': [4, 'M2 67V68'],
     '+': [46, 'M1 39H45M23 17V61'],
     ' ': [13, ''],
+    // Hebrew, drawn with the same round brush. It has one case, so it is a little shorter than the capitals.
+    א: [42, 'M2 9L41 68M39 9Q40 30 25 41M3 68Q0 45 15 31'],
+    ב: [46, 'M3 9H20Q36 9 36 26V68M0 68H46'],
+    ג: [28, 'M5 9H10Q20 9 20 23V46L27 68M20 48Q7 49 2 68'],
+    ד: [43, 'M0 9H43M34 9V68'],
+    ה: [41, 'M1 9H23Q40 9 40 28V68M5 37V68'],
+    ו: [11, 'M0 9Q10 9 10 22V68'],
+    ז: [24, 'M0 10L24 8M13 10Q17 38 11 68'],
+    ח: [41, 'M4 68V9H23Q40 9 40 28V68'],
+    ט: [45, 'M3 9V42Q3 68 24 68Q45 68 45 38Q45 9 30 9Q21 10 20 23'],
+    י: [11, 'M0 9Q10 9 10 21V35'],
+    כ: [36, 'M1 9H13Q35 9 35 38.500Q35 68 13 68H1'],
+    ך: [34, 'M0 9H16Q33 9 33 28V86'],
+    ל: [36, 'M4 -12V9H21Q35 9 35 24Q35 42 15 68'],
+    מ: [47, 'M2 9L11 27M3 68L11 27Q16 9 29 9Q46 9 46 30V68H27'],
+    ם: [43, 'M2 9H25Q42 9 42 26V68H4V9'],
+    נ: [25, 'M6 9H9Q23 9 23 25V68H1'],
+    ן: [11, 'M0 9Q10 9 10 22V86'],
+    ס: [47, 'M0 9H24Q46 9 46 36Q46 68 25 68Q4 68 4 36V9'],
+    ע: [44, 'M3 9L19 61M42 9V31Q42 60 1 73'],
+    פ: [41, 'M19 37H5V22Q5 9 19 9Q40 9 40 38Q40 68 18 68H1'],
+    ף: [39, 'M19 37H5V22Q5 9 19 9Q38 9 38 31V86'],
+    צ: [42, 'M2 9L39 56V68H1M40 9Q41 29 24 37'],
+    ץ: [39, 'M1 9L18 38V86M38 9Q38 33 18 42'],
+    ק: [41, 'M0 9H22Q40 9 40 26Q40 41 25 60M5 35V86'],
+    ר: [37, 'M0 9H17Q36 9 36 29V68'],
+    ש: [58, 'M2 9V40Q2 68 29 68Q56 68 56 38V9M29 9V24Q29 41 4 47'],
+    ת: [47, 'M5 9H27Q46 9 46 28V68M13 10V54Q13 68 0 68'],
+    '־': [20, 'M0 12H20'],
+    ',': [6, 'M4 67Q5 74 0 80'],
   };
+
+  // Glyphs are laid out from the left, so a Hebrew line is turned round and its numbers turned back.
+  const inOrder = text => /[א-ת]/.test(text) ? text.match(/\d+(?: \/ \d+)*|[^]/g).reverse().join('') : text;
 
   // All measures refer to the centre and total cap height, including ink.
   function letters(value, x, y, height, options = {}) {
@@ -79,7 +113,7 @@
       border = 6, depth = 5, maxWidth = Infinity, spacing = weight + 8 } = options;
     let width = -spacing;
     let glyphsInLine = '';
-    for (const ch of String(value)) {
+    for (const ch of inOrder(game.word ? game.word(String(value)) : String(value))) {
       const [advance, path] = glyphs[ch] || glyphs[' '];
       width += spacing;
       if (path) glyphsInLine += '<path transform="translate(' + width + ')" d="' + path + '"/>';
@@ -94,5 +128,6 @@
       (edge && border ? ink(edge, weight + border * 2, 0) : '') +
       ink(fill, weight, 0) + '</g>';
   }
-  globalThis.PotionPals.letters = letters;
+  letters.can = text => [...text].every(ch => glyphs[ch]);
+  game.letters = letters;
 })();

@@ -1,6 +1,6 @@
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100% }
-body { margin: 0; background: #2b93b0; color: #33253f; color-scheme: light; font: 600 16px/1.5 "Baloo 2", "Trebuchet MS", sans-serif; overflow: hidden }
+body { margin: 0; background: #2b93b0; color: #33253f; color-scheme: light; font: 600 16px/1.5 "Baloo 2", Fredoka, "Trebuchet MS", sans-serif; overflow: hidden }
 #game { position: relative; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none }
 #stage { display: block; width: 100%; height: 100%; touch-action: none }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
@@ -9,7 +9,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 .round { position: absolute; top: 12px; width: 52px; height: 52px; padding: 7px; border-radius: 50%; background: #fff8e6; color: #a56c37; box-shadow: 0 4px 0 #a56c37 }
 .round:active { transform: translateY(3px); box-shadow: 0 1px 0 #a56c37 }
 .round svg { display: block; width: 100%; height: 100% }
-#home { left: 14px } #owl { right: 14px } #sound { right: 78px }
+#home { left: 14px }
+#lang { position: absolute; top: 15px; left: 14px; height: 46px; padding: 0 18px; border-radius: 23px; background: #fff8e6; color: #a56c37; box-shadow: 0 4px 0 #a56c37 } #lang:active { transform: translateY(3px); box-shadow: 0 1px 0 #a56c37 }
+ #owl { right: 14px } #sound { right: 78px }
 #sound:not([data-mode="1"]) .waves, #sound:not([data-mode="2"]) .tune, #sound:not([data-mode="0"]) .mute { display: none } #sound[data-mode="0"] { color: #b9ab98 }
 #owl::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(#ef5b4c calc(var(--p, 0) * 1%), transparent 0); mask: radial-gradient(closest-side, transparent 86%, #000 88%); -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 88%) }
 #owltip { position: absolute; top: 72px; right: 14px; margin: 0; padding: 4px 12px; border-radius: 12px; background: #fff8e6; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s }
@@ -30,7 +32,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #stage [role=button]:focus-visible .ring, #stage [role=button]:focus-visible { filter: none }
 #stage .ring { opacity: 0 } #stage [role=button]:focus-visible .ring { opacity: 1 }
 button:focus-visible { outline: 4px solid #33253f; outline-offset: 3px }
-#stage text { font-family: "Baloo 2", "Trebuchet MS", sans-serif; font-weight: 800 }
+#stage text { font-family: "Baloo 2", Fredoka, "Trebuchet MS", sans-serif; font-weight: 800 }
 .gap { animation: breathe 1.5s ease-in-out infinite alternate }
 .go-ready { animation: breathe .6s ease-in-out infinite alternate }
 .wiggle { animation: wiggle .5s ease-in-out 5 }

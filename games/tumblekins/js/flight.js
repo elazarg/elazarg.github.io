@@ -8,7 +8,7 @@
   const X = c => c - MIDROW, MID = { twin: 0.3, hole: 0.42 };
   // every zone has its own colours: how far the sky is turned, the wood, the frame
   const LOOKS = [[0, '#ffffff', '#5b4bb0'], [-0.75, '#e6f2ff', '#2f7fc4'], [0.62, '#ffe9dc', '#d4567a'], [-1.55, '#e4fbee', '#1f8f86'], [0.3, '#fff3d2', '#c9762e'], [-0.4, '#efe6ff', '#7a48b8'], [1.05, '#ffe2e2', '#b5423f'], [-1.15, '#e0f7ff', '#1c7f9f'], [0.85, '#fff0e0', '#a8552f'], [-1.9, '#eaffdf', '#4a8f3a']];
-  const TELL = { cross: 'A bridge! Two friends trade places.', hoop: 'A hoop! Jump through it and change.', twin: 'A mushroom! One goes in, two come out.', wheel: 'A wheel! Bunny, chick, koala, and round again.', door: 'A gate! It sends one animal its own way.', hat: 'Hats! Look at the pictures closely.', cactus: 'Cactus pops bubbles. The star blows them.', hole: 'Swirls! In at one, out at the other.' };
+  const word = LANG.word, TELL = { cross: 'A bridge! Two friends trade places.', hoop: 'A hoop! Jump through it and change.', twin: 'A mushroom! One goes in, two come out.', wheel: 'A wheel! Bunny, chick, koala, and round again.', door: 'A gate! It sends one animal its own way.', hat: 'Hats! Look at the pictures closely.', cactus: 'Cactus pops bubbles. The star blows them.', hole: 'Swirls! In at one, out at the other.' };
 
   root.Flying = function (g) {                   // g: what the game lends us
     const { V, $, store, save, tween, burst, tint, say, hand } = g, Sound = root.Sound;
@@ -134,7 +134,7 @@
         case 'right': { const v = views.get(e.S), r = v && v.rings[e.c]; if (!r) break; const n = e.S.got.right = (e.S.got.right || 0) + 1; Sound.land((streak % 5) + (n - 1) * 2); burst(X(e.c), F.t + r.y, 1, 9 + e.plus * 2, [tint(e.b.look), '#fff3b0', '#ffffff'], 2, F.v * 0.8); tween(0.34, k => { r.ring.scale.set(1 + 0.24 * Math.sin(k * 3.14), 1 + 0.1 * Math.sin(k * 3.14), 1 + 0.24 * Math.sin(k * 3.14)); }); send(X(e.c), F.t + r.y, e.plus, 0.06); break; }
         case 'bonk': { const v = views.get(e.S), o = v && v['rock' + e.c + ',' + e.r], y = F.t + yOf(e.S, e.r); burst(X(e.c), y + 0.3, 0.9, 12, ['#8f86b5', '#ffffff', '#ffe45c'], 2.2, F.v); if (o) tween(0.4, k => { o.position.x = X(e.c) + Math.sin(k * 26) * 0.07 * (1 - k); }); Sound.play('tap2', { vol: 0.8, rate: 0.7 }); break; }
         case 'wrong': { const v = views.get(e.S), r = v && v.rings[e.c]; if (r) tween(0.4, k => { r.ring.position.x = X(e.c) + Math.sin(k * 24) * 0.08 * (1 - k); }); Sound.play('tap2', { vol: 0.7, rate: 0.8 }); break; }
-        case 'miss': Sound.oops(); streak = 0; hud(true); say('Missed one.'); break;
+        case 'miss': Sound.oops(); streak = 0; hud(true); say(word('Missed one.')); break;
         case 'gate': if (e.clean) { streak++; if (streak % 5 === 0) for (const a of actors.values()) burst(...world(a), 9, PARTY, 2.6, F.v); } break;
         case 'join': { for (const v of views.values()) for (const [i, q] of v.guests) if (v.S === e.S && q.seat.c === e.b.step.c && q.node) { const a = actor(e.b); wear(a, e.b.look); give(q.node); q.node = null; burst(X(q.seat.c), F.t - (v.S.d0 - 0.5), 0.8, 7, ['#ffffff', '#ffe45c'], 1.4, F.v); Sound.play('tap', { vol: 0.4, rate: 1.4 }); v.guests.delete(i); return; } break; }
         case 'heart': hud(false, true); break;
@@ -149,9 +149,9 @@
     function newZone(z) {                        // the tray follows the board you are working on, which may be well ahead of the critters
       const S = F.secs.find(s => s.zone === z); trayZone = z; if (S) setTray(S.tools);
       const tell = S && S.tools.map(s => Toy.parse(s).type).filter(k => TELL[k]).pop(), first = z < Fall.ZONES.length; sign(z === 0 ? my.best ? '' : 'Swipe under the animal to lay a slide.' : first && Fall.ZONES[z].is ? TELL[Fall.ZONES[z].is] : z === 6 ? TELL.hole : tell ? 'Mixed toys! Faster and faster.' : '', 4.2);
-      say(`Zone ${z + 1}.`);
+      say(word('Zone {n}.', { n: z + 1 }));
     }
-    let signOff = 0; function sign(t, secs) { $('sign').hidden = !t; $('sign').textContent = t || ''; signOff = t ? clock + secs : 0; }
+    let signOff = 0; function sign(t, secs) { $('sign').hidden = !t; $('sign').textContent = word(t || ''); signOff = t ? clock + secs : 0; }
 
     /* ---------- stars fly to the counter ---------- */
     function send(x, y, n, gap) { const s = V.screen(x, y, 0.6), p = V.at(s[0], s[1], 1.4); for (let i = 0; i < n; i++) flying.push({ t: -i * (gap || 0), x: p[0], y: p[1], a: Math.random() * 6.28 }); }
@@ -163,7 +163,7 @@
     const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="m12 2.500 2.900 6.200 6.800.800-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.800Z" fill="#ffc21a" stroke="#e59400" stroke-width="1.500" stroke-linejoin="round"/></svg>', HEART = '<svg viewBox="0 0 24 24"><path d="M12 20C3 13 3 9 3 8.500a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2C21 9 21 13 12 20Z" fill="#ff5f93"/></svg>';
     function hud(hurt, heal) {
       const el = $('pips'); if (!el.querySelector('.score')) { el.innerHTML = `<span class="score">${STAR}<b>0</b><i>${HEART.repeat(3)}</i></span>`; fit && (fit.star = null); }
-      el.querySelector('b').textContent = shownStars; el.firstChild.setAttribute('aria-label', `${F.stars} stars, ${F.hearts} hearts left`); [...el.querySelectorAll('i svg')].forEach((h, i) => { const on = i < F.hearts; h.classList.toggle('gone', !on); if ((hurt && i === F.hearts) || (heal && i === F.hearts - 1)) { h.classList.remove('jolt'); void h.getBoundingClientRect(); h.classList.add('jolt'); } });
+      el.querySelector('b').textContent = shownStars; el.firstChild.setAttribute('aria-label', word('{n} stars, {h} hearts left', { n: F.stars, h: F.hearts })); [...el.querySelectorAll('i svg')].forEach((h, i) => { const on = i < F.hearts; h.classList.toggle('gone', !on); if ((hurt && i === F.hearts) || (heal && i === F.hearts - 1)) { h.classList.remove('jolt'); void h.getBoundingClientRect(); h.classList.add('jolt'); } });
     }
 
     /* ---------- fitting it on the screen ---------- */
@@ -308,9 +308,9 @@
       F = Fall.Flight({ seed: (Math.random() * 1e9) | 0, zone, pace: Math.min(4, my.pace * 1.12) }); phase = 'on'; streak = 0; shownStars = 0; flying = []; todo = []; still = 0; cursor = null; lastTools = F.secs[0].tools.join(' '); trayZone = zone; tray.visible = true; document.body.classList.remove('over'); hud(); layout(); sky = skyTo = LOOKS[zone % LOOKS.length][0]; V.back.hue(sky); for (const e of F.news.splice(0)) hear(e); newZone(zone); chips(); while (todo.length) todo.shift()(); Sound.music('daily-beetle');
     }
     let ropes = null;
-    function chips() { const el = $('zones'), n = Math.min(my.zone, 99); el.hidden = n < 2; if (n < 2) return; const from = Math.max(1, n - 7); el.innerHTML = Array.from({ length: n - from + 1 }, (_, i) => from + i).map(i => `<button data-z="${i - 1}" style="--c:${LOOKS[(i - 1) % LOOKS.length][2]}" class="${i - 1 === F.secs[0].zone && phase === 'on' ? 'here' : ''}" aria-label="Start in zone ${i}">${i}</button>`).join(''); if (phase === 'on' && !signOff) signOff = clock + 3.6; }
+    function chips() { const el = $('zones'), n = Math.min(my.zone, 99); el.hidden = n < 2; if (n < 2) return; const from = Math.max(1, n - 7); el.innerHTML = Array.from({ length: n - from + 1 }, (_, i) => from + i).map(i => `<button data-z="${i - 1}" style="--c:${LOOKS[(i - 1) % LOOKS.length][2]}" class="${i - 1 === F.secs[0].zone && phase === 'on' ? 'here' : ''}" aria-label="${word('Start in zone {n}', { n: i })}">${i}</button>`).join(''); if (phase === 'on' && !signOff) signOff = clock + 3.6; }
     function finish() {
-      phase = 'over'; tray.visible = false; document.body.classList.add('over'); my.pace = F.pace; const was = my.best; my.best = Math.max(my.best, F.stars); save(); shownStars = F.stars; flying = []; hud(); hand(null); tip = null; $('sign').hidden = false; $('sign').textContent = F.stars > was && was ? `${F.stars} stars. Your best yet!` : F.stars > was ? `${F.stars} stars!` : `${F.stars} stars. Your best is ${my.best}.`; say($('sign').textContent); if (F.stars > was) { Sound.win(); for (let i = 0; i < 4; i++) tween(0.01, () => burst((Math.random() - 0.5) * 5, 1 - Math.random() * 4, 1.2, 24, PARTY, 4), { wait: i * 0.2 }); }
+      phase = 'over'; tray.visible = false; document.body.classList.add('over'); my.pace = F.pace; const was = my.best; my.best = Math.max(my.best, F.stars); save(); shownStars = F.stars; flying = []; hud(); hand(null); tip = null; $('sign').hidden = false; $('sign').textContent = word(F.stars > was && was ? '{n} stars. Your best yet!' : F.stars > was ? '{n} stars!' : '{n} stars. Your best is {best}.', { n: F.stars, best: my.best }); say($('sign').textContent); if (F.stars > was) { Sound.win(); for (let i = 0; i < 4; i++) tween(0.01, () => burst((Math.random() - 0.5) * 5, 1 - Math.random() * 4, 1.2, 24, PARTY, 4), { wait: i * 0.2 }); }
       $('next').hidden = false; chips();
     }
     function stop() {

@@ -1,10 +1,10 @@
 // The game: laying out the board, dragging toys, and acting out what the engine says will happen.
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), T = THREE, { X, Y, ZB, ease } = Look, WORLDS = Shelf.WORLDS;
+  const $ = id => document.getElementById(id), T = THREE, { X, Y, ZB, ease } = Look, WORLDS = Shelf.WORLDS, word = LANG.word;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, BEAT = calm ? 0.62 : 0.58, LEAD = 0.75, QUICK = 2.6;
   let V;
-  try { V = Look.stage($('view')); } catch (e) { document.body.innerHTML = '<p style="padding:40px;font-size:20px">This game draws in 3D, and this browser has that switched off. Please try another browser.</p>'; return; }
+  try { V = Look.stage($('view')); } catch (e) { document.body.innerHTML = `<p dir="auto" style="padding:40px;font-size:20px">${word('This game draws in 3D, and this browser has that switched off. Please try another browser.')}</p>`; return; }
 
   /* ---------- what is remembered between visits ---------- */
   const SAVE = 'tumblekins-1';
@@ -304,7 +304,7 @@
     }
     if (G.L.any) { G.phase = 'rest'; tween(0.9, () => {}, { done: () => reset() }); return; }
     if (v.win) return win();
-    G.phase = 'sad'; G.tries++; Sound.oops(); say('Not yet. Try again!');
+    G.phase = 'sad'; G.tries++; Sound.oops(); say(word('Not yet. Try again!'));
     if (v.cols) for (const c in v.cols) if (!v.cols[c] && G.pots[c]) shake(G.pots[c], 'pot' + c);
     for (const c in v.roof) if (!v.roof[c] && G.perches[c]) shake(G.perches[c], 'perch' + c);
     for (const [a, b] of v.bad || []) for (const q of [a, b]) { const x = G.actors.find(z => z.c === q); if (x && x.to) x.to.ok = false; }
@@ -325,7 +325,7 @@
     if (!fast) Sound.play('shake', { vol: 0.2 }); if (G.bells) tuneStrip(); count(); idle = 0;
   }
   function win() {
-    G.phase = 'win'; Sound.win(); say('Hooray! Everybody is home.'); const L = G.L;
+    G.phase = 'win'; Sound.win(); say(word('Hooray! Everybody is home.')); const L = G.L;
     for (let i = 0; i < 5; i++) tween(0.01, () => { burst((Math.random() - 0.5) * L.w, G.turned ? 0 : L.h / 2 - Math.random() * L.h * 0.6, 1.2, 26, PARTY, 4.2); }, { wait: i * 0.22 });
     if (G.curtain) { Sound.play('zip', { vol: 0.4 }); tween(0.9, k => G.curtain.userData.open(ease.inout(k)), { wait: 0.2 }); }
     if (L.key) { store.done[L.key] = 1; save(); pips(); } else { store.dice++; save(); pips(); }
@@ -408,8 +408,8 @@
     clearStage(); G.mode = 'shelf'; G.L = null; document.body.className = 'shelf' + (store.sound ? '' : ' mute'); $('play').hidden = true;
     V.sky('morning'); if (!pics) makePics();
     const firstOpen = WORLDS.findIndex(w => w.levels.some(l => !store.done[l.key]));
-    $('cubbies').innerHTML = WORLDS.map((w, i) => `<li class="${i === firstOpen ? 'here' : ''}"><button data-w="${i}"><img alt="" src="${pics[i]}"><b class="${w.name.length > 16 ? 'long' : ''}">${w.name}</b><i aria-label="${w.levels.filter(l => store.done[l.key]).length} of ${w.levels.length} done">${w.levels.map(l => `<u class="${store.done[l.key] ? 'done' : ''}"></u>`).join('')}</i></button></li>`).join('')
-      + `<li><button data-w="dice"><img alt="" src="${pics[WORLDS.length]}"><b>Surprise!</b><i>${store.dice ? '<u class="done"></u>' : ''}</i></button></li><li><button data-w="rush"><img alt="" src="${pics[WORLDS.length + 1]}"><b>Starfall</b><i>${Fly.best() ? `<em>${Fly.best()}</em>` : ''}</i></button></li><li><button data-w="box"><img alt="" src="${pics[WORLDS.length + 2]}"><b>Toy Box</b><i></i></button></li><li><button id="grown" class="hold"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 12C25 6 15 6 6 9v38c9-3 19-3 26 3 7-6 17-6 26-3V9c-9-3-19-3-26 3Z" fill="#fff3d8" stroke="#8a4b1f" stroke-width="4" stroke-linejoin="round"/><path d="M32 12v38M13 19q7-1.500 12 1.500M13 28q7-1.500 12 1.500M51 19q-7-1.500-12 1.500M51 28q-7-1.500-12 1.500" fill="none" stroke="#8a4b1f" stroke-width="3.500" stroke-linecap="round"/></svg><b>Grown-ups: hold</b><i></i></button></li>`; holdBook($('grown'));
+    $('cubbies').innerHTML = WORLDS.map((w, i) => `<li class="${i === firstOpen ? 'here' : ''}"><button data-w="${i}"><img alt="" src="${pics[i]}"><b class="${word(w.name).length > 16 ? 'long' : ''}">${word(w.name)}</b><i aria-label="${word('{k} of {n} done', { k: w.levels.filter(l => store.done[l.key]).length, n: w.levels.length })}">${w.levels.map(l => `<u class="${store.done[l.key] ? 'done' : ''}"></u>`).join('')}</i></button></li>`).join('')
+      + `<li><button data-w="dice"><img alt="" src="${pics[WORLDS.length]}"><b dir="auto">${word('Surprise!')}</b><i>${store.dice ? '<u class="done"></u>' : ''}</i></button></li><li><button data-w="rush"><img alt="" src="${pics[WORLDS.length + 1]}"><b>${word('Starfall')}</b><i>${Fly.best() ? `<em>${Fly.best()}</em>` : ''}</i></button></li><li><button data-w="box"><img alt="" src="${pics[WORLDS.length + 2]}"><b>${word('Toy Box')}</b><i></i></button></li><li><button id="grown" class="hold"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 12C25 6 15 6 6 9v38c9-3 19-3 26 3 7-6 17-6 26-3V9c-9-3-19-3-26 3Z" fill="#fff3d8" stroke="#8a4b1f" stroke-width="4" stroke-linejoin="round"/><path d="M32 12v38M13 19q7-1.500 12 1.500M13 28q7-1.500 12 1.500M51 19q-7-1.500-12 1.500M51 28q-7-1.500-12 1.500" fill="none" stroke="#8a4b1f" stroke-width="3.500" stroke-linecap="round"/></svg><b dir="auto">${word('Grown-ups: hold')}</b><i></i></button></li>`; holdBook($('grown'));
     hero = new T.Group(); scene.add(hero); scene.add(bits);
     ['gt', 'p', 'yc', 'b', '(p)'].forEach((l, i) => { const a = new T.Group(), b = new T.Group(); b.add(Look.creature(l)); a.add(b); a.userData.body = b; a.position.set((i - 2) * 1.18, 0.35, i % 2 ? 0.5 : 0); a.scale.setScalar(1.25); hero.add(a); });
     hero.add(Look.cast([-2, -1, 0, 1, 2].map(i => [i * 1.18 - 0.42, i * 1.18 + 0.56, 0, 0, (i + 2) % 2 ? 0.1 : -0.4, (i + 2) % 2 ? 0.85 : 0.35]), -0.06, Look.mix(Look.SKY.morning.ground, '#04180c', 0.84)));
@@ -428,14 +428,14 @@
 
   function enter(mode, L, tune, keep) {
     G.mode = mode; document.body.className = store.sound ? '' : 'mute'; $('play').hidden = false; $('next').hidden = true; document.body.classList.toggle('rush', mode === 'rush');
-    $('sign').hidden = !L.say; $('sign').textContent = L.say || ''; G.L = L; tuneStrip(); stageLevel(L, keep); pips(); Sound.music(tune);
+    $('sign').hidden = !L.say; $('sign').textContent = word(L.say || ''); G.L = L; tuneStrip(); stageLevel(L, keep); pips(); Sound.music(tune);
   }
-  function open(w, n, keep) { const W = WORLDS[w], L = W.levels[n]; G.w = w; G.n = n; L.sky = W.sky; store.at = [w, n]; save(); enter('play', L, W.tune, keep); say(`${W.name}, puzzle ${n + 1}. ${L.say || ''}`); }
+  function open(w, n, keep) { const W = WORLDS[w], L = W.levels[n]; G.w = w; G.n = n; L.sky = W.sky; store.at = [w, n]; save(); enter('play', L, W.tune, keep); say(word('{shelf}, puzzle {n}. {sign}', { shelf: word(W.name), n: n + 1, sign: word(L.say || '') })); }
   function pips() {
     const el = $('pips');
-    if (G.mode === 'play') { el.innerHTML = WORLDS[G.w].levels.map((l, i) => `<button data-n="${i}" class="${store.done[l.key] ? 'done ' : ''}${i === G.n ? 'here' : ''}" aria-label="Puzzle ${i + 1}${store.done[l.key] ? ', done' : ''}">${i + 1}</button>`).join(''); }
+    if (G.mode === 'play') { el.innerHTML = WORLDS[G.w].levels.map((l, i) => `<button data-n="${i}" class="${store.done[l.key] ? 'done ' : ''}${i === G.n ? 'here' : ''}" aria-label="${word(store.done[l.key] ? 'Puzzle {n}, done' : 'Puzzle {n}', { n: i + 1 })}">${i + 1}</button>`).join(''); }
     else if (G.mode === 'rush') return;
-    else el.innerHTML = G.mode === 'dice' ? `<span>Surprises solved: ${store.dice}</span>` : '<span>Toy Box</span>';
+    else el.innerHTML = G.mode === 'dice' ? `<span dir="auto">${word('Surprises solved: {n}', { n: store.dice })}</span>` : `<span>${word('Toy Box')}</span>`;
   }
   $('pips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(G.w, +b.dataset.n); });
   $('next').onclick = () => { if (G.mode === 'dice') return surprise(); if (G.mode === 'rush') return starfall(); const W = WORLDS[G.w]; if (G.n + 1 < W.levels.length) open(G.w, G.n + 1); else if (G.w + 1 < WORLDS.length) open(G.w + 1, 0); else { $('home').click(); } };
@@ -477,6 +477,7 @@
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBook(); } });
   }
   holdBook($('book'));
+  $('lang').onclick = () => { Sound.wake(); Sound.play('wood1', { vol: 0.5 }); LANG.flip(); shelf(); };
   // Keys: 1-9 take a toy, arrows move it, Enter puts it down, T turns, Backspace takes it off, Space or G goes, H hints.
   addEventListener('keydown', e => {
     if (G.mode === 'shelf' || $('notebook').open || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;

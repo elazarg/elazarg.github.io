@@ -15,29 +15,31 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- /share -->
 <title>Two ways home</title>
-<meta name="claude:search" content="A picture puzzle game for small children and adults. A critter splits into twins, each twin takes a different road through magic gates, and the player drags gates into the gaps so that the twins look the same when they meet. Eight illustrated islands with 47 puzzles, no reading needed. Also: logic game, matching game, kids puzzle.">
+<meta name="claude:search" content="A picture puzzle game for small children and adults. A critter splits into twins, each twin takes a different road through magic gates, and the player drags gates into the gaps so that the twins look the same when they meet. Eight illustrated islands with 47 puzzles, no reading needed. The few words are in English or Hebrew. Also: logic game, matching game, kids puzzle.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Fredoka:wght@600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="game">
-  <h1 class="sr">Two ways home</h1>
-  <svg id="stage" role="group" aria-label="Game"></svg>
-  <button id="home" class="round" aria-label="Back to the map"><svg viewBox="0 0 48 48"><path d="M7,25 L24,9 41,25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,23 V39 H36 V23 L24,12Z" fill="currentColor"/><path d="M20,39 v-10 h8 v10Z" fill="#fff8e6"/></svg></button>
-  <nav id="pips" aria-label="Puzzles on this island"></nav>
+  <h1 class="sr" data-t="Two ways home">Two ways home</h1>
+  <svg id="stage" role="group" aria-label="Game" data-label="Game"></svg>
+  <button id="home" class="round" aria-label="Back to the map" data-label="Back to the map"><svg viewBox="0 0 48 48"><path d="M7,25 L24,9 41,25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,23 V39 H36 V23 L24,12Z" fill="currentColor"/><path d="M20,39 v-10 h8 v10Z" fill="#fff8e6"/></svg></button>
+  <button id="lang" lang="he">עברית</button>
+  <nav id="pips" aria-label="Puzzles on this island" data-label="Puzzles on this island"></nav>
   <button id="sound" class="round" aria-label="Sound"><svg viewBox="0 0 48 48"><path d="M9,19 H17 L27,10 V38 L17,29 H9Z" fill="currentColor"/><path class="waves" d="M32,18 q5,6 0,12 M37,13 q9,11 0,22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="tune" d="M35,32 V11 L45,8 V28 M35,17 L45,14" fill="none" stroke="currentColor" stroke-width="3.500"/><g class="tune" fill="currentColor"><ellipse cx="32" cy="32" rx="4.500" ry="3.500"/><ellipse cx="42" cy="28.500" rx="4.500" ry="3.500"/></g><path class="mute" d="M33,18 l11,12 M44,18 l-11,12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
-  <button id="owl" class="round" aria-label="For grown-ups: the owl's notebook"></button>
-  <p id="owltip">Grown-ups: hold the owl</p>
-  <button id="next" aria-label="Next puzzle" hidden><svg viewBox="0 0 48 48"><path d="M14,8 L38,24 14,40Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></button>
+  <button id="owl" class="round" aria-label="For grown-ups: the owl’s notebook, in English" data-label="For grown-ups: the owl’s notebook, in English"></button>
+  <p id="owltip" data-t="Grown-ups: hold the owl">Grown-ups: hold the owl</p>
+  <button id="next" aria-label="Next puzzle" data-label="Next puzzle" hidden><svg viewBox="0 0 48 48"><path d="M14,8 L38,24 14,40Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></button>
   <p id="say" class="sr" aria-live="polite"></p>
 </main>
-<dialog id="book" aria-labelledby="booktitle">
+<dialog lang="en" id="book" aria-labelledby="booktitle">
   <header><h2 id="booktitle">The owl’s notebook</h2><button id="shut" aria-label="Close the notebook">Close</button></header>
   <div id="tabs" role="tablist"></div>
   <article id="page" tabindex="-1"></article>
 </dialog>
 <script src="js/logic.js"></script>
+<script src="js/lang.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>

@@ -1,6 +1,6 @@
 {
   const { build, solve, apply, same, train, works, check } = CT;
-  const A = ART, $ = id => document.getElementById(id), svg = $('stage'), NS = 'http://www.w3.org/2000/svg';
+  const { t: word, look, gate } = LANG, A = ART, $ = id => document.getElementById(id), svg = $('stage'), NS = 'http://www.w3.org/2000/svg';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---- What is remembered between visits
@@ -56,7 +56,7 @@
   // ---- The map
   function map() {
     S.view = 'map'; S.run++; S.running = false; S.speed = 1;
-    $('home').classList.add('off'); $('pips').classList.add('off'); $('next').hidden = true; SOUND.scene('map');
+    $('home').classList.add('off'); $('pips').classList.add('off'); $('lang').classList.remove('off'); $('next').hidden = true; SOUND.scene('map');
     fit(); layers(['bg', 'isles', 'title', 'fx']);
     const hz = H * (land ? 0.34 : 0.24);
     layer.bg.innerHTML = A.backdrop(0, W, H, hz, true);
@@ -68,12 +68,12 @@
       const n = world.levels.length, all = world.levels.every((_, l) => done(w, l));
       const pips = world.levels.map((_, l) => `<circle cx="${(l - (n - 1) / 2) * 19}" cy="46" r="${done(w, l) ? 7.5 : 5}" fill="${done(w, l) ? '#ffd23f' : '#fff'}" ${done(w, l) ? 'stroke="#c98a10" stroke-width="2"' : 'opacity=".75"'}/>`).join('');
       const twins = w === now ? `<g class="bob">${A.g(-60, 14, 0.62, A.critter('cy-', 'happy'))}${A.g(62, 14, 0.62, A.critter('cy-', 'happy'))}</g>` : '';
-      const name = `<text y="74" text-anchor="middle" font-size="22" fill="#fff" stroke="#17506b" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${world.name}</text>`;
-      const e = el(layer.isles, `<ellipse class="ring" cy="6" rx="100" ry="52" fill="none" stroke="#33253f" stroke-width="5"/>${A.island(T, 84, 28, true)}${A.g(0, 2, 1.02, A.LANDMARK[w])}${twins}${pips}${name}${all ? A.g(58, -78, 1.1, `<path d="${A.MARK.y}" transform="scale(2.400)" fill="#ffd23f" stroke="#c98a10" stroke-width=".8"/>`) : ''}<rect x="-90" y="-105" width="180" height="190" fill="transparent"/>`, { role: 'button', tabindex: 0, 'aria-label': `${world.name}, ${world.levels.filter((_, l) => done(w, l)).length} of ${n} done` });
+      const name = `<text y="74" text-anchor="middle" font-size="22" fill="#fff" stroke="#17506b" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${word(world.name)}</text>`;
+      const e = el(layer.isles, `<ellipse class="ring" cy="6" rx="100" ry="52" fill="none" stroke="#33253f" stroke-width="5"/>${A.island(T, 84, 28, true)}${A.g(0, 2, 1.02, A.LANDMARK[w])}${twins}${pips}${name}${all ? A.g(58, -78, 1.1, `<path d="${A.MARK.y}" transform="scale(2.400)" fill="#ffd23f" stroke="#c98a10" stroke-width=".8"/>`) : ''}<rect x="-90" y="-105" width="180" height="190" fill="transparent"/>`, { role: 'button', tabindex: 0, 'aria-label': word('{island}, {k} of {n} done', { island: word(world.name), k: world.levels.filter((_, l) => done(w, l)).length, n }) });
       move(e, x, y, k); press(e, () => { SOUND.pop(); level(w, nextIn(w)); });
     });
     const fs = land ? Math.min(92, W * 0.1) : 68, ty = land ? H * 0.205 : H * 0.145;
-    layer.title.innerHTML = `<text x="${W / 2}" y="${ty}" text-anchor="middle" font-size="${fs}" fill="#fff8e6" stroke="#1c5a7a" stroke-width="${fs * 0.17}" paint-order="stroke" stroke-linejoin="round">Two ways home</text>`;
+    layer.title.innerHTML = `<text x="${W / 2}" y="${ty}" text-anchor="middle" font-size="${fs}" fill="#fff8e6" stroke="#1c5a7a" stroke-width="${fs * 0.17}" paint-order="stroke" stroke-linejoin="round">${word('Two ways home')}</text>`;
   }
   function press(e, f) {
     e.addEventListener('click', () => { SOUND.wake(); f(); });
@@ -87,9 +87,9 @@
     S.fill = state?.fill?.length === B.slots.length ? state.fill : B.slots.map(() => null);
     S.chosen = state?.chosen || [];
     S.hinted = l > 0 && w > 0;
-    SOUND.scene(w); $('home').classList.remove('off'); $('pips').classList.remove('off'); $('next').hidden = true;
-    $('pips').innerHTML = WORLDS[w].levels.map((_, i) => `<button aria-label="Puzzle ${i + 1}" ${i === l ? 'aria-current="step"' : ''} class="${done(w, i) ? 'done' : ''}" ${open(w, i) ? '' : 'disabled'}><i></i></button>`).join('');
-    scene(); say(`${WORLDS[w].name}, puzzle ${l + 1}`);
+    SOUND.scene(w); $('lang').classList.add('off'); $('home').classList.remove('off'); $('pips').classList.remove('off'); $('next').hidden = true;
+    $('pips').innerHTML = WORLDS[w].levels.map((_, i) => `<button aria-label="${word('Puzzle {n}', { n: i + 1 })}" ${i === l ? 'aria-current="step"' : ''} class="${done(w, i) ? 'done' : ''}" ${open(w, i) ? '' : 'disabled'}><i></i></button>`).join('');
+    scene(); say(word('{island}, puzzle {n}', { island: word(WORLDS[w].name), n: l + 1 }));
     if (l === 0 && !L.lay && !B.pick) demo(); else if (l === 0 || (w === 0 && l === 2)) coach();
   }
   function scene() {
@@ -202,7 +202,7 @@
       const pad = roads[i].pad = el(layer.pad, A.pad(!q)); move(pad, ...roads[i].gate); roads[i].art = null;
       if (!q) { const [sx, sy] = slotAt(e.slot), s = el(layer.world, A.slotArt, { 'data-sign': i }); move(s, sx, sy, place[i].slot); stand(s, sy); return; }
       const at = fitIn(q, place[i]), b = A.sign(q, at.dir), w = b.w * at.k + 14, h = b.h * at.k, y = -A.FOOT - h, [sx, sy] = spotFor(i, b.w * at.k); roads[i].sign = [sx, sy];
-      const x = el(layer.world, `<rect class="ring" x="${-w / 2}" y="${y - 7}" width="${w}" height="${h + 14}" rx="20" fill="none" stroke="#33253f" stroke-width="5"/>${A.gateArt(q, at)}<rect x="${-w / 2}" y="${y}" width="${w}" height="${-y}" fill="transparent"/>`, { role: 'button', tabindex: 0, 'data-sign': i, 'aria-label': (e.slot === null ? 'Look closer: ' : 'Take back: ') + (q.hidden ? 'a mystery' : q.say) });
+      const x = el(layer.world, `<rect class="ring" x="${-w / 2}" y="${y - 7}" width="${w}" height="${h + 14}" rx="20" fill="none" stroke="#33253f" stroke-width="5"/>${A.gateArt(q, at)}<rect x="${-w / 2}" y="${y}" width="${w}" height="${-y}" fill="transparent"/>`, { role: 'button', tabindex: 0, 'data-sign': i, 'aria-label': word(e.slot === null ? 'Look closer: {it}' : 'Take back: {it}', { it: q.hidden ? word('a mystery') : gate(q) }) });
       roads[i].art = x; move(x, sx, sy); stand(x, sy); press(x, () => (e.slot === null ? zoom(q) : take(e.slot)));
     });
   }
@@ -211,7 +211,7 @@
     if (S.running) return;
     uncoach(); SOUND.pop(); SOUND.gate(q);
     const b = [A.sign(q, 'row'), A.sign(q, 'stack')].map(s => ({ ...s, k: Math.min(2.4, W * 0.86 / s.w, H * 0.6 / s.h) })).sort((a, c) => c.k - a.k)[0];
-    const back = document.activeElement, e = el(layer.top, `<rect width="${W}" height="${H}" fill="#0d2f45" opacity=".55"/>`, { role: 'button', tabindex: 0, 'aria-label': 'Close' }), s = el(e, b.svg);
+    const back = document.activeElement, e = el(layer.top, `<rect width="${W}" height="${H}" fill="#0d2f45" opacity=".55"/>`, { role: 'button', tabindex: 0, 'aria-label': word('Close') }), s = el(e, b.svg);
     tween(200, k => move(s, W / 2, H * 0.46, b.k * (0.4 + 0.6 * ease(k)))).catch(() => {});
     move(s, W / 2, H * 0.46, b.k * 0.4); press(e, () => { e.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); }); e.focus({ preventScroll: true });
   }
@@ -250,7 +250,7 @@
     if (B.pick) { put(B.pick.node, chosenItems().map(p => p[0])); if (B.pick.type === 'two') put(B.pick.node2, chosenItems().map(p => p[1])); }
     if (L.lay === 'guess') {
       const x = tile(S.fill[0]);
-      if (x) { put(0, [train(x)]); const r = rest.at(-1).cars[0]; r.setAttribute('role', 'button'); r.setAttribute('tabindex', 0); r.setAttribute('aria-label', 'Take back: ' + CT.describe(x)); press(r, () => take(0)); }
+      if (x) { put(0, [train(x)]); const r = rest.at(-1).cars[0]; r.setAttribute('role', 'button'); r.setAttribute('tabindex', 0); r.setAttribute('aria-label', word('Take back: {it}', { it: look(x) })); press(r, () => take(0)); }
       else thing(A.seatArt, 0);
       B.tests.forEach(t => { const [x, y] = pos[t.end], a = new Actor(t.want).at(x + 26, y + 5); a.want = t; rest.push(a); tickle(a); });
     }
@@ -286,7 +286,7 @@
     let x = cx - sum / 2;
     items.forEach((it, i) => {
       const f = fitted[i], w = f.b.w * f.k + 16, used = B.pick ? S.chosen.includes(i) : S.fill.includes(i);
-      const name = two ? it.map(q => CT.describe(q[0])).join(' and ') : critters ? CT.describe(B.pick ? it[0][0] : it) : it.say;
+      const name = two ? word('{a} and {b}', { a: look(it[0][0]), b: look(it[1][0]) }) : critters ? look(B.pick ? it[0][0] : it) : gate(it);
       const art = `<rect x="${-w / 2}" y="${-ch / 2 + 3}" width="${w}" height="${ch}" rx="20" fill="#b98a55"/><rect x="${-w / 2}" y="${-ch / 2 - 1}" width="${w}" height="${ch}" rx="20" fill="#fff3d9"/>${A.g(0, -1, f.k, f.b.svg)}`;
       const t = el(layer.tray, '', { role: 'button', tabindex: 0, 'aria-label': name, 'aria-pressed': used, 'data-tile': i });
       t.innerHTML = `<rect class="ring" x="${-w / 2 - 6}" y="${-ch / 2 - 7}" width="${w + 12}" height="${ch + 14}" rx="25" fill="none" stroke="#33253f" stroke-width="5"/><g class="body" ${used ? 'opacity=".32"' : ''}>${art}</g>`;
@@ -295,7 +295,7 @@
       t.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); SOUND.wake(); tap(i); } });
     });
     const ready = B.pick ? S.chosen.length > 0 : S.fill.every(f => f !== null), gx = land ? W - 62 : W / 2, gy = land ? H - 70 : H - 58;
-    const go = el(layer.tray, `<g class="${ready && !S.running && !S.won ? 'go-ready' : ''}"><circle class="ring" r="56" fill="none" stroke="#33253f" stroke-width="5"/><circle cy="6" r="45" fill="#b63a35"/><circle r="45" fill="#ef5b4c"/><path d="M-32,-20 A38,38 0 0 1 0,-38" stroke="#ff9a86" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${S.running ? 'M-20,-16 L0,0 -20,16Z M4,-16 L24,0 4,16Z' : 'M-12,-21 L22,0 -12,21Z'}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></g>`, { role: 'button', tabindex: 0, 'aria-label': S.running ? 'Faster' : 'Go', id: 'go' });
+    const go = el(layer.tray, `<g class="${ready && !S.running && !S.won ? 'go-ready' : ''}"><circle class="ring" r="56" fill="none" stroke="#33253f" stroke-width="5"/><circle cy="6" r="45" fill="#b63a35"/><circle r="45" fill="#ef5b4c"/><path d="M-32,-20 A38,38 0 0 1 0,-38" stroke="#ff9a86" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${S.running ? 'M-20,-16 L0,0 -20,16Z M4,-16 L24,0 4,16Z' : 'M-12,-21 L22,0 -12,21Z'}" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></g>`, { role: 'button', tabindex: 0, 'aria-label': word(S.running ? 'Faster' : 'Go'), id: 'go' });
     if (S.won) go.setAttribute('opacity', 0.35);
     move(go, gx, gy); press(go, walk);
     if (had !== undefined) layer.tray.querySelector(`[data-tile="${had}"]`)?.focus();
@@ -487,16 +487,17 @@
 
   async function win() {
     S.running = false; S.won = true; S.speed = 1; save.done[S.w + '.' + S.l] = 1; keep();
-    $('pips').children[S.l]?.classList.add('done'); tray(); SOUND.win(); say('They match!');
+    $('pips').children[S.l]?.classList.add('done'); tray(); SOUND.win(); say(word('They match!'));
     burst(W * 0.3, H * 0.4, 22, 'paper', 190, 1900); burst(W * 0.7, H * 0.4, 22, 'paper', 190, 1900);
     await wait(900); $('next').hidden = false; $('next').focus({ preventScroll: true });
   }
   $('next').addEventListener('click', () => { SOUND.wake(); SOUND.pop(); const n = S.l + 1; n < WORLDS[S.w].levels.length ? level(S.w, n) : map(); });
   $('home').addEventListener('click', () => { SOUND.wake(); SOUND.drop(); map(); });
   $('pips').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) level(S.w, [...$('pips').children].indexOf(b)); });
-  const showSound = () => { $('sound').dataset.mode = SOUND.mode; $('sound').setAttribute('aria-label', 'Sound: ' + ['off', 'critters only', 'critters and music'][SOUND.mode]); };
+  const showSound = () => { $('sound').dataset.mode = SOUND.mode; $('sound').setAttribute('aria-label', word(['Sound: off', 'Sound: critters only', 'Sound: critters and music'][SOUND.mode])); };
   $('sound').addEventListener('click', () => { SOUND.mode = save.sound = (SOUND.mode + 2) % 3; keep(); showSound(); SOUND.pop(); });
   showSound();
+  LANG.page(); $('lang').addEventListener('click', () => { SOUND.wake(); SOUND.pop(); LANG.flip(); showSound(); map(); });
 
   // ---- The owl opens the notebook, but only for someone patient
   $('owl').innerHTML = `<svg viewBox="-30 -48 60 72">${A.owl}</svg>`;

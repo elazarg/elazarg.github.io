@@ -1,8 +1,567 @@
 "use strict";
 (() => {
   var __defProp = Object.defineProperty;
-  var __defNormalProp = (obj, key2, value) => key2 in obj ? __defProp(obj, key2, { enumerable: true, configurable: true, writable: true, value }) : obj[key2] = value;
-  var __publicField = (obj, key2, value) => __defNormalProp(obj, typeof key2 !== "symbol" ? key2 + "" : key2, value);
+  var __defNormalProp = (obj, key3, value) => key3 in obj ? __defProp(obj, key3, { enumerable: true, configurable: true, writable: true, value }) : obj[key3] = value;
+  var __publicField = (obj, key3, value) => __defNormalProp(obj, typeof key3 !== "symbol" ? key3 + "" : key3, value);
+
+  // src/lang.ts
+  function choose(hints) {
+    const { hash = "", saved, languages = [], zone = "" } = hints;
+    for (const s of [hash.slice(1), saved]) if (s === "he" || s === "en") return s;
+    if (languages.some((l) => /^(he|iw)\b/i.test(l))) return "he";
+    return ["Asia/Jerusalem", "Asia/Tel_Aviv", "Israel"].includes(zone) ? "he" : "en";
+  }
+  var key = "ct-lang";
+  function detect() {
+    if (typeof document === "undefined") return "en";
+    let saved = null;
+    try {
+      saved = localStorage.getItem(key);
+    } catch {
+    }
+    return choose({
+      hash: location.hash,
+      saved,
+      languages: navigator.languages ?? [navigator.language],
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    });
+  }
+  var now = detect();
+  var lang = () => now;
+  function switchLang() {
+    now = now === "he" ? "en" : "he";
+    try {
+      localStorage.setItem(key, now);
+    } catch {
+    }
+  }
+  function inEnglish(draw) {
+    const before = now;
+    now = "en";
+    try {
+      draw();
+    } finally {
+      now = before;
+    }
+  }
+  function word(english, values = {}) {
+    const entry = now === "he" ? HE[english] : void 0;
+    const text = (typeof entry === "function" ? entry(values) : entry ?? english).replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
+    if (entry === void 0) return text;
+    return (/^[א-ת]/.test(text) ? "" : "‏") + text + (/[א-ת]$/.test(text) ? "" : "‏");
+  }
+  var logos = { en: "logo", he: "logo-he" };
+  function dress(art2) {
+    const root = document.documentElement;
+    root.lang = now;
+    document.title = word("Puff Post");
+    for (const el of document.querySelectorAll("[data-t],[data-tip],[data-label]")) {
+      const { t, tip, label: label2 } = el.dataset;
+      if (t) el.textContent = word(t);
+      if (tip) el.title = word(tip);
+      if (label2) el.setAttribute("aria-label", word(label2));
+    }
+    const logo = document.querySelector(".logo");
+    const src = art2(logos[now]);
+    if (logo.getAttribute("src") !== src) logo.src = src;
+    logo.alt = word("Puff Post");
+  }
+  var stampCount = (n) => n === 1 ? "בול אחד" : n === 2 ? "שני בולים" : n + " בולים";
+  var HE = {
+    "Puff Post": "דואר פוף",
+    // The board
+    "Delivery {n}": "משלוח {n}",
+    "Choose a delivery": "בחירת משלוח",
+    "Game menu": "תפריט המשחק",
+    "Delivery map": "מפת המשלוחים",
+    "Delivery map (M)": "מפת המשלוחים (M)",
+    "Sound": "צלילים",
+    "Turn sound on": "להפעיל צלילים",
+    "Mute sound": "להשתיק",
+    "How to play": "איך משחקים?",
+    "How to play (?)": "איך משחקים?",
+    "Pip the post bunny": "פיפ, ארנב הדואר",
+    "Flight path": "מסלול הטיסה",
+    "Magic stamps": "בולי קסם",
+    "Undo": "אחורה",
+    "Undo (Backspace)": "אחורה (Backspace)",
+    "Hint": "רמז",
+    "Hint (H)": "רמז (H)",
+    "Fly!": "טסים!",
+    "Fly (Enter)": "טסים (Enter)",
+    "Skip": "דילוג",
+    "Skip flight": "לדלג על הטיסה",
+    "{pal} is waiting for a gift": "{pal}. כאן מחכים למתנה",
+    "Wish, {gift}. See orders.": "המשאלה: {gift}. לכל המשאלות.",
+    "Pip has, {gift}. See orders.": "אצל פיפ: {gift}. לכל המשאלות.",
+    "Previous wish": "המשאלה הקודמת",
+    "Next wish": "המשאלה הבאה",
+    "Wish {n} of {m}": "משאלה {n} מתוך {m}",
+    "Cloud {n}.": "ענן {n}.",
+    "Makes {gift}.": "יוצא: {gift}.",
+    "Needs {need}.": "צריך {need}.",
+    "Tap to remove.": "הקישו כדי להוריד.",
+    "Empty. Tap to choose this cloud.": "ריק. הקישו כדי לבחור בענן הזה.",
+    // Messages
+    "Ready to deliver! Tap Fly!": "הכול מוכן! הקישו על ״טסים!״",
+    "Pick a stamp for cloud {n}.": "בחרו בול לענן {n}.",
+    "Too full! Pour into a smaller basket.": "הסל מלא מדי! נסו בול אחר.",
+    "This basket is full! Try another stamp.": "הסל מלא מדי! נסו בול אחר.",
+    "{stamp} needs {need}.": "״{stamp}״: צריך {need}.",
+    "Try a new stamp.": "נסו בול אחר.",
+    "This wish is ready! Check the others.": "המשאלה הזאת מוכנה! בדקו את האחרות.",
+    "Try a new stamp. Tap one to take it back.": "נסו בול אחר. הקישו על בול כדי להוריד אותו.",
+    "A sprout! Now grow a strawberry.": "נבט! עכשיו גדלו תות.",
+    "Put {stamp} on cloud {n}.": "שימו את ״{stamp}״ על ענן {n}.",
+    "Take the stamp off cloud {n}.": "הורידו את הבול מענן {n}.",
+    "Cloud {n}, {stamp}.": "ענן {n}, {stamp}.",
+    "Made {gift}.": "יצא: {gift}.",
+    "Stamp removed.": "הבול ירד.",
+    "Move undone.": "חזרנו אחורה.",
+    "Wish {n}. Make {to} from {from}.": "משאלה {n}. יש {from}, צריך {to}.",
+    "Tap a stamp to start!": "הקישו על בול כדי להתחיל!",
+    "Flying wish {n}…": "טסים עם משאלה {n}…",
+    "Off we go!": "יוצאים לדרך!",
+    "Yum, {gift}!": "יאמי, {gift}!",
+    "A {gift}!": "{gift}!",
+    "{stamp}!": "{stamp}!",
+    "Almost! Match the gift on the right.": "כמעט! צריך להגיע למתנה מימין.",
+    "Try again.": "נסו שוב.",
+    "Delivered!": "המתנה הגיעה!",
+    "Delivered to {pal}!": "המתנה הגיעה אל {pal}!",
+    "Pip has {gift}": "אצל פיפ: {gift}",
+    "{pal} wants {gift}": "המשאלה של {pal}: {gift}",
+    // Gifts
+    "seed": "זרע",
+    "sprout": "נבט",
+    "flower": "פרח",
+    "strawberry": "תות",
+    "blueberry": "אוכמנית",
+    "lemon": "לימון",
+    "strawberry jam": "ריבת תות",
+    "blueberry jam": "ריבת אוכמניות",
+    "lemon jam": "ריבת לימון",
+    "strawberry cake": "עוגת תות",
+    "blueberry cake": "עוגת אוכמניות",
+    "lemon cake": "עוגת לימון",
+    "sun": "שמש",
+    "moon": "ירח",
+    "({a} and {b})": "({a} ו{b})",
+    "{time} ribbon on {gift}": "{gift} עם סרט {time}",
+    "basket of {gifts}": "סל עם {gifts}",
+    "recipe for {day} by day and {night} at night": "ספר: ביום {day}, בלילה {night}",
+    "sealed {gift}": "{gift} עם כוכב",
+    // Friends and islands
+    "Maple": "מייפל",
+    "Honey": "דובשי",
+    "Kip": "קיפ",
+    "Plum": "שזיף",
+    "Dot": "דוט",
+    "Mochi": "מוצ׳י",
+    "Sunny Meadow": "אחו השמש",
+    "Picnic Peaks": "פסגות הפיקניק",
+    "Ribbon Bay": "מפרץ הסרטים",
+    "Mirror Lake": "אגם המראה",
+    "Basket Falls": "מפל הסלים",
+    "Mooncake Lane": "סמטת עוגות הירח",
+    // Stamps: the name on the picture, what it does, what it needs
+    "Grow": "נבט",
+    "A seed grows into a sprout.": "מהזרע צומח נבט.",
+    "a seed": "זרע",
+    "Berry": "תות",
+    "A sprout grows a strawberry.": "על הנבט גדל תות.",
+    "a sprout": "נבט",
+    "Bloom": "פרח",
+    "A sprout grows a pink flower.": "על הנבט גדל פרח ורוד.",
+    "Jam": "ריבה",
+    "Turn each fruit into jam.": "כל פרי נהיה ריבה.",
+    "fresh fruit": "פרי טרי",
+    "Bake": "עוגה",
+    "Bake each jar of jam into a cake.": "מכל צנצנת ריבה אופים עוגה.",
+    "jam": "ריבה",
+    "Harvest": "קטיף",
+    "Grow a strawberry straight from a seed.": "מהזרע ישר לתות!",
+    "Next": "סיבוב",
+    "Strawberry, blueberry, lemon, and back!": "תות, אוכמנית, לימון, ושוב תות!",
+    "fruit, jam or cake": "פרי, ריבה או עוגה",
+    "Mirror": "מראה",
+    "Trade red and blue. Lemon stays lemon.": "אדום וכחול מתחלפים. לימון נשאר לימון.",
+    "Twin": "תאומים",
+    "Make a pair of the same thing.": "עושים שניים אותו דבר.",
+    "one loose gift": "מתנה אחת לבד",
+    "Swap": "החלפה",
+    "Trade the two sides of a pair.": "שני הצדדים מתחלפים.",
+    "a pair": "זוג",
+    "Left": "שמאל",
+    "Keep only the gift on the left.": "רק המתנה משמאל נשארת.",
+    "Right": "ימין",
+    "Keep only the gift on the right.": "רק המתנה מימין נשארת.",
+    "Right Next": "סיבוב מימין",
+    "Change just the flavor on the right.": "רק הטעם מימין מתחלף.",
+    "a pair with a treat on the right": "זוג עם משהו טעים מימין",
+    "Right Bake": "עוגה מימין",
+    "Bake just the jam on the right.": "רק הריבה מימין נהיית עוגה.",
+    "jam on the right": "צנצנת ריבה מימין",
+    "Right Jam": "ריבה מימין",
+    "Make jam on the right side only.": "רק הפרי מימין נהיה ריבה.",
+    "fruit on the right": "פרי מימין",
+    "Day": "יום",
+    "Tie a sun ribbon on one gift.": "קושרים סרט שמש על המתנה.",
+    "Night": "לילה",
+    "Tie a moon ribbon on one gift.": "קושרים סרט ירח על המתנה.",
+    "Untie": "בלי סרט",
+    "Remove the sun or moon ribbon.": "מורידים את הסרט, שמש או ירח.",
+    "a gift with a ribbon": "מתנה עם סרט",
+    "Switch": "סרט אחר",
+    "Trade sun and moon ribbons.": "סרט שמש וסרט ירח מתחלפים.",
+    "Moon Next": "סיבוב לילה",
+    "Change flavor only under a moon ribbon.": "הטעם מתחלף רק מתחת לסרט ירח.",
+    "a sun or moon gift": "מתנה עם סרט",
+    "Moon Glass": "מראת לילה",
+    "Mirror red and blue under a moon ribbon only.": "אדום וכחול מתחלפים רק מתחת לסרט ירח.",
+    "Sunrise": "זריחה",
+    "Untie both kinds. Move moon gifts one flavor on.": "כל סרט יורד. למתנות הירח מתחלף גם הטעם.",
+    "Share": "סרט לשניים",
+    "Share the left ribbon with the whole pair.": "הסרט משמאל עובר לכל הזוג.",
+    "a ribbon on the left": "סרט משמאל",
+    "Slide": "סרט לשמאל",
+    "Slide a shared ribbon to the left gift.": "הסרט של הזוג עובר למתנה משמאל.",
+    "a ribbon around a pair": "סרט סביב זוג",
+    "Still": "בלי שינוי",
+    "Add a star if Mirror keeps this treat the same.": "מקבלים כוכב, אם המראה לא משנה כלום.",
+    "a treat that Mirror leaves alone": "משהו שהמראה לא משנה",
+    "Match": "התאמה",
+    "Give a star to a pair with matching flavors.": "זוג עם אותו טעם מקבל כוכב.",
+    "two treats of the same flavor": "שניים עם אותו טעם",
+    "Sort": "מיון",
+    "Both berries get a moon. Lemons get a sun.": "תות ואוכמנית מקבלים ירח. לימון מקבל שמש.",
+    "one fresh fruit": "פרי טרי אחד",
+    "Flip": "היפוך",
+    "Turn a sun into a moon or a moon into a sun.": "שמש נהיית ירח, וירח נהיה שמש.",
+    "a sun or a moon": "שמש או ירח",
+    "Pack": "אריזה",
+    "Put the whole gift in one basket.": "כל המתנה נכנסת לסל אחד.",
+    "a loose gift or a flat basket": "מתנה לבד, או סל בלי סלים בתוכו",
+    "Pour": "לסל אחד",
+    "Empty the little baskets into the big one.": "שופכים את הסלים הקטנים לסל הגדול.",
+    "baskets inside a basket": "סלים בתוך סל",
+    "Reverse": "סדר הפוך",
+    "Reverse the order in the big basket.": "הופכים את הסדר בסל הגדול.",
+    "a basket": "סל",
+    "Scoop": "תוספת",
+    "Pack a fruit with the next flavor.": "הפרי נכנס לסל יחד עם הטעם הבא.",
+    "one fruit": "פרי אחד",
+    "Scoop All": "תוספת לכולם",
+    "Give each fruit its own two-fruit basket.": "כל פרי מקבל סל קטן, יחד עם הטעם הבא.",
+    "a basket of fresh fruit": "סל עם פירות טריים",
+    "Tumble": "גלגול",
+    "Reverse each little basket separately.": "הופכים כל סל קטן לבד.",
+    "Write": "כתיבה",
+    "Make a book. Left is day, right is night.": "מכינים ספר. משמאל יום, מימין לילה.",
+    "two loose gifts": "זוג של שתי מתנות",
+    "Pages": "דפים",
+    "Take both gifts out, day first.": "מוציאים את שתי המתנות, קודם של היום.",
+    "a book": "ספר",
+    "Turn": "דפדוף",
+    "Swap the day and night pages.": "דף היום ודף הלילה מתחלפים.",
+    "Day Call": "דף יום",
+    "Ask for the day page.": "מבקשים את דף היום.",
+    "Night Call": "דף לילה",
+    "Ask for the night page.": "מבקשים את דף הלילה.",
+    "Read": "קריאה",
+    "Get the page the sun or moon asks for.": "מקבלים את הדף שהשמש או הירח ביקשו.",
+    "a book on the left and sun or moon on the right": "ספר משמאל, ושמש או ירח מימין",
+    "Turn Book": "דפדוף בספר",
+    "Turn the pages, keeping the same request.": "מדפדפים בספר. הבקשה נשארת.",
+    "a book on the left": "ספר משמאל",
+    "New Call": "בקשה אחרת",
+    "Keep the book and switch the request.": "הספר נשאר. הבקשה מתחלפת.",
+    "a sun or moon on the right": "שמש או ירח מימין",
+    // Deliveries: name, wish, clue
+    "First flight": "טיסה ראשונה",
+    "Bring Maple a strawberry!": "הביאו למייפל תות!",
+    "Tap the stamps to fill the clouds.": "הקישו על הבולים כדי למלא את העננים.",
+    "Flower power": "כוח הפרחים",
+    "Grow a flower for Maple!": "גדלו פרח למייפל!",
+    "An empty cloud keeps your gift the same.": "ענן ריק לא משנה את המתנה.",
+    "Jam day": "יום הריבה",
+    "Make strawberry jam!": "הכינו ריבת תות!",
+    "Jam works on fruit. Start with a sprout.": "הבול ״ריבה״ צריך פרי. מתחילים מנבט.",
+    "A little blue": "קצת כחול",
+    "Pick a blueberry!": "קטפו אוכמנית!",
+    "Next changes the flavor of a fruit.": "הבול ״סיבוב״ מחליף את הטעם של הפרי.",
+    "Lemon twist": "טוויסט לימון",
+    "Make lemon jam!": "הכינו ריבת לימון!",
+    "Use a stamp as many times as you like.": "מותר להשתמש באותו בול כמה פעמים שרוצים.",
+    "A quick picnic": "פיקניק זריז",
+    "Bring blueberry jam!": "הביאו ריבת אוכמניות!",
+    "Harvest does the job of two stamps.": "הבול ״קטיף״ עושה עבודה של שני בולים.",
+    "Two for tea": "תה לשניים",
+    "Give Honey two lemons!": "תנו לדובשי שני לימונים!",
+    "Twin makes an exact copy.": "הבול ״תאומים״ עושה עוד אחד, בדיוק אותו דבר.",
+    "Side by side": "זה ליד זה",
+    "Make a mixed pair!": "הכינו זוג מעורב!",
+    "Right Next changes only the right treat.": "הבול ״סיבוב מימין״ משנה רק את מה שמימין.",
+    "Left turn": "פנייה שמאלה",
+    "Change the left fruit!": "החליפו את הפרי משמאל!",
+    "Swap trades the two sides.": "הבול ״החלפה״ מחליף בין שני הצדדים.",
+    "Pick a jar": "בוחרים צנצנת",
+    "Keep the right jam!": "השאירו את הריבה מימין!",
+    "Left and Right keep just one gift.": "הבולים ״שמאל״ ו״ימין״ משאירים רק מתנה אחת.",
+    "Three lunches": "שלוש ארוחות",
+    "Pair each fruit with its jam!": "תנו לכל פרי את הריבה שלו!",
+    "One route must work for all three fruits.": "אותו מסלול צריך להתאים לכל שלושת הפירות.",
+    "Picnic parade": "מצעד הפיקניק",
+    "Put a cake on the left!": "שימו עוגה משמאל!",
+    "Right Bake turns just the right jar into cake.": "הבול ״עוגה מימין״ אופה רק את הצנצנת מימין.",
+    "Tied with love": "קשור באהבה",
+    "Tie a moon on the jam!": "קשרו סרט ירח לריבה!",
+    "A ribbon stays on when you make jam.": "הסרט נשאר גם כשמכינים ריבה.",
+    "Sun shower": "גשם ושמש",
+    "Make both ribbons shine!": "החליפו גם סרט וגם טעם!",
+    "Switch trades sun and moon ribbons.": "הבול ״סרט אחר״ מחליף בין שמש לירח.",
+    "Open presents": "פותחים מתנות",
+    "Unwrap the cakes!": "פתחו את המתנות וקבלו עוגות!",
+    "Untie keeps the gift under either ribbon.": "הבול ״בלי סרט״ מוריד כל סרט ומשאיר את המתנה.",
+    "Midnight snack": "נשנוש של חצות",
+    "Only change moon gifts!": "החליפו טעם רק במתנות הירח!",
+    "Moon Next leaves sun gifts alone.": "הבול ״סיבוב לילה״ לא נוגע במתנות השמש.",
+    "One big bow": "סרט אחד גדול",
+    "Share the left ribbon!": "קשרו את שתי המתנות בסרט אחד!",
+    "Share puts one ribbon around both gifts.": "הבול ״סרט לשניים״ קושר סרט אחד סביב שתי המתנות.",
+    "Daybreak": "עלות השחר",
+    "Open both picnic packs!": "פתחו את שתי חבילות הפיקניק!",
+    "Sunrise unties both and changes moon flavors.": "הבול ״זריחה״ מוריד כל סרט, ומחליף טעם למתנות הירח.",
+    "Looking glass": "מראה, מראה",
+    "Trade red and blue!": "החליפו אדום בכחול!",
+    "Mirror always leaves lemon alone.": "הבול ״מראה״ אף פעם לא משנה לימון.",
+    "Stand still": "לא לזוז",
+    "Earn the stillness star!": "השיגו כוכב!",
+    "Still adds a star if Mirror changes nothing.": "הבול ״בלי שינוי״ נותן כוכב, אם המראה לא משנה כלום.",
+    "Perfect match": "התאמה מושלמת",
+    "Star the matching snacks!": "תנו כוכב לזוג מתאים!",
+    "Match needs two treats of the same flavor.": "הבול ״התאמה״ צריך שניים עם אותו טעם.",
+    "Little sorter": "ממיינים קטנים",
+    "Sort the fruit into skies!": "מיינו את הפירות לשמש ולירח!",
+    "Sort gives berries a moon and lemons a sun.": "הבול ״מיון״ נותן ירח לתות ולאוכמנית, ושמש ללימון.",
+    "Lost and found": "אבדות ומציאות",
+    "Give only blueberries a sun!": "תנו שמש רק לאוכמנית!",
+    "All fruit looks alike after it gets the same sign.": "אחרי שפירות מקבלים אותו סימן, אי אפשר להבדיל ביניהם.",
+    "Mirror picnic": "פיקניק מול המראה",
+    "Star each matching pair!": "תנו כוכב לכל זוג מתאים!",
+    "Make the left a jam and the right a fruit.": "משמאל ריבה, מימין פרי.",
+    "Takeaway": "לקחת הביתה",
+    "Pack a little lemon cake!": "ארזו עוגת לימון קטנה!",
+    "Pack puts your whole gift in a basket.": "הבול ״אריזה״ שם את כל המתנה בסל.",
+    "Backwards brunch": "ארוחה הפוכה",
+    "Reverse the jam basket!": "הפכו את הסדר בסל הריבות!",
+    "Jam works on every fruit in a basket.": "הבול ״ריבה״ עובד על כל הפירות בסל.",
+    "One basket": "סל אחד",
+    "Pour the small baskets together!": "שפכו את הסלים הקטנים ביחד!",
+    "Reverse can move a whole little basket.": "הבול ״סדר הפוך״ יכול להזיז סל קטן שלם.",
+    "Extra scoops": "עוד תוספת",
+    "Make four little jams!": "הכינו ארבע ריבות קטנות!",
+    "Scoop All gives each fruit a little basket.": "הבול ״תוספת לכולם״ נותן לכל פרי סל קטן.",
+    "Upside down": "הפוך על הפוך",
+    "Turn each little basket!": "הפכו כל סל קטן!",
+    "Tumble flips the treats inside each small basket.": "הבול ״גלגול״ הופך את הסדר בתוך כל סל קטן.",
+    "Waterfall feast": "סעודה במפל",
+    "Bake four cakes from one fruit!": "אפו ארבע עוגות מפרי אחד!",
+    "Scoop one fruit first. Then try Scoop All.": "קודם ״תוספת״ לפרי אחד. אחר כך ״תוספת לכולם״.",
+    "Recipe book": "ספר מתכונים",
+    "Write a day and night book!": "כתבו ספר של יום ולילה!",
+    "Write puts the left gift on the sun page.": "הבול ״כתיבה״ שם את המתנה משמאל בדף השמש.",
+    "Late supper": "ארוחת לילה",
+    "Read the night cake!": "קראו את עוגת הלילה!",
+    "Ask for a page. Then use Read.": "בקשו דף. אחר כך השתמשו בבול ״קריאה״.",
+    "New menu": "תפריט חדש",
+    "Write all three jam books!": "כתבו את שלושת ספרי הריבה!",
+    "Day is the fruit. Night is the next flavor.": "ביום הטעם של הפרי. בלילה הטעם הבא.",
+    "Page turner": "הופכים דף",
+    "Read the other page!": "קראו את הדף השני!",
+    "Try changing the call or turning the book.": "נסו את הבול ״בקשה אחרת״, או ״דפדוף בספר״.",
+    "Midnight switch": "החלפה בחצות",
+    "Change only the day page!": "שנו רק את דף היום!",
+    "Pages takes the book apart, day first.": "הבול ״דפים״ מפרק את הספר, קודם היום.",
+    "The last call": "הבקשה האחרונה",
+    "Make the starry night cakes!": "הכינו עוגות לליל כוכבים!",
+    "Give every fruit its own two-page cake book.": "תנו לכל פרי ספר עוגות משלו, עם שני דפים.",
+    // Notes from the friends
+    "“{reply}”": "״{reply}״",
+    "A berry for our sky picnic!": "תות לפיקניק שלנו בשמיים!",
+    "This will go behind my ear.": "אשים אותו מאחורי האוזן.",
+    "I’ll save you a spoonful!": "אשמור לכם כפית!",
+    "Look! It matches the sky!": "תראו! בדיוק בצבע של השמיים!",
+    "Ooh, my nose just wrinkled!": "אוי, האף שלי התכווץ!",
+    "I’ll bring the jam to Honey!": "אביא את הריבה לדובשי!",
+    "One for me and one for you!": "אחד לי ואחד לכם!",
+    "These two are best friends.": "השניים האלה חברים הכי טובים.",
+    "My red one came back!": "האדום שלי חזר!",
+    "Just the jar I was looking for!": "בדיוק הצנצנת שחיפשתי!",
+    "Every fruit has a little buddy!": "לכל פרי יש חבר קטן!",
+    "Cake in one paw, fruit in the other!": "עוגה בכף אחת, פרי בכף השנייה!",
+    "Moon jam for a midnight snack!": "ריבת ירח לנשנוש של חצות!",
+    "The ribbons traded places!": "הסרטים התחלפו!",
+    "I’ll leave crumbs for the birds.": "אשאיר פירורים לציפורים.",
+    "Even the moon gets a treat!": "גם הירח קיבל משהו טעים!",
+    "Two gifts with one big bow!": "שתי מתנות בסרט אחד גדול!",
+    "Let’s have breakfast in the clouds!": "בואו לאכול ארוחת בוקר בעננים!",
+    "My reflection did it too!": "גם ההשתקפות שלי עשתה את זה!",
+    "Even my mirror loves lemons.": "אפילו המראה שלי אוהבת לימונים.",
+    "They match! Have a star!": "הם מתאימים! קבלו כוכב!",
+    "Two suns! I’ll need a hat.": "שתי שמשות! אצטרך כובע.",
+    "I found the sunny blueberry!": "מצאתי את האוכמנית של השמש!",
+    "I’ll put these by the lake!": "אשים אותם ליד האגם!",
+    "My very own tiny lunch!": "ארוחה קטנטנה רק בשבילי!",
+    "Last jar gets the first spoon!": "הצנצנת האחרונה מקבלת את הכפית הראשונה!",
+    "Just right for my picnic rug!": "בדיוק מתאים לשמיכת הפיקניק שלי!",
+    "Four jars! I can share!": "ארבע צנצנות! יש לכולם!",
+    "They did little somersaults!": "הם עשו גלגולים קטנים!",
+    "I’ll bring the cakes!": "אביא את העוגות!",
+    "A page for each half of the sky!": "דף לכל חצי של השמיים!",
+    "A bedtime cake! How did you know?": "עוגה לפני השינה! איך ידעתם?",
+    "I can make jam all night now!": "עכשיו אכין ריבה כל הלילה!",
+    "Oops! I held the book upside down.": "אופס! החזקתי את הספר הפוך.",
+    "My night page is still here!": "דף הלילה שלי עדיין כאן!",
+    "Time for our sky picnic!": "הגיע הזמן לפיקניק שלנו בשמיים!",
+    // Help, keys, guide and wishes
+    "Back": "חזרה",
+    "Close": "סגירה",
+    "Help Pip fly from left to right. Make the gift in your friend’s bubble.": "עזרו לפיפ לטוס משמאל לימין. הכינו את המתנה שבבועה מימין.",
+    "Tap or drag a stamp to a cloud. Hold it to see a picture tip. Tap a placed stamp to take it back.": "הקישו על בול, או גררו אותו לענן. לחיצה ארוכה מראה מה הוא עושה. הקישו על בול שעל ענן כדי להוריד אותו.",
+    "Tap <b>Fly!</b> to try your path. Empty clouds are fine. Try as many times as you like.": "הקישו על <b>טסים!</b> כדי לנסות את המסלול. ענן ריק זה בסדר. נסו כמה פעמים שתרצו.",
+    "Use the fewest stamps to earn a star. You can use a stamp more than once.": "הגיעו עם הכי מעט בולים וקבלו כוכב. מותר להשתמש באותו בול שוב ושוב.",
+    "Stamp guide": "מדריך הבולים",
+    "See wishes": "המשאלות",
+    "Skip motion": "בלי תנועה",
+    "Keys": "מקשים",
+    "For grown-ups": "למבוגרים",
+    "Keyboard": "מקלדת",
+    "Place a stamp from the row": "לשים בול מהשורה",
+    "Choose a cloud": "לבחור ענן",
+    "Clear the chosen cloud": "לרוקן את הענן שנבחר",
+    "Undo a move": "לחזור צעד אחורה",
+    "Fly or skip the flight": "לטוס, או לדלג על הטיסה",
+    "Show a hint": "לקבל רמז",
+    "See each wish": "לעבור בין המשאלות",
+    "Clear the route": "לרוקן את המסלול",
+    "Open the map": "לפתוח את המפה",
+    "Close a panel or cancel a choice": "לסגור חלון או לבטל בחירה",
+    "Tab to any button. Space or Enter activates it.": "עוברים בין הכפתורים עם Tab, ולוחצים עם רווח או Enter.",
+    "Stamps for this flight": "הבולים של הטיסה הזאת",
+    "Got it!": "הבנתי!",
+    "View wish {n}.": "לראות את משאלה {n}.",
+    "Pip has {gift}.": "אצל פיפ: {gift}.",
+    "You made {gift}.": "הכנתם: {gift}.",
+    "Route blocked.": "המסלול חסום.",
+    "Goal, {gift}": "המטרה: {gift}",
+    ", matched": ", הצלחתם",
+    "One route for all": "מסלול אחד לכולם",
+    "This wish": "המשאלה הזאת",
+    "Your stamps must work for every row. Tap a row to try it.": "אותם בולים צריכים להתאים לכל השורות. הקישו על שורה כדי לנסות אותה.",
+    "Make the gift on the right.": "הכינו את המתנה מימין.",
+    "Pip has": "אצל פיפ",
+    "You made": "הכנתם",
+    "Wish": "המשאלה",
+    "Back to play": "חזרה למשחק",
+    // Map, album and picnic
+    "Delivery {n}, {title}": "משלוח {n}, {title}",
+    ", star": ", כוכב",
+    ", delivered": ", הגיע",
+    "My album": "האלבום שלי",
+    "Make a wish": "משאלה חדשה",
+    "Twin Trails": "שבילים תאומים",
+    "Express Mail": "דואר מהיר",
+    "{n} of {m} solved": "נפתרו {n} מתוך {m}",
+    "Finish an island to collect its special stamp.": "סיימו את כל המשלוחים של אי, וקבלו את הבול שלו.",
+    "Collected!": "באלבום!",
+    "Sky picnic": "פיקניק בשמיים",
+    "Collect all six to see the sky picnic!": "אספו את כל השישה, ותראו את הפיקניק בשמיים!",
+    "The sky picnic!": "הפיקניק בשמיים!",
+    "Pip and all six friends sharing fruit, jam and cakes above the clouds.": "פיפ וכל ששת החברים אוכלים פירות, ריבות ועוגות מעל העננים.",
+    "Everyone made it! We saved you a seat.": "כולם הגיעו! שמרנו לכם מקום.",
+    "Save picture": "לשמור את התמונה",
+    // Friend mail
+    "Friend mail": "דואר חברים",
+    "Match every wish!": "הגשימו את כל המשאלות!",
+    "Make your friend’s gift!": "הכינו את המתנה של החברים!",
+    "Find a path to your friend’s wish.": "מצאו דרך למשאלה של החברים.",
+    "Start a new wish for {pal}": "משאלה חדשה בשביל {pal}",
+    "Tap a bright stamp to start.": "הקישו על בול צבעוני כדי להתחיל.",
+    "Add another stamp or seal your wish!": "הוסיפו עוד בול, או סגרו את המעטפה!",
+    "You’re back at the start! Try a new stamp.": "חזרתם להתחלה! נסו בול אחר.",
+    "Pick a friend and make a puzzle for someone to solve.": "בחרו חבר, והכינו חידה שמישהו אחר יפתור.",
+    "Your wish is ready to seal!": "המשאלה מוכנה! אפשר לסגור את המעטפה.",
+    "Try taking a stamp back.": "נסו להוריד בול.",
+    "Seal it!": "סוגרים!",
+    "Pass it on!": "העבירו הלאה!",
+    "Give your friend a turn.": "עכשיו תורם של החברים.",
+    "Can they make the same gift?": "יצליחו להכין את אותה מתנה?",
+    "Let me try!": "תנו לי לנסות!",
+    "Two paths!": "שתי דרכים!",
+    "A perfect match!": "בדיוק אותו דבר!",
+    "You found a different way to make the same wish!": "מצאתם דרך אחרת לאותה משאלה!",
+    "You chose the same stamps as your friend!": "בחרתם בדיוק את אותם בולים!",
+    "Your friend’s path": "הדרך של החברים",
+    "Your path": "הדרך שלכם",
+    "Map": "מפה",
+    "My turn!": "תורי!",
+    // Express Mail
+    "Express {n}": "מהיר {n}",
+    "Match all three wishes!": "הגשימו את שלוש המשאלות!",
+    "Tap a gift to compare the three wishes.": "הקישו על מתנה כדי לראות את שלוש המשאלות.",
+    "Five or six clouds. Three wishes at once. Ready?": "חמישה או שישה עננים. שלוש משאלות בבת אחת. מוכנים?",
+    "Fly Express {n}": "למשלוח מהיר {n}",
+    "{n} clouds": "{n} עננים",
+    // After a flight
+    "All delivered!": "הכול הגיע!",
+    "New stamp!": "בול חדש!",
+    "Next island": "לאי הבא",
+    "Next flight": "לטיסה הבאה",
+    "{pal} joined your album!": "הבול של {pal} באלבום!",
+    "{pal} says thank you!": "תודה רבה! באהבה, {pal}",
+    "Shortest route! {n} stamp": (v) => "הדרך הכי קצרה! " + stampCount(v.n),
+    "Shortest route! {n} stamps": (v) => "הדרך הכי קצרה! " + stampCount(v.n),
+    "Try {n} stamp for a star": (v) => "נסו עם " + stampCount(v.n) + ", ותקבלו כוכב",
+    "Try {n} stamps for a star": (v) => "נסו עם " + stampCount(v.n) + ", ותקבלו כוכב",
+    "Play again": "עוד פעם",
+    // Twin Trails
+    " then ": " ואז ",
+    ", same": ", אותו דבר",
+    ", different": ", שונה",
+    "Same": "אותו דבר",
+    "Different": "שונה",
+    "One gift gives two different answers. Try a gift!": "יש מתנה שיוצאת אחרת בכל שביל. נסו מתנה!",
+    "Those match! Try another gift or tap “All match!”": "יצא אותו דבר! נסו מתנה אחרת, או הקישו על ״תמיד אותו דבר!״",
+    "Pick a gift that comes out different, or tap “All match!”": "בחרו מתנה שיוצאת אחרת בכל שביל, או הקישו על ״תמיד אותו דבר!״",
+    "All match!": "תמיד אותו דבר!",
+    "Back to map": "חזרה למפה",
+    "Next trail": "לשביל הבא",
+    "Previous trail": "לשביל הקודם",
+    "All trails solved!": "כל השבילים נפתרו!",
+    "Good eye!": "איזו עין חדה!",
+    "Trail {n} of {m}": "שביל {n} מתוך {m}",
+    "Stamps": "הבולים",
+    "First try": "בניסיון ראשון",
+    "Change the flavor first or last. You get the same jar!": "מחליפים טעם בהתחלה או בסוף, ויוצאת אותה צנצנת!",
+    "Mirror and Next both send red to blue. What about the others?": "גם ״מראה״ וגם ״סיבוב״ הופכים אדום לכחול. ומה עם האחרים?",
+    "Three little turns and two flips both bring you home!": "שלושה סיבובים או שתי מראות, וחוזרים להתחלה!",
+    "The sides can be different!": "שני הצדדים יכולים להיות שונים!",
+    "Twin makes two copies. Next changes both of them.": "״תאומים״ עושה שניים. ״סיבוב״ משנה את שניהם.",
+    "Copying the left side forgets the right one.": "כשמעתיקים את צד שמאל, צד ימין נעלם.",
+    "Sunrise changes moon gifts. Untie never does.": "״זריחה״ משנה את מתנות הירח. ״בלי סרט״ לא.",
+    "The ribbon comes off either way.": "הסרט יורד בשני השבילים.",
+    "Both berries get a moon, even if they trade colors.": "תות ואוכמנית מקבלים ירח, גם אם הם מתחלפים.",
+    "Only the strawberry gets two different signs.": "רק התות מקבל שני סימנים שונים.",
+    "Flipping before and after a turn makes it go backwards.": "מראה לפני הסיבוב וגם אחריו, והוא מסתובב אחורה.",
+    "Try a berry. Mirror can change which fruit gets the sun.": "נסו תות. המראה יכולה לשנות מי מקבל שמש.",
+    "Jam changes the fruit. Reverse only moves it.": "״ריבה״ משנה את הפרי. ״סדר הפוך״ רק מזיז אותו.",
+    "Moving whole baskets leaves the fruit inside in place.": "כשמזיזים סל שלם, הפירות בתוכו נשארים במקום.",
+    "Tumble flips the small baskets. Reverse flips everything.": "״גלגול״ הופך כל סל קטן. ״סדר הפוך״ הופך הכול.",
+    "Turn the book or change the call. You get the same page.": "מדפדפים בספר או משנים את הבקשה, ויוצא אותו דף.",
+    "A book with two different pages gives it away.": "ספר עם שני דפים שונים מגלה את ההבדל.",
+    "The old day page is the new night page!": "דף היום הישן הוא דף הלילה החדש!"
+  };
 
   // src/parcels.ts
   var fruits = ["berry", "blueberry", "lemon"];
@@ -37,18 +596,18 @@
     moon: "moon"
   };
   function describe(p) {
-    if (isAtom(p)) return names[p];
+    if (isAtom(p)) return word(names[p]);
     switch (p.kind) {
       case "pair":
-        return "(" + describe(p.left) + " and " + describe(p.right) + ")";
+        return word("({a} and {b})", { a: describe(p.left), b: describe(p.right) });
       case "ribbon":
-        return p.time + " ribbon on " + describe(p.gift);
+        return word("{time} ribbon on {gift}", { time: word(p.time), gift: describe(p.gift) });
       case "basket":
-        return "basket of " + p.gifts.map(describe).join(", ");
+        return word("basket of {gifts}", { gifts: p.gifts.map(describe).join(", ") });
       case "recipe":
-        return "recipe for " + describe(p.sun) + " by day and " + describe(p.moon) + " at night";
+        return word("recipe for {day} by day and {night} at night", { day: describe(p.sun), night: describe(p.moon) });
       case "seal":
-        return "sealed " + describe(p.gift);
+        return word("sealed {gift}", { gift: describe(p.gift) });
     }
   }
   function same(a, b4) {
@@ -76,7 +635,7 @@
     const left = f(p.left), right = g(p.right);
     if (left !== void 0 && right !== void 0) return pair(left, right);
   };
-  var choose = (day3, night3) => (p) => isRibbon(p) ? (p.time === "sun" ? day3 : night3)(p.gift) : void 0;
+  var choose2 = (day3, night3) => (p) => isRibbon(p) ? (p.time === "sun" ? day3 : night3)(p.gift) : void 0;
   var mapList = (f) => (p) => {
     if (!isBasket(p)) return;
     const result = [];
@@ -197,7 +756,7 @@
         ["grow", "bloom", "berry"],
         [["seed", red]],
         "Typed composition",
-        "Grow takes a seed to a sprout. Berry takes a sprout to a fruit. The matching middle object makes the trip possible. In mathematical order the trip is Berry \u2218 Grow."
+        "Grow takes a seed to a sprout. Berry takes a sprout to a fruit. The matching middle object makes the trip possible. In mathematical order the trip is Berry ∘ Grow."
       ),
       delivery(
         "Flower power",
@@ -217,7 +776,7 @@
         ["jam", "berry", "bloom"],
         [["sprout", rj]],
         "Source and target",
-        "Jar-making is a function Fruit \u2192 Jam. It makes no sense on a sprout. The last stamp constrains the output of the earlier one."
+        "Jar-making is a function Fruit → Jam. It makes no sense on a sprout. The last stamp constrains the output of the earlier one."
       ),
       delivery(
         "A little blue",
@@ -237,7 +796,7 @@
         ["jam", "next", "bake"],
         [[red, yj]],
         "Commuting square",
-        "Next cycles strawberry, blueberry and lemon. The jam function preserves flavor, so Jam \u2218 Next on fruit equals Next on jars \u2218 Jam. Either order works for all three flavors."
+        "Next cycles strawberry, blueberry and lemon. The jam function preserves flavor, so Jam ∘ Next on fruit equals Next on jars ∘ Jam. Either order works for all three flavors."
       ),
       delivery(
         "A quick picnic",
@@ -247,7 +806,7 @@
         ["grow", "jam", "berry", "harvest", "next"],
         [["seed", bj]],
         "A relation on paths",
-        "Harvest is defined as Berry \u2218 Grow. Any occurrence of this two-step path can be replaced inside a longer path. Composition respects equality, and the shortcut costs one less stamp."
+        "Harvest is defined as Berry ∘ Grow. Any occurrence of this two-step path can be replaced inside a longer path. Composition respects equality, and the shortcut costs one less stamp."
       )
     ],
     [
@@ -259,7 +818,7 @@
         ["next", "twin", "jam"],
         [[blue, pair(yellow, yellow)]],
         "Diagonal and naturality",
-        "Twin is the diagonal \u0394 sending x to (x,x). Copy then change both, or change then copy. For every function f, (f \xD7 f) \u2218 \u0394 = \u0394 \u2218 f."
+        "Twin is the diagonal Δ sending x to (x,x). Copy then change both, or change then copy. For every function f, (f × f) ∘ Δ = Δ ∘ f."
       ),
       delivery(
         "Side by side",
@@ -269,7 +828,7 @@
         ["side", "twin", "next"],
         [[red, pair(red, blue)]],
         "Pairing",
-        "Right Next after Twin builds the unique map into Fruit \xD7 Fruit with first coordinate the identity and second coordinate Next. These two projections determine the whole answer."
+        "Right Next after Twin builds the unique map into Fruit × Fruit with first coordinate the identity and second coordinate Next. These two projections determine the whole answer."
       ),
       delivery(
         "Left turn",
@@ -279,7 +838,7 @@
         ["side", "swap", "next"],
         [[pair(yellow, blue), pair(red, blue)]],
         "Symmetry of a product",
-        "Trading sides twice is the identity. Conjugating id \xD7 Next by the swap gives Next \xD7 id. This lets a right-handed tool work on the left."
+        "Trading sides twice is the identity. Conjugating id × Next by the swap gives Next × id. This lets a right-handed tool work on the left."
       ),
       delivery(
         "Pick a jar",
@@ -302,7 +861,7 @@
         ["sideJam", "jam", "twin", "swap"],
         everyFruit([pair(red, rj), pair(blue, bj), pair(yellow, yj)]),
         "Product universal property",
-        "All of Fruit is tested. The two legs of the cone are id and Jam. The resulting function \u27E8id, Jam\u27E9 is the only one with those projections, even if more than one path represents it."
+        "All of Fruit is tested. The two legs of the cone are id and Jam. The resulting function ⟨id, Jam⟩ is the only one with those projections, even if more than one path represents it."
       ),
       delivery(
         "Picnic parade",
@@ -368,7 +927,7 @@
           [night(blue), yj]
         ],
         "Case analysis",
-        "The sun case is Jam and the moon case is Jam \u2218 Next. The coproduct universal property gives a unique function with these two restrictions. Erasing the tag too early loses information."
+        "The sun case is Jam and the moon case is Jam ∘ Next. The coproduct universal property gives a unique function with these two restrictions. Erasing the tag too early loses information."
       ),
       delivery(
         "One big bow",
@@ -381,7 +940,7 @@
           [pair(yellow, day(blue)), night(pair(blue, yellow))]
         ],
         "Distributivity",
-        "After swapping, Share transports (A + B) \xD7 C to (A \xD7 C) + (B \xD7 C). Slide is its inverse. Neither the tag nor the extra parcel is lost."
+        "After swapping, Share transports (A + B) × C to (A × C) + (B × C). Slide is its inverse. Neither the tag nor the extra parcel is lost."
       ),
       delivery(
         "Daybreak",
@@ -475,7 +1034,7 @@
         ["wrap", "jam", "bake", "next"],
         [[yellow, basket(yc)]],
         "List unit",
-        "Pack is the singleton map \u03B7 from X to List X. Applying a function before packing or mapping it over the singleton gives the same basket."
+        "Pack is the singleton map η from X to List X. Applying a function before packing or mapping it over the singleton gives the same basket."
       ),
       delivery(
         "Backwards brunch",
@@ -495,7 +1054,7 @@
         ["pour", "reverse", "inner", "next"],
         [[basket(basket(red, blue), basket(yellow)), basket(yellow, red, blue)]],
         "List multiplication",
-        "Pour is concatenation \u03BC from List List X to List X. Reversing the outer basket before pouring only swaps blocks. Flattening first forgets where each block ended."
+        "Pour is concatenation μ from List List X to List X. Reversing the outer basket before pouring only swaps blocks. Flattening first forgets where each block ended."
       ),
       delivery(
         "Extra scoops",
@@ -505,7 +1064,7 @@
         ["pour", "scoops", "jam", "reverse"],
         [[basket(red, blue), basket(rj, bj, bj, yj)]],
         "Kleisli extension",
-        "Scoop sends one fruit to a list of two. Its extension to a basket is \u03BC \u2218 List(Scoop). The result concatenates the little lists in order before the final jam map."
+        "Scoop sends one fruit to a list of two. Its extension to a basket is μ ∘ List(Scoop). The result concatenates the little lists in order before the final jam map."
       ),
       delivery(
         "Upside down",
@@ -531,7 +1090,7 @@
           [blue, basket(bc, yc, yc, rc)]
         ],
         "Kleisli composition",
-        "Two successive branching choices compose as \u03BC \u2218 List(Scoop) \u2218 Scoop. The ordinary cooking function then maps over all results. Singletons are the identity for this style of composition."
+        "Two successive branching choices compose as μ ∘ List(Scoop) ∘ Scoop. The ordinary cooking function then maps over all results. Singletons are the identity for this style of composition."
       )
     ],
     [
@@ -553,7 +1112,7 @@
         ["addDay", "read", "addNight", "bake"],
         [[recipe(rj, yj), yc]],
         "Evaluation",
-        "Read is evaluation X^T \xD7 T \u2192 X. A call supplies the missing argument. Applying a function to the answer agrees with postcomposing both pages first."
+        "Read is evaluation X^T × T → X. A call supplies the missing argument. Applying a function to the answer agrees with postcomposing both pages first."
       ),
       delivery(
         "New menu",
@@ -577,7 +1136,7 @@
           [pair(recipe(yellow, red), "sun"), rj]
         ],
         "Contravariance",
-        "Changing the argument by Flip has the same effect as precomposing the recipe with Flip. The law is eval(f \u2218 h, t) = eval(f, h(t)). Turn Book and New Call implement its two sides."
+        "Changing the argument by Flip has the same effect as precomposing the recipe with Flip. The law is eval(f ∘ h, t) = eval(f, h(t)). Turn Book and New Call implement its two sides."
       ),
       delivery(
         "Midnight switch",
@@ -600,8 +1159,8 @@
         5,
         ["bake", "write", "twin", "side", "jam"],
         everyFruit([recipe(rc, bc), recipe(bc, yc), recipe(yc, rc)]),
-        "Product\u2013exponential adjunction",
-        "The same six outcomes specify a map Fruit \xD7 Time \u2192 Cake or Fruit \u2192 Cake^Time. Writing and reading realize the hom-set bijection. Postcomposition by baking is natural in the answer object."
+        "Product–exponential adjunction",
+        "The same six outcomes specify a map Fruit × Time → Cake or Fruit → Cake^Time. Writing and reading realize the hom-set bijection. Postcomposition by baking is natural in the answer object."
       )
     ]
   ];
@@ -779,7 +1338,7 @@
       "Untie",
       "bow",
       "red",
-      choose(identity, identity),
+      choose2(identity, identity),
       late,
       "Remove the sun or moon ribbon.",
       "a gift with a ribbon"
@@ -815,7 +1374,7 @@
       "Sunrise",
       "dawn",
       "gold",
-      choose(identity, next),
+      choose2(identity, next),
       late,
       "Untie both kinds. Move moon gifts one flavor on.",
       "a gift with a ribbon"
@@ -1128,8 +1687,8 @@
     }
   }
   function tile(id) {
-    const s = stamps[id];
-    return '<span class="stamp ' + s.tint + '">' + paper + '<span class="scenelet">' + spark + spark + '<span class="motif">' + icon(s.art) + '</span></span><span class="stamp-name" style="--label:' + (s.name.length < 6 ? 18.7 : Math.min(17.5, 132 / s.name.length)) + 'cqw">' + s.name + "</span></span>";
+    const s = stamps[id], name = word(s.name);
+    return '<span class="stamp ' + s.tint + '">' + paper + '<span class="scenelet">' + spark + spark + '<span class="motif">' + icon(s.art) + '</span></span><span class="stamp-name" style="--label:' + (name.length < 6 ? 18.7 : Math.min(17.5, (lang() === "he" ? 116 : 132) / name.length)) + 'cqw">' + name + "</span></span>";
   }
 
   // src/flight.ts
@@ -1188,10 +1747,10 @@
           const next2 = transition(values, id);
           if (!next2) continue;
           const penalty = (placed[i] && placed[i] !== id ? change : 0) + (id ? ink + i : 0);
-          const key2 = stateKey(next2);
-          const old = candidates.get(key2);
+          const key3 = stateKey(next2);
+          const old = candidates.get(key3);
           if (old && old.price <= price + penalty) continue;
-          candidates.set(key2, { route: [...route2, id], values: next2, price: price + penalty });
+          candidates.set(key3, { route: [...route2, id], values: next2, price: price + penalty });
         }
       }
       paths = candidates;
@@ -1241,23 +1800,23 @@
     });
     at("#scenery").innerHTML = scene;
   }
-  function setScene(level2, index2, label = "Delivery " + (index2 + 1)) {
+  function setScene(level2, index2, label2 = word("Delivery {n}", { n: index2 + 1 })) {
     const world = worldOf(index2), island = islands[world];
     at("#particles").replaceChildren();
     at("#game").dataset.world = String(world);
     at("#game").dataset.length = String(level2.slots);
     at("#sky").style.backgroundImage = "url(" + art(island.sky) + ")";
-    at("#number").textContent = label;
-    at("#mission").textContent = level2.mission;
+    at("#number").textContent = label2;
+    at("#mission").textContent = word(level2.mission);
     at("#pal-image").src = art(island.pal.toLowerCase());
-    at("#pal").setAttribute("aria-label", island.pal + " is waiting for a gift");
+    at("#pal").setAttribute("aria-label", word("{pal} is waiting for a gift", { pal: word(island.pal) }));
     scenery(world);
     at("#clouds").innerHTML = Array.from({ length: level2.slots }, (_, i) => '<button class="stop" data-slot="' + i + '">' + pic("pad", "cloud-base") + '<span class="payload"></span></button>').join("");
     const n = level2.deck.length;
     at("#deck").innerHTML = level2.deck.map((id, i) => {
       const s = stamps[id];
       const angle = (i - (n - 1) / 2) * (n === 3 ? 4 : 2);
-      return '<button class="card" data-stamp="' + id + '" style="--angle:' + angle + 'deg" aria-label="' + escape(s.name + ". " + s.tip) + '">' + tile(id) + "</button>";
+      return '<button class="card" data-stamp="' + id + '" style="--angle:' + angle + 'deg" aria-label="' + escape(word(s.name) + ". " + word(s.tip)) + '">' + tile(id) + "</button>";
     }).join("");
     resize();
   }
@@ -1382,11 +1941,11 @@
       const el = at(i ? "#to" : "#from");
       el.dataset.ratio = String(aspect(p));
       el.innerHTML = present(p);
-      el.setAttribute("aria-label", (i ? "Wish" : "Pip has") + ", " + describe(p) + ". See orders.");
+      el.setAttribute("aria-label", word(i ? "Wish, {gift}. See orders." : "Pip has, {gift}. See orders.", { gift: describe(p) }));
     }
     at("#multi").hidden = level2.orders.length <= 1;
     if (level2.orders.length > 1) {
-      at("#multi").innerHTML = '<button data-do="prev" aria-label="Previous wish">' + arrow("left") + '</button><button data-do="orders">Wish ' + (order2 + 1) + " of " + level2.orders.length + (result.correct ? '<span class="done">' + arrow("check") + "</span>" : "") + '</button><button data-do="next" aria-label="Next wish">' + arrow("right") + "</button>";
+      at("#multi").innerHTML = '<button data-do="prev" aria-label="' + word("Previous wish") + '">' + arrow("left") + '</button><button data-do="orders">' + word("Wish {n} of {m}", { n: order2 + 1, m: level2.orders.length }) + (result.correct ? '<span class="done">' + arrow("check") + "</span>" : "") + '</button><button data-do="next" aria-label="' + word("Next wish") + '">' + arrow("right") + "</button>";
     }
     all(".stop").forEach((el, i) => {
       const id = route2[i], stop = result.stops[i];
@@ -1395,23 +1954,23 @@
       el.classList.toggle("beyond", !stop);
       el.classList.toggle("just-set", i === active);
       el.setAttribute("aria-pressed", String(i === selected2));
-      let label = "Cloud " + (i + 1) + ". ";
+      let label2 = word("Cloud {n}.", { n: i + 1 }) + " ";
       let content = empty;
       if (id) {
         content = tile(id);
-        label += stamps[id].name + ". ";
+        label2 += word(stamps[id].name) + ". ";
         if (stop?.after) {
           const width = 49 + (aspect(stop.after) - 1) * 35;
           content += '<span class="outcome" style="--out:' + width + '%">' + present(stop.after) + "</span>";
-          label += "Makes " + describe(stop.after);
+          label2 += word("Makes {gift}.", { gift: describe(stop.after) }) + " ";
         } else if (stop) {
           content += '<span class="outcome bad" style="--out:45%">' + arrow("close") + "</span>";
-          label += "Needs " + stamps[id].need;
+          label2 += word("Needs {need}.", { need: word(stamps[id].need) }) + " ";
         }
-        label += ". Tap to remove.";
-      } else label += "Empty. Tap to choose this cloud.";
+        label2 += word("Tap to remove.");
+      } else label2 += word("Empty. Tap to choose this cloud.");
       el.querySelector(".payload").innerHTML = content;
-      el.setAttribute("aria-label", label);
+      el.setAttribute("aria-label", label2);
     });
     at("#fly").classList.toggle("ready", flights.every((t) => t.correct));
     resize();
@@ -1480,9 +2039,9 @@
       for (const row of current) for (const id of t.deck) {
         const values = transition(row, id);
         if (!values) continue;
-        const key2 = stateKey(values);
-        if (seen.has(key2)) continue;
-        seen.add(key2);
+        const key3 = stateKey(values);
+        if (seen.has(key3)) continue;
+        seen.add(key3);
         following.push(values);
         if (depth >= 5 && values.every(t.finish)) choices.push({ depth, values });
       }
@@ -1552,8 +2111,8 @@
       original: path.slice(),
       level: {
         title: "Friend mail",
-        mission: wishes.length > 1 ? "Match every wish!" : "Make your friend\u2019s gift!",
-        clue: "Find a path to your friend\u2019s wish.",
+        mission: wishes.length > 1 ? "Match every wish!" : "Make your friend’s gift!",
+        clue: "Find a path to your friend’s wish.",
         slots: Math.max(2, path.length),
         deck,
         orders,
@@ -1584,7 +2143,7 @@
       ["mirror", "jam"],
       ["next", "jam"],
       "Mirror and Next both send red to blue. What about the others?",
-      "A single global element 1 \u2192 Fruit need not separate arrows. This pair agrees on exactly one element."
+      "A single global element 1 → Fruit need not separate arrows. This pair agrees on exactly one element."
     ),
     challenge(
       jars,
@@ -1605,14 +2164,14 @@
       ["next", "twin"],
       ["twin", "next"],
       "Twin makes two copies. Next changes both of them.",
-      "Naturality of the diagonal gives (f \xD7 f) \u2218 \u0394 = \u0394 \u2218 f."
+      "Naturality of the diagonal gives (f × f) ∘ Δ = Δ ∘ f."
     ),
     challenge(
       [pair(r3, r3), pair(y3, y3), pair(b3, y3)],
       ["left", "twin"],
       ["swap", "swap"],
       "Copying the left side forgets the right one.",
-      "The composite \u0394 \u2218 \u03C0\u2081 is idempotent. Its image is the diagonal, on which it restricts to the identity."
+      "The composite Δ ∘ π₁ is idempotent. Its image is the diagonal, on which it restricts to the identity."
     ),
     challenge(
       [moon(b3), sun(b3), sun(y3)],
@@ -1696,7 +2255,7 @@
       ["turn", "addNight", "read"],
       ["addDay", "read"],
       "The old day page is the new night page!",
-      "Both families are natural from Set(Time, \u2013) to the identity. Apply them to the identity book on Time. Both pick sun. For any book f, naturality then forces both results to be f(sun). This is the covariant Yoneda lemma in action."
+      "Both families are natural from Set(Time, –) to the identity. Apply them to the identity book on Time. Both pick sun. For any book f, naturality then forces both results to be f(sun). This is the covariant Yoneda lemma in action."
     )
   ];
   function compare(trail, index2) {
@@ -1735,10 +2294,10 @@
   var replies = [
     "A berry for our sky picnic!",
     "This will go behind my ear.",
-    "I\u2019ll save you a spoonful!",
+    "I’ll save you a spoonful!",
     "Look! It matches the sky!",
     "Ooh, my nose just wrinkled!",
-    "I\u2019ll bring the jam to Honey!",
+    "I’ll bring the jam to Honey!",
     "One for me and one for you!",
     "These two are best friends.",
     "My red one came back!",
@@ -1747,22 +2306,22 @@
     "Cake in one paw, fruit in the other!",
     "Moon jam for a midnight snack!",
     "The ribbons traded places!",
-    "I\u2019ll leave crumbs for the birds.",
+    "I’ll leave crumbs for the birds.",
     "Even the moon gets a treat!",
     "Two gifts with one big bow!",
-    "Let\u2019s have breakfast in the clouds!",
+    "Let’s have breakfast in the clouds!",
     "My reflection did it too!",
     "Even my mirror loves lemons.",
     "They match! Have a star!",
-    "Two suns! I\u2019ll need a hat.",
+    "Two suns! I’ll need a hat.",
     "I found the sunny blueberry!",
-    "I\u2019ll put these by the lake!",
+    "I’ll put these by the lake!",
     "My very own tiny lunch!",
     "Last jar gets the first spoon!",
     "Just right for my picnic rug!",
     "Four jars! I can share!",
     "They did little somersaults!",
-    "I\u2019ll bring the cakes!",
+    "I’ll bring the cakes!",
     "A page for each half of the sky!",
     "A bedtime cake! How did you know?",
     "I can make jam all night now!",
@@ -1802,7 +2361,7 @@
       if (flavor(p) >= 0) return ["Fruit", "Jam", "Cake"][families2.findIndex((xs) => xs.includes(p))];
       return p[0].toUpperCase() + p.slice(1);
     }
-    if (isPair(p)) return "(" + typeName(p.left) + " \xD7 " + typeName(p.right) + ")";
+    if (isPair(p)) return "(" + typeName(p.left) + " × " + typeName(p.right) + ")";
     if (isRecipe(p)) return "(" + typeName(p.sun) + " ^ Time)";
     if (isRibbon(p)) return "(" + typeName(p.gift) + " + " + typeName(p.gift) + ")";
     if (isBasket(p)) return "List(" + (p.gifts.length ? typeName(p.gifts[0]) : "X") + ")";
@@ -1810,55 +2369,55 @@
     return "Eq(id, Mirror)";
   }
   function lift(p, name) {
-    if (isPair(p)) return "(" + lift(p.left, name) + " \xD7 " + lift(p.right, name) + ")";
+    if (isPair(p)) return "(" + lift(p.left, name) + " × " + lift(p.right, name) + ")";
     if (isRibbon(p)) return "(" + lift(p.gift, name) + " + " + lift(p.gift, name) + ")";
     if (isBasket(p)) return "List(" + (p.gifts.length ? lift(p.gifts[0], name) : name) + ")";
     if (isRecipe(p)) return "Set(Time, " + name + ")";
     return name;
   }
   var symbols = {
-    grow: "seed \u21A6 sprout",
-    berry: "sprout \u21A6 strawberry",
-    bloom: "sprout \u21A6 flower",
-    harvest: "Berry \u2218 Grow",
+    grow: "seed ↦ sprout",
+    berry: "sprout ↦ strawberry",
+    bloom: "sprout ↦ flower",
+    harvest: "Berry ∘ Grow",
     jam: "Jam",
     bake: "Bake",
     next: "Next",
     mirror: "Mirror",
-    twin: "\u0394",
-    swap: "\u03C3",
-    left: "\u03C0\u2081",
-    right: "\u03C0\u2082",
-    side: "id \xD7 Next",
-    sideJam: "id \xD7 Jam",
-    sideBake: "id \xD7 Bake",
-    day: "\u03B9\u2081",
-    night: "\u03B9\u2082",
+    twin: "Δ",
+    swap: "σ",
+    left: "π₁",
+    right: "π₂",
+    side: "id × Next",
+    sideJam: "id × Jam",
+    sideBake: "id × Bake",
+    day: "ι₁",
+    night: "ι₂",
     untie: "[id, id]",
-    switch: "[\u03B9\u2082, \u03B9\u2081]",
+    switch: "[ι₂, ι₁]",
     moonNext: "id + Next",
     moonMirror: "id + Mirror",
     dawn: "[id, Next]",
     bundle: "Distribute",
-    unbundle: "Distribute\u207B\xB9",
+    unbundle: "Distribute⁻¹",
     still: "Check fixed point",
     match: "Check equal flavors",
     sort: "Quotient by Mirror",
-    flip: "sun \u2194 moon",
-    wrap: "\u03B7",
-    pour: "\u03BC",
-    reverse: "\u03C1",
-    scoop: "x \u21A6 [x, Next(x)]",
+    flip: "sun ↔ moon",
+    wrap: "η",
+    pour: "μ",
+    reverse: "ρ",
+    scoop: "x ↦ [x, Next(x)]",
     scoops: "List(Scoop)",
-    inner: "List(\u03C1)",
+    inner: "List(ρ)",
     write: "Pair to table",
-    pages: "\u27E8eval at sun, eval at moon\u27E9",
-    turn: "f \u21A6 f \u2218 Flip",
-    addDay: "\u27E8id, const sun\u27E9",
-    addNight: "\u27E8id, const moon\u27E9",
+    pages: "⟨eval at sun, eval at moon⟩",
+    turn: "f ↦ f ∘ Flip",
+    addDay: "⟨id, const sun⟩",
+    addNight: "⟨id, const moon⟩",
     read: "eval",
-    change: "(\u2013 \u2218 Flip) \xD7 id",
-    clock: "id \xD7 Flip"
+    change: "(– ∘ Flip) × id",
+    clock: "id × Flip"
   };
   function meaning(id, input) {
     if (!id) return "id";
@@ -1892,8 +2451,9 @@
   function openPanel(id, heading, body, back) {
     const wasOpen = dialog.open;
     dialog.className = id;
-    const backButton = back ? '<button class="corner back" data-do="' + back + '" aria-label="Back">' + arrow("left") + "</button>" : "";
-    dialog.innerHTML = '<div class="panel">' + backButton + '<button class="corner close" data-do="close" aria-label="Close">' + arrow("close") + '</button><h2 id="dialog-title">' + escape(heading) + "</h2>" + body + "</div>";
+    dialog.lang = lang();
+    const backButton = back ? '<button class="corner back" data-do="' + back + '" aria-label="' + word("Back") + '">' + arrow("left") + "</button>" : "";
+    dialog.innerHTML = '<div class="panel">' + backButton + '<button class="corner close" data-do="close" aria-label="' + word("Close") + '">' + arrow("close") + '</button><h2 id="dialog-title">' + escape(heading) + "</h2>" + body + "</div>";
     if (!wasOpen) dialog.showModal();
     dialog.scrollTop = 0;
     const focus = dialog.querySelector("[data-first]:enabled, .action:enabled") ?? at("#dialog .close");
@@ -1902,17 +2462,17 @@
   function helpPanel(state) {
     openPanel(
       "help",
-      "How to play",
-      '<div class="how"><div>' + pic("pip") + "<p>Help Pip fly from left to right. Make the gift in your friend\u2019s bubble.</p></div><div>" + tile("grow") + "<p>Tap or drag a stamp to a cloud. Hold it to see a picture tip. Tap a placed stamp to take it back.</p></div><div>" + pic("mail") + "<p>Tap <b>Fly!</b> to try your path. Empty clouds are fine. Try as many times as you like.</p></div><div>" + pic("star") + '<p>Use the fewest stamps to earn a star. You can use a stamp more than once.</p></div></div><div class="panel-actions"><button class="action" data-do="book">' + pic("book") + 'Stamp guide</button><button class="small" data-do="orders">See wishes</button></div><div class="extras"><button data-do="motion" aria-pressed="' + state.quiet + '">' + pic("gear") + "Skip motion " + (state.quiet ? "\u2713" : "\u25CB") + '</button><button data-do="keys">Keys</button><button data-do="grown">For grown-ups</button></div>'
+      word("How to play"),
+      '<div class="how"><div>' + pic("pip") + "<p>" + word("Help Pip fly from left to right. Make the gift in your friend’s bubble.") + "</p></div><div>" + tile("grow") + "<p>" + word("Tap or drag a stamp to a cloud. Hold it to see a picture tip. Tap a placed stamp to take it back.") + "</p></div><div>" + pic("mail") + "<p>" + word("Tap <b>Fly!</b> to try your path. Empty clouds are fine. Try as many times as you like.") + "</p></div><div>" + pic("star") + "<p>" + word("Use the fewest stamps to earn a star. You can use a stamp more than once.") + '</p></div></div><div class="panel-actions"><button class="action" data-do="book">' + pic("book") + word("Stamp guide") + '</button><button class="small" data-do="orders">' + word("See wishes") + '</button></div><div class="extras"><button data-do="motion" aria-pressed="' + state.quiet + '">' + pic("gear") + word("Skip motion") + " " + (state.quiet ? "✓" : "○") + '</button><button data-do="keys">' + word("Keys") + '</button><button data-do="grown">' + word("For grown-ups") + "</button></div>"
     );
   }
   function keysPanel() {
     openPanel(
       "keys",
-      "Keyboard",
+      word("Keyboard"),
       '<dl class="keys-list">' + [
-        ["1 \u2013 5", "Place a stamp from the row"],
-        ["\u2190  \u2192", "Choose a cloud"],
+        ["1 – 5", "Place a stamp from the row"],
+        ["←  →", "Choose a cloud"],
         ["Delete", "Clear the chosen cloud"],
         ["Backspace", "Undo a move"],
         ["Enter", "Fly or skip the flight"],
@@ -1922,18 +2482,18 @@
         ["M", "Open the map"],
         ["?", "How to play"],
         ["Esc", "Close a panel or cancel a choice"]
-      ].map(([key2, action]) => "<dt>" + key2 + "</dt><dd>" + action + "</dd>").join("") + '</dl><p class="caption">Tab to any button. Space or Enter activates it.</p>',
+      ].map(([key3, action]) => "<dt>" + key3 + "</dt><dd>" + word(action) + "</dd>").join("") + '</dl><p class="caption">' + word("Tab to any button. Space or Enter activates it.") + "</p>",
       "help"
     );
   }
   function bookPanel(level2, back = "help") {
     openPanel(
       "book",
-      "Stamp guide",
-      '<p class="caption">Stamps for this flight</p><div class="stamp-list">' + level2.deck.map((id) => {
+      word("Stamp guide"),
+      '<p class="caption">' + word("Stamps for this flight") + '</p><div class="stamp-list">' + level2.deck.map((id) => {
         const s = stamps[id];
-        return "<div>" + tile(id) + '<div class="rule"><div class="examples">' + present(s.sample) + arrow("right") + present(s.rule(s.sample)) + "</div><p>" + s.tip + "</p></div></div>";
-      }).join("") + '</div><button class="action" data-do="' + (back === "help" ? "close" : back) + '">Got it!</button>',
+        return "<div>" + tile(id) + '<div class="rule"><div class="examples">' + present(s.sample) + arrow("right") + present(s.rule(s.sample)) + "</div><p>" + word(s.tip) + "</p></div></div>";
+      }).join("") + '</div><button class="action" data-do="' + (back === "help" ? "close" : back) + '">' + word("Got it!") + "</button>",
       back
     );
   }
@@ -1941,16 +2501,22 @@
     const flights = trips(level2, route2);
     const rows = level2.orders.map(([from, to], i) => {
       const { correct, result } = flights[i];
-      return '<button class="wish-row' + (index2 === i ? " chosen" : "") + '" data-do="wish" data-value="' + i + '" aria-label="View wish ' + (i + 1) + ". Pip has " + describe(from) + (result ? ". You made " + describe(result) : ". Route blocked") + ". Goal, " + describe(to) + (correct ? ", matched" : "") + '">' + present(from) + (result ? present(result) : '<span class="miss">' + arrow("close") + "</span>") + present(to) + (correct ? "<i>" + arrow("check") + "</i>" : "") + "</button>";
+      return '<button class="wish-row' + (index2 === i ? " chosen" : "") + '" data-do="wish" data-value="' + i + '" aria-label="' + [
+        word("View wish {n}.", { n: i + 1 }),
+        word("Pip has {gift}.", { gift: describe(from) }),
+        result ? word("You made {gift}.", { gift: describe(result) }) : word("Route blocked."),
+        word("Goal, {gift}", { gift: describe(to) })
+      ].join(" ") + (correct ? word(", matched") : "") + '">' + present(from) + (result ? present(result) : '<span class="miss">' + arrow("close") + "</span>") + present(to) + (correct ? "<i>" + arrow("check") + "</i>" : "") + "</button>";
     }).join("");
     openPanel(
       "wishes",
-      level2.orders.length > 1 ? "One route for all" : "This wish",
-      '<p class="caption">' + (level2.orders.length > 1 ? "Your stamps must work for every row. Tap a row to try it." : "Make the gift on the right.") + '</p><div class="wish-table"><div class="wish-head"><span>Pip has</span><span>You made</span><span>Wish</span></div>' + rows + '</div><div class="panel-actions"><button class="action" data-do="close">Back to play</button><button data-do="book" class="small">Stamp guide</button></div>'
+      word(level2.orders.length > 1 ? "One route for all" : "This wish"),
+      '<p class="caption">' + word(level2.orders.length > 1 ? "Your stamps must work for every row. Tap a row to try it." : "Make the gift on the right.") + '</p><div class="wish-table"><div class="wish-head"><span>' + word("Pip has") + "</span><span>" + word("You made") + "</span><span>" + word("Wish") + "</span></div>" + rows + '</div><div class="panel-actions"><button class="action" data-do="close">' + word("Back to play") + '</button><button data-do="book" class="small">' + word("Stamp guide") + "</button></div>"
     );
   }
-  function grownPanel(level2, route2, index2, extra2) {
-    const path = route2.map((c) => c ? stamps[c].name : "id").join(" \xB7 ");
+  var grownPanel = (level2, route2, index2, extra2) => inEnglish(() => drawGrownPanel(level2, route2, index2, extra2));
+  function drawGrownPanel(level2, route2, index2, extra2) {
+    const path = route2.map((c) => c ? stamps[c].name : "id").join(" · ");
     const count = trips(level2, route2).filter((t) => t.correct).length;
     const navigation = extra2 ? "" : '<div class="study-nav"><button data-do="lesson" data-value="' + (index2 - 1 + levels.length) % levels.length + '" aria-label="Previous example">' + arrow("left") + "</button><span>Delivery " + (index2 + 1) + " of " + levels.length + '</span><button data-do="lesson" data-value="' + (index2 + 1) % levels.length + '" aria-label="Next example">' + arrow("right") + "</button></div>";
     openPanel(
@@ -1960,7 +2526,8 @@
       "help"
     );
   }
-  function inspectPanel(level2, route2, order2, selected2) {
+  var inspectPanel = (level2, route2, order2, selected2) => inEnglish(() => drawInspectPanel(level2, route2, order2, selected2));
+  function drawInspectPanel(level2, route2, order2, selected2) {
     const { inputs, example, list, defined, differences } = inspect(level2, route2);
     const count = inputs.length;
     const index2 = Number.isInteger(selected2) ? selected2 : inputs.findIndex((row) => same(row.input, level2.orders[order2][0]));
@@ -1969,16 +2536,16 @@
     const noResult = '<span class="no-result">Blocked</span>';
     const rows = run.stops.map(({ before, after, reason }, i) => {
       const id = route2[i];
-      const arrow2 = id === "still" || id === "match" || !after ? " \u21C0 " : " \u2192 ";
+      const arrow2 = id === "still" || id === "match" || !after ? " ⇀ " : " → ";
       const signature = typeName(before) + arrow2 + (after ? typeName(after) : reason === "size" ? "basket limit" : "undefined");
-      return "<li><div><strong>" + (i + 1) + " \xB7 " + (id ? stamps[id].name : "Empty cloud") + "</strong><span>" + escape(meaning(id, before)) + "</span><span>" + escape(signature) + "</span></div>" + (after ? present(after) : noResult) + "</li>";
+      return "<li><div><strong>" + (i + 1) + " · " + (id ? stamps[id].name : "Empty cloud") + "</strong><span>" + escape(meaning(id, before)) + "</span><span>" + escape(signature) + "</span></div>" + (after ? present(after) : noResult) + "</li>";
     }).join("");
     const diff = inputs.findIndex((p) => p.differs);
-    const comparison = example && reference ? '<div class="comparison"><p><b>A shortest route</b> &nbsp; ' + example.map((id) => id ? stamps[id].name : "id").join(" \xB7 ") + "</p>" + (differences ? "<p>Both solve the delivery. They disagree on " + differences + " of " + count + " inputs here, counting blocked results.</p>" + (differs ? '<div class="other-result">That path gives ' + (reference.result ? present(reference.result) : noResult) + "</div>" : '<button class="small" data-do="inspect" data-value="' + diff + '">See a difference</button>') : "<p>Your route agrees with this one on every input considered here, including where both are blocked.</p>") + "</div>" : "";
+    const comparison = example && reference ? '<div class="comparison"><p><b>A shortest route</b> &nbsp; ' + example.map((id) => id ? stamps[id].name : "id").join(" · ") + "</p>" + (differences ? "<p>Both solve the delivery. They disagree on " + differences + " of " + count + " inputs here, counting blocked results.</p>" + (differs ? '<div class="other-result">That path gives ' + (reference.result ? present(reference.result) : noResult) + "</div>" : '<button class="small" data-do="inspect" data-value="' + diff + '">See a difference</button>') : "<p>Your route agrees with this one on every input considered here, including where both are blocked.</p>") + "</div>" : "";
     openPanel(
       "inspector",
       "Route inspector",
-      '<p class="caption">Your route is defined on ' + defined + " of " + count + (count === 1 ? " possible input." : " possible inputs.") + (list ? " Basket lengths and nesting stay fixed in this test." : "") + '</p><div class="study-nav">' + nav("left", (index2 + count - 1) % count) + "<span>Input " + (index2 + 1) + " of " + count + " \xB7 " + (wish < 0 ? "Extra" : "Wish " + (wish + 1)) + "</span>" + nav("right", (index2 + 1) % count) + '</div><div class="probe-pair">' + present(input) + arrow("right") + (run.result ? present(run.result) : noResult) + '</div><ol class="type-trace">' + rows + "</ol>" + comparison + '<button class="action" data-do="close">Back to play</button>',
+      '<p class="caption">Your route is defined on ' + defined + " of " + count + (count === 1 ? " possible input." : " possible inputs.") + (list ? " Basket lengths and nesting stay fixed in this test." : "") + '</p><div class="study-nav">' + nav("left", (index2 + count - 1) % count) + "<span>Input " + (index2 + 1) + " of " + count + " · " + (wish < 0 ? "Extra" : "Wish " + (wish + 1)) + "</span>" + nav("right", (index2 + 1) % count) + '</div><div class="probe-pair">' + present(input) + arrow("right") + (run.result ? present(run.result) : noResult) + '</div><ol class="type-trace">' + rows + "</ol>" + comparison + '<button class="action" data-do="close">Back to play</button>',
       "grown"
     );
     if (Number.isInteger(selected2)) dialog.querySelector(".study-nav button:last-child")?.focus({ preventScroll: true });
@@ -1989,36 +2556,37 @@
   function mapPanel(state, world, here) {
     const land = islands[world];
     const fromTab = document.activeElement?.matches(".map .pal-tab");
-    const tabs = islands.map(({ pal, name }, w) => '<button class="pal-tab" data-do="world" data-value="' + w + '" aria-label="' + name + '" title="' + name + '" aria-pressed="' + (world === w) + '"' + (fromTab && world === w ? " data-first" : "") + ">" + pic(pal.toLowerCase()) + (earned(state, w) ? pic("star") : "") + "</button>").join("");
+    const tabs = islands.map(({ pal, name }, w) => '<button class="pal-tab" data-do="world" data-value="' + w + '" aria-label="' + word(name) + '" title="' + word(name) + '" aria-pressed="' + (world === w) + '"' + (fromTab && world === w ? " data-first" : "") + ">" + pic(pal.toLowerCase()) + (earned(state, w) ? pic("star") : "") + "</button>").join("");
     const buttons = chapters[world].map((l, i) => {
       const index2 = world * perChapter + i;
       const best = state.best[index2];
       const star = best === par(l);
-      return '<button class="trip-button' + (index2 === here ? " here" : "") + (best ? " delivered" : "") + '" data-do="level" data-value="' + index2 + '" ' + (index2 === here || worldOf(here) !== world && !i ? "data-first " : "") + 'aria-label="Delivery ' + (index2 + 1) + ", " + l.title + (star ? ", star" : best ? ", delivered" : "") + '"><span class="pin">' + (index2 + 1) + (star ? pic("star") : best ? "<i>" + arrow("check") + "</i>" : "") + "</span><span>" + l.title + "</span></button>";
+      return '<button class="trip-button' + (index2 === here ? " here" : "") + (best ? " delivered" : "") + '" data-do="level" data-value="' + index2 + '" ' + (index2 === here || worldOf(here) !== world && !i ? "data-first " : "") + 'aria-label="' + word("Delivery {n}, {title}", { n: index2 + 1, title: word(l.title) }) + (star ? word(", star") : best ? word(", delivered") : "") + '"><span class="pin">' + (index2 + 1) + (star ? pic("star") : best ? "<i>" + arrow("check") + "</i>" : "") + "</span><span>" + word(l.title) + "</span></button>";
     }).join("");
+    const other = lang() === "he" ? "en" : "he";
     openPanel(
       "map",
-      "Delivery map",
-      '<div class="score-line">' + pic("mail") + totalDone(state) + " / " + levels.length + "<span></span>" + pic("star") + stars(state) + " / " + levels.length + '</div><div class="pal-tabs">' + tabs + '</div><div class="region" style="background-image:url(' + art(land.sky) + ')"><h3>' + land.name + '</h3><svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="white" stroke-linecap="round" stroke-dasharray="8 14" stroke-width="6" d="M110 38 Q205 9 300 38T490 38 C560 20 580 130 490 135 Q395 110 300 135 T110 135"/></svg><div class="destinations">' + buttons + '</div></div><div class="panel-actions"><button class="small" data-do="album">' + pic("book") + 'My album</button><button class="small" data-do="make">' + pic("pot") + 'Make a wish</button><button class="small" data-do="trails" title="' + state.trails.filter(Boolean).length + " of " + trails.length + ' solved">' + pic("balloon") + 'Twin Trails</button><button class="action" data-do="express">' + pic("mail") + "Express Mail</button></div>"
+      word("Delivery map"),
+      '<button class="corner language" data-do="language" lang="' + other + '">' + (other === "he" ? "עברית" : "English") + '</button><div class="score-line">' + pic("mail") + totalDone(state) + " / " + levels.length + "<span></span>" + pic("star") + stars(state) + " / " + levels.length + '</div><div class="pal-tabs">' + tabs + '</div><div class="region" style="background-image:url(' + art(land.sky) + ')"><h3>' + word(land.name) + '</h3><svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="white" stroke-linecap="round" stroke-dasharray="8 14" stroke-width="6" d="M110 38 Q205 9 300 38T490 38 C560 20 580 130 490 135 Q395 110 300 135 T110 135"/></svg><div class="destinations">' + buttons + '</div></div><div class="panel-actions"><button class="small" data-do="album">' + pic("book") + word("My album") + '</button><button class="small" data-do="make">' + pic("pot") + word("Make a wish") + '</button><button class="small" data-do="trails" title="' + word("{n} of {m} solved", { n: state.trails.filter(Boolean).length, m: trails.length }) + '">' + pic("balloon") + word("Twin Trails") + '</button><button class="action" data-do="express">' + pic("mail") + word("Express Mail") + "</button></div>"
     );
   }
   function albumPanel(state) {
     openPanel(
       "album",
-      "My album",
-      '<p class="caption">Finish an island to collect its special stamp.</p><div class="souvenirs">' + islands.map(({ pal, sky }, w) => {
+      word("My album"),
+      '<p class="caption">' + word("Finish an island to collect its special stamp.") + '</p><div class="souvenirs">' + islands.map(({ pal, sky }, w) => {
         const count = state.best.slice(w * perChapter, (w + 1) * perChapter).filter(Boolean).length;
         const done = earned(state, w);
-        return '<button data-do="world" data-value="' + w + '" class="' + (done ? "earned" : "") + '"><span class="souvenir" style="background-image:url(' + art(sky) + ')">' + pic(pal.toLowerCase()) + "<span>" + pal + '</span></span><span class="meter">' + (done ? pic("star") + "Collected!" : count + " / " + perChapter) + "</span></button>";
-      }).join("") + "</div>" + (totalDone(state) === levels.length ? '<button class="action" data-do="picnic">Sky picnic ' + arrow("right") + "</button>" : '<p class="caption">Collect all six to see the sky picnic!</p>'),
+        return '<button data-do="world" data-value="' + w + '" class="' + (done ? "earned" : "") + '"><span class="souvenir" style="background-image:url(' + art(sky) + ')">' + pic(pal.toLowerCase()) + "<span>" + word(pal) + '</span></span><span class="meter">' + (done ? pic("star") + word("Collected!") : count + " / " + perChapter) + "</span></button>";
+      }).join("") + "</div>" + (totalDone(state) === levels.length ? '<button class="action" data-do="picnic">' + word("Sky picnic") + " " + arrow("right") + "</button>" : '<p class="caption">' + word("Collect all six to see the sky picnic!") + "</p>"),
       "map"
     );
   }
   function picnicPanel() {
     openPanel(
       "picnic",
-      "The sky picnic!",
-      '<img class="postcard" src="' + art("picnic") + '" alt="Pip and all six friends sharing fruit, jam and cakes above the clouds."><p class="thanks">Everyone made it! We saved you a seat.</p><div class="panel-actions"><a class="small" href="' + art("picnic") + '" download="Puff Post picnic.webp">Save picture</a><button class="action" data-do="album">My album ' + arrow("right") + "</button></div>",
+      word("The sky picnic!"),
+      '<img class="postcard" src="' + art("picnic") + '" alt="' + word("Pip and all six friends sharing fruit, jam and cakes above the clouds.") + '"><p class="thanks">' + word("Everyone made it! We saved you a seat.") + '</p><div class="panel-actions"><a class="small" href="' + art("picnic") + '" download="Puff Post picnic.webp">' + word("Save picture") + '</a><button class="action" data-do="album">' + word("My album") + " " + arrow("right") + "</button></div>",
       "map"
     );
   }
@@ -2029,18 +2597,18 @@
     const kit2 = kits[world];
     const gifts = draftGifts(world, path);
     const canSend = !!makeLetter(world, path);
-    const tabs = islands.map(({ pal }, i) => '<button class="pal-tab" data-do="kit" data-value="' + i + '" aria-label="Start a new wish for ' + pal + '" title="' + pal + '" aria-pressed="' + (i === world) + '">' + pic(pal.toLowerCase()) + "</button>").join("");
+    const tabs = islands.map(({ pal }, i) => '<button class="pal-tab" data-do="kit" data-value="' + i + '" aria-label="' + word("Start a new wish for {pal}", { pal: word(pal) }) + '" title="' + word(pal) + '" aria-pressed="' + (i === world) + '">' + pic(pal.toLowerCase()) + "</button>").join("");
     const examples = kit2.gifts.map((original, i) => "<div>" + present(original) + arrow("right") + present(gifts[i]) + "</div>").join("");
     const available = kit2.deck.map((id) => path.length < stampLimit && !!transition(gifts, id));
     const deck = kit2.deck.map((id, i) => {
-      return '<button data-do="ink" data-value="' + i + '" title="' + stamps[id].tip + '" aria-label="' + stamps[id].name + ". " + stamps[id].tip + '"' + (available[i] ? " data-first" : " disabled") + ">" + tile(id) + "</button>";
+      return '<button data-do="ink" data-value="' + i + '" title="' + word(stamps[id].tip) + '" aria-label="' + word(stamps[id].name) + ". " + word(stamps[id].tip) + '"' + (available[i] ? " data-first" : " disabled") + ">" + tile(id) + "</button>";
     }).join("");
     const position2 = dialog.scrollTop;
-    const message = !path.length ? "Tap a bright stamp to start." : canSend ? "Add another stamp or seal your wish!" : "You\u2019re back at the start! Try a new stamp.";
+    const message = !path.length ? "Tap a bright stamp to start." : canSend ? "Add another stamp or seal your wish!" : "You’re back at the start! Try a new stamp.";
     openPanel(
       "workshop",
-      "Make a wish",
-      '<p class="caption">Pick a friend and make a puzzle for someone to solve.</p><div class="pal-tabs">' + tabs + '</div><div class="proofs" aria-live="polite">' + examples + "</div>" + miniRoute(path, stampLimit) + '<p class="caption">' + (available.some(Boolean) ? message : canSend ? "Your wish is ready to seal!" : "Try taking a stamp back.") + '</p><div class="inkpad">' + deck + '</div><div class="panel-actions"><button class="small" data-do="unink"' + (path.length ? "" : " disabled") + ">" + pic("undo") + 'Undo</button><button class="action" data-do="seal"' + (canSend ? "" : " disabled") + ">" + pic("mail") + "Seal it!</button></div>",
+      word("Make a wish"),
+      '<p class="caption">' + word("Pick a friend and make a puzzle for someone to solve.") + '</p><div class="pal-tabs">' + tabs + '</div><div class="proofs" aria-live="polite">' + examples + "</div>" + miniRoute(path, stampLimit) + '<p class="caption">' + word(available.some(Boolean) ? message : canSend ? "Your wish is ready to seal!" : "Try taking a stamp back.") + '</p><div class="inkpad">' + deck + '</div><div class="panel-actions"><button class="small" data-do="unink"' + (path.length ? "" : " disabled") + ">" + pic("undo") + word("Undo") + '</button><button class="action" data-do="seal"' + (canSend ? "" : " disabled") + ">" + pic("mail") + word("Seal it!") + "</button></div>",
       "map"
     );
     if (refocus) {
@@ -2052,8 +2620,8 @@
   function handoffPanel() {
     openPanel(
       "handoff",
-      "Pass it on!",
-      pic("mail", "sealed-letter") + '<p class="thanks">Give your friend a turn.</p><p class="caption">Can they make the same gift?</p><div class="panel-actions"><button class="action" data-do="close">Let me try! ' + arrow("right") + "</button></div>"
+      word("Pass it on!"),
+      pic("mail", "sealed-letter") + '<p class="thanks">' + word("Give your friend a turn.") + '</p><p class="caption">' + word("Can they make the same gift?") + '</p><div class="panel-actions"><button class="action" data-do="close">' + word("Let me try!") + " " + arrow("right") + "</button></div>"
     );
   }
   function friendWinPanel(letter2, route2) {
@@ -2061,8 +2629,8 @@
     const different = letter2.original.length !== yours.length || yours.some((id, i) => id !== letter2.original[i]);
     openPanel(
       "friend-win",
-      different ? "Two paths!" : "A perfect match!",
-      '<p class="caption">' + (different ? "You found a different way to make the same wish!" : "You chose the same stamps as your friend!") + "</p><h3>Your friend\u2019s path</h3>" + miniRoute(letter2.original) + "<h3>Your path</h3>" + miniRoute(yours) + '<div class="panel-actions"><button class="small" data-do="map">Map</button><button class="action" data-do="make">My turn! ' + arrow("right") + "</button></div>"
+      word(different ? "Two paths!" : "A perfect match!"),
+      '<p class="caption">' + word(different ? "You found a different way to make the same wish!" : "You chose the same stamps as your friend!") + "</p><h3>" + word("Your friend’s path") + "</h3>" + miniRoute(letter2.original) + "<h3>" + word("Your path") + "</h3>" + miniRoute(yours) + '<div class="panel-actions"><button class="small" data-do="map">' + word("Map") + '</button><button class="action" data-do="make">' + word("My turn!") + " " + arrow("right") + "</button></div>"
     );
   }
   function expressPanel(state) {
@@ -2071,9 +2639,9 @@
     const start2 = extra2.findIndex((_, i) => !state.extra[i]);
     openPanel(
       "express",
-      "Express Mail",
-      '<p class="caption">Five or six clouds. Three wishes at once. Ready?</p><div class="score-line">' + pic("star") + completed + " / " + extra2.length + '</div><button class="action" data-do="challenge" data-value="' + Math.max(0, start2) + '">Fly Express ' + (Math.max(0, start2) + 1) + " " + arrow("right") + '</button><div class="extra-list">' + extra2.map(
-        (m, i) => '<button class="pin' + (state.extra[i] ? " delivered" : "") + '" title="' + m.level.slots + ' clouds" data-do="challenge" data-value="' + i + '" aria-label="Express ' + (i + 1) + (state.extra[i] ? ", delivered" : "") + '">' + (i + 1) + (state.extra[i] ? pic("star") : "") + "</button>"
+      word("Express Mail"),
+      '<p class="caption">' + word("Five or six clouds. Three wishes at once. Ready?") + '</p><div class="score-line">' + pic("star") + completed + " / " + extra2.length + '</div><button class="action" data-do="challenge" data-value="' + Math.max(0, start2) + '">' + word("Fly Express {n}", { n: Math.max(0, start2) + 1 }) + " " + arrow("right") + '</button><div class="extra-list">' + extra2.map(
+        (m, i) => '<button class="pin' + (state.extra[i] ? " delivered" : "") + '" title="' + word("{n} clouds", { n: m.level.slots }) + '" data-do="challenge" data-value="' + i + '" aria-label="' + word("Express {n}", { n: i + 1 }) + (state.extra[i] ? word(", delivered") : "") + '">' + (i + 1) + (state.extra[i] ? pic("star") : "") + "</button>"
       ).join("") + "</div>",
       "map"
     );
@@ -2085,9 +2653,9 @@
     const end = extra2 ? state.express === expressMail().length - 1 : index2 === levels.length - 1;
     const title = finished ? "All delivered!" : newStamp ? "New stamp!" : "Delivered!";
     const next2 = finished && !extra2 ? "picnic" : end || finished ? extra2 ? "express" : "map" : "advance";
-    const label = next2 === "picnic" ? "Sky picnic" : end || finished ? extra2 ? "Express Mail" : "Delivery map" : !extra2 && index2 % perChapter === perChapter - 1 ? "Next island" : "Next flight";
-    const badge = newStamp ? '<span class="souvenir" style="background-image:url(' + art(land.sky) + ')">' + pic(land.pal.toLowerCase()) + "<span>" + land.pal + "</span></span>" : pic(land.pal.toLowerCase(), "happy-friend") + '<span class="prize">' + present(level2.orders[order2][1]) + "</span>";
-    openPanel("win", title, '<div class="prize-scene">' + badge + '</div><p class="thanks">' + (newStamp ? land.pal + " joined your album!" : extra2 ? land.pal + " says thank you!" : "\u201C" + replies[index2] + "\u201D") + '</p><div class="score-line">' + pic("star", used > min ? "unearned" : "") + (used === min ? "Shortest route! " + used + (used === 1 ? " stamp" : " stamps") : "Try " + min + (min === 1 ? " stamp" : " stamps") + " for a star") + '</div><button class="action" data-do="' + next2 + '">' + label + " " + arrow("right") + '</button><div class="extras"><button data-do="retry">Play again</button>' + (newStamp ? '<button data-do="album">My album</button>' : "") + '<button data-do="' + (extra2 ? "express" : "map") + '">Map</button></div>');
+    const label2 = next2 === "picnic" ? "Sky picnic" : end || finished ? extra2 ? "Express Mail" : "Delivery map" : !extra2 && index2 % perChapter === perChapter - 1 ? "Next island" : "Next flight";
+    const badge = newStamp ? '<span class="souvenir" style="background-image:url(' + art(land.sky) + ')">' + pic(land.pal.toLowerCase()) + "<span>" + word(land.pal) + "</span></span>" : pic(land.pal.toLowerCase(), "happy-friend") + '<span class="prize">' + present(level2.orders[order2][1]) + "</span>";
+    openPanel("win", word(title), '<div class="prize-scene">' + badge + '</div><p class="thanks">' + (newStamp ? word("{pal} joined your album!", { pal: word(land.pal) }) : extra2 ? word("{pal} says thank you!", { pal: word(land.pal) }) : word("“{reply}”", { reply: word(replies[index2]) })) + '</p><div class="score-line">' + pic("star", used > min ? "unearned" : "") + (used === min ? word(used === 1 ? "Shortest route! {n} stamp" : "Shortest route! {n} stamps", { n: used }) : word(min === 1 ? "Try {n} stamp for a star" : "Try {n} stamps for a star", { n: min })) + '</div><button class="action" data-do="' + next2 + '">' + word(label2) + " " + arrow("right") + '</button><div class="extras"><button data-do="retry">' + word("Play again") + "</button>" + (newStamp ? '<button data-do="album">' + word("My album") + "</button>" : "") + '<button data-do="' + (extra2 ? "express" : "map") + '">' + word("Map") + "</button></div>");
   }
 
   // src/trail-panel.ts
@@ -2098,26 +2666,26 @@
     const showing = choice === -1 && score ? 0 : choice;
     const sample = showing !== void 0 && showing >= 0 ? compare(trail, showing) : void 0;
     const lanes = trail.paths.map(
-      (path, i) => '<div class="lane">' + pic(i ? friend.pal.toLowerCase() : "pip", "runner") + '<div class="route-cards" aria-label="' + path.map((s) => stamps[s].name).join(" then ") + '">' + path.map(tile).join(arrow("right")) + "</div>" + arrow("right") + '<span class="trail-out">' + (sample ? present(sample.outputs[i]) : "?") + "</span></div>"
+      (path, i) => '<div class="lane">' + pic(i ? friend.pal.toLowerCase() : "pip", "runner") + '<div class="route-cards" aria-label="' + path.map((s) => word(stamps[s].name)).join(word(" then ")) + '">' + path.map(tile).join(arrow("right")) + "</div>" + arrow("right") + '<span class="trail-out">' + (sample ? present(sample.outputs[i]) : "?") + "</span></div>"
     ).join("");
     const choices = trail.gifts.map((p, i) => {
       const tried = tested.has(i);
       const matched = tried && compare(trail, i).equal;
-      return '<button data-do="probe" data-value="' + i + '" aria-pressed="' + (i === showing) + '" aria-label="' + describe(p) + (tried ? matched ? ", same" : ", different" : "") + '">' + present(p) + (tried ? '<span class="trail-mark">' + (matched ? "Same" : "Different") + "</span>" : "") + "</button>";
+      return '<button data-do="probe" data-value="' + i + '" aria-pressed="' + (i === showing) + '" aria-label="' + describe(p) + (tried ? word(matched ? ", same" : ", different") : "") + '">' + present(p) + (tried ? '<span class="trail-mark">' + word(matched ? "Same" : "Different") + "</span>" : "") + "</button>";
     }).join("");
     const solved = trails.filter((_, n) => save2.trails[n]).length;
     const last = index2 === trails.length - 1;
     const style = score ? " won" : "";
-    const message = score ? trail.reason : choice === -1 ? "One gift gives two different answers. Try a gift!" : sample ? "Those match! Try another gift or tap \u201CAll match!\u201D" : "Pick a gift that comes out different, or tap \u201CAll match!\u201D";
+    const message = word(score ? trail.reason : choice === -1 ? "One gift gives two different answers. Try a gift!" : sample ? "Those match! Try another gift or tap “All match!”" : "Pick a gift that comes out different, or tap “All match!”");
     const forward = last ? solved === trails.length ? "map" : "trails" : "trail";
     const nextText = forward === "map" ? "Back to map" : "Next trail";
-    const action = !score ? '<button class="action" data-do="probe" data-value="-1">All match!</button>' : '<button class="action" data-do="' + forward + '" data-value="' + track(index2 + 1) + '">' + nextText + " " + arrow("right") + "</button>";
+    const action = !score ? '<button class="action" data-do="probe" data-value="-1">' + word("All match!") + "</button>" : '<button class="action" data-do="' + forward + '" data-value="' + track(index2 + 1) + '">' + word(nextText) + " " + arrow("right") + "</button>";
     const keepScroll = dialog.matches(".trails[open]") && choice !== void 0;
     const previous = dialog.scrollTop;
     openPanel(
       "trails" + style,
-      score ? solved === trails.length ? "All trails solved!" : "Good eye!" : "Twin Trails",
-      '<div class="study-nav"><button data-do="trail" data-value="' + track(index2 - 1) + '" aria-label="Previous trail">' + arrow("left") + "</button><span>Trail " + (index2 + 1) + " of " + trails.length + "</span>" + (save2.trails[index2] === 2 ? pic("star", "trail-star") : save2.trails[index2] ? '<span class="trail-tick">' + arrow("check") + "</span>" : "") + '<button data-do="trail" data-value="' + track(index2 + 1) + '" aria-label="Next trail">' + arrow("right") + '</button></div><div class="lanes" style="background-image:url(' + art(friend.sky) + ')">' + lanes + '</div><p class="trail-question caption" role="status">' + message + '</p><div class="parcel-options">' + choices + '</div><div class="panel-actions"><button class="small" data-do="trail-book">' + pic("book") + "Stamps</button>" + action + '</div><div class="extras"><span>' + solved + " of " + trails.length + " solved</span>" + (score ? '<button data-do="trail-why">For grown-ups</button>' : "<span>" + pic("star", "trail-star") + "First try</span>") + "</div>",
+      word(score ? solved === trails.length ? "All trails solved!" : "Good eye!" : "Twin Trails"),
+      '<div class="study-nav"><button data-do="trail" data-value="' + track(index2 - 1) + '" aria-label="' + word("Previous trail") + '">' + arrow("left") + "</button><span>" + word("Trail {n} of {m}", { n: index2 + 1, m: trails.length }) + "</span>" + (save2.trails[index2] === 2 ? pic("star", "trail-star") : save2.trails[index2] ? '<span class="trail-tick">' + arrow("check") + "</span>" : "") + '<button data-do="trail" data-value="' + track(index2 + 1) + '" aria-label="' + word("Next trail") + '">' + arrow("right") + '</button></div><div class="lanes" style="background-image:url(' + art(friend.sky) + ')">' + lanes + '</div><p class="trail-question caption" role="status">' + message + '</p><div class="parcel-options">' + choices + '</div><div class="panel-actions"><button class="small" data-do="trail-book">' + pic("book") + word("Stamps") + "</button>" + action + '</div><div class="extras"><span>' + word("{n} of {m} solved", { n: solved, m: trails.length }) + "</span>" + (score ? '<button data-do="trail-why">' + word("For grown-ups") + "</button>" : "<span>" + pic("star", "trail-star") + word("First try") + "</span>") + "</div>",
       "map"
     );
     if (keepScroll) {
@@ -2128,7 +2696,8 @@
   function trailBook(round2) {
     bookPanel({ deck: [...new Set(round2.trail.paths.flat())] }, "show-trail");
   }
-  function trailWhy(round2) {
+  var trailWhy = (round2) => inEnglish(() => drawTrailWhy(round2));
+  function drawTrailWhy(round2) {
     const { trail } = round2;
     const display = (p) => '<span class="proof-cell">' + present(p) + "</span>";
     const table = trail.gifts.map((gift, i) => {
@@ -2144,7 +2713,7 @@
   }
 
   // src/save.ts
-  var key = "puff-post.v1";
+  var key2 = "puff-post.v1";
   function loadProgress() {
     const fallback = {
       current: 0,
@@ -2157,7 +2726,7 @@
       trails: []
     };
     try {
-      const s = JSON.parse(localStorage.getItem(key) || "null");
+      const s = JSON.parse(localStorage.getItem(key2) || "null");
       if (!s) return fallback;
       const current = Number.isInteger(s.current) && levels[s.current] ? s.current : 0;
       const land = levels[current];
@@ -2181,7 +2750,7 @@
   }
   function saveProgress(s) {
     try {
-      localStorage.setItem(key, JSON.stringify(s));
+      localStorage.setItem(key2, JSON.stringify(s));
     } catch {
     }
   }
@@ -2424,20 +2993,20 @@
       start2.classList.remove("gone");
       done();
     }
-    function frame(now) {
+    function frame(now2) {
       if (finished) return;
       if (reduced()) return finish2();
-      const elapsed = now - since;
+      const elapsed = now2 - since;
       if (!settling) {
         const t = Math.min(1, Math.max(0, elapsed / duration));
         const point = place(t * t * (3 - 2 * t));
-        if (now - lastDust > 52 && t < 0.97) {
-          lastDust = now;
+        if (now2 - lastDust > 52 && t < 0.97) {
+          lastDust = now2;
           burst({ x: point.x - (layout.phone ? 42 : 74), y: point.y + 10 }, "dust");
         }
         if (t === 1) {
           settling = true;
-          since = now;
+          since = now2;
           if (leg < route2.length && route2[leg]) {
             const gift = trip.stops[leg].after;
             if (gift) {
@@ -2457,7 +3026,7 @@
         if (elapsed > (leg >= route2.length || !route2[leg] ? 40 : 265)) {
           if (++leg >= legs) return finish2();
           settling = false;
-          since = now;
+          since = now2;
         }
       }
       animation = requestAnimationFrame(frame);
@@ -2500,6 +3069,7 @@
     }
     saveProgress(save);
   }
+  var label = () => letter ? word("Friend mail") : extra ? word("Express {n}", { n: save.express + 1 }) : word("Delivery {n}", { n: index + 1 });
   function start(n, challenge2 = false, resume = false, custom) {
     closePanel();
     finish = null;
@@ -2522,32 +3092,32 @@
     }
     region = worldOf(index);
     route = resume && save.route.length === level.slots ? save.route.slice() : emptyRoute(level);
-    const label = extra || letter ? level.title : "Delivery " + (index + 1);
-    setScene(level, index, label);
+    setScene(level, index, label());
     render();
     saveRoute();
-    announce(label + ". " + level.mission + " " + level.clue);
+    announce(label() + ". " + word(level.mission) + " " + word(level.clue));
   }
+  var needs = (id) => word("{stamp} needs {need}.", { stamp: word(stamps[id].name), need: word(stamps[id].need) });
   function tipText() {
     const flights = trips(level, route), trip = flights[order];
-    if (!cost(route)) return { text: level.clue };
-    if (flights.every((t) => t.correct)) return { text: "Ready to deliver! Tap Fly!", kind: "good" };
-    if (selected >= 0 && selected !== trip.blocked) return { text: "Pick a stamp for cloud " + (selected + 1) + "." };
+    if (!cost(route)) return { text: word(level.clue) };
+    if (flights.every((t) => t.correct)) return { text: word("Ready to deliver! Tap Fly!"), kind: "good" };
+    if (selected >= 0 && selected !== trip.blocked) return { text: word("Pick a stamp for cloud {n}.", { n: selected + 1 }) };
     if (trip.blocked !== -1) {
       const id = route[trip.blocked];
       const full = trip.stops[trip.blocked].reason === "size";
       return {
-        text: full ? "Too full! Pour into a smaller basket." : stamps[id].name + " needs " + stamps[id].need + ".",
+        text: full ? word("Too full! Pour into a smaller basket.") : needs(id),
         kind: "oops",
         example: full ? void 0 : id
       };
     }
     if (trip.correct) {
-      return { text: "This wish is ready! Check the others.", kind: "tip" };
+      return { text: word("This wish is ready! Check the others."), kind: "tip" };
     }
-    if (!route.includes(null)) return { text: "Try a new stamp. Tap one to take it back." };
-    if (level === levels[0] && route[0] === "grow") return { text: "A sprout! Now grow a strawberry." };
-    return { text: level.clue };
+    if (!route.includes(null)) return { text: word("Try a new stamp. Tap one to take it back.") };
+    if (level === levels[0] && route[0] === "grow") return { text: word("A sprout! Now grow a strawberry.") };
+    return { text: word(level.clue) };
   }
   function illustrate(id, useInput = true) {
     const s = stamps[id];
@@ -2559,7 +3129,7 @@
     );
   }
   function previewStamp(id) {
-    note(stamps[id].tip);
+    note(word(stamps[id].tip));
     illustrate(id);
   }
   function showMessage() {
@@ -2567,9 +3137,9 @@
     if (finish) return;
     if (suggested && suggested !== "ready") {
       const { stamp: stamp2, index: i } = suggested;
-      note(stamp2 ? "Put " + stamps[stamp2].name + " on cloud " + (i + 1) + "." : "Take the stamp off cloud " + (i + 1) + ".", "tip");
+      note(stamp2 ? word("Put {stamp} on cloud {n}.", { stamp: word(stamps[stamp2].name), n: i + 1 }) : word("Take the stamp off cloud {n}.", { n: i + 1 }), "tip");
     } else if (selected >= 0 && !route[selected] && !go.classList.contains("ready")) {
-      note("Pick a stamp for cloud " + (selected + 1) + ".");
+      note(word("Pick a stamp for cloud {n}.", { n: selected + 1 }));
     } else {
       const message = tipText();
       note(message.text, message.kind);
@@ -2595,10 +3165,10 @@
       sound("stamp");
       burst(layout.points[active + 1]);
       const value = trips(level, route)[order].stops[active]?.after;
-      announce("Cloud " + (active + 1) + ", " + stamps[next2[active]].name + (value ? ". Made " + describe(value) : "") + ". " + at("#note").textContent);
+      announce(word("Cloud {n}, {stamp}.", { n: active + 1, stamp: word(stamps[next2[active]].name) }) + " " + (value ? word("Made {gift}.", { gift: describe(value) }) + " " : "") + at("#note").textContent);
     } else {
       sound("undo");
-      announce("Stamp removed. " + at("#note").textContent);
+      announce(word("Stamp removed.") + " " + at("#note").textContent);
     }
   }
   function nextSpot() {
@@ -2642,7 +3212,7 @@
     route = earlier;
     saveRoute();
     render();
-    announce("Move undone. " + at("#note").innerText);
+    announce(word("Move undone.") + " " + at("#note").innerText);
     sound("undo");
   }
   function askHint() {
@@ -2672,7 +3242,11 @@
     selected = -1;
     render();
     if (focus) at("#multi [data-do=" + focus + "]").focus({ preventScroll: true });
-    announce("Wish " + (order + 1) + ". Make " + describe(level.orders[order][1]) + " from " + describe(level.orders[order][0]) + ".");
+    announce(word("Wish {n}. Make {to} from {from}.", {
+      n: order + 1,
+      to: describe(level.orders[order][1]),
+      from: describe(level.orders[order][0])
+    }));
   }
   function fly() {
     if (finish) {
@@ -2680,8 +3254,8 @@
       return;
     }
     if (!cost(route)) {
-      note("Tap a stamp to start!", "tip");
-      announce("Tap a stamp to start!");
+      note(word("Tap a stamp to start!"), "tip");
+      announce(word("Tap a stamp to start!"));
       all(".card").forEach((el) => jump(el));
       sound("tap");
       return;
@@ -2697,16 +3271,16 @@
       if (button !== go && button.id !== "sound") button.disabled = true;
     }
     go.classList.remove("ready");
-    go.innerHTML = "Skip " + arrow("right");
-    go.title = "Skip flight";
-    note(level.orders.length > 1 ? "Flying wish " + (order + 1) + "\u2026" : "Off we go!");
+    go.innerHTML = word("Skip") + " " + arrow("right");
+    go.title = word("Skip flight");
+    note(level.orders.length > 1 ? word("Flying wish {n}…", { n: order + 1 }) : word("Off we go!"));
     announce(at("#note").innerText);
     finish = animateTrip(trip, route, (n) => {
       const gift = trip.stops[n].after;
       const name = describe(gift);
-      if (isAtom(gift)) note((name.endsWith(" jam") ? "Yum, " : "A ") + name + "!");
-      else note(stamps[route[n]].name + "!");
-      announce("Cloud " + (n + 1) + ". " + name);
+      if (isAtom(gift)) note(word(gift.endsWith("-jam") ? "Yum, {gift}!" : "A {gift}!", { gift: name }));
+      else note(word("{stamp}!", { stamp: word(stamps[route[n]].name) }));
+      announce(word("Cloud {n}.", { n: n + 1 }) + " " + name);
     }, () => {
       const post = layout.points[layout.points.length - 1];
       const restore = () => {
@@ -2714,8 +3288,8 @@
         game.classList.remove("flying");
         for (const button of game.querySelectorAll("button")) button.disabled = false;
         undoButton.disabled = !history.length;
-        go.title = "Fly (Enter)";
-        go.innerHTML = pic("mail") + "<span>Fly!</span>";
+        go.title = word("Fly (Enter)");
+        go.innerHTML = pic("mail") + '<span data-t="Fly!">' + word("Fly!") + "</span>";
         go.classList.toggle("ready", wrong < 0);
         showMessage();
       };
@@ -2727,14 +3301,14 @@
           shake(all(".stop")[selected]);
           const bad = route[selected];
           const issue = trip.stops[selected].reason;
-          note(issue === "size" ? "This basket is full! Try another stamp." : stamps[bad].name + " needs " + stamps[bad].need + ". Try a new stamp.", "oops");
+          note(issue === "size" ? word("This basket is full! Try another stamp.") : needs(bad) + " " + word("Try a new stamp."), "oops");
           if (issue !== "size") illustrate(bad, false);
         } else {
           shake(at("#to"));
           sound("bump");
-          note("Almost! Match the gift on the right.", "oops");
+          note(word("Almost! Match the gift on the right."), "oops");
         }
-        announce("Try again. " + at("#note").innerText);
+        announce(word("Try again.") + " " + at("#note").innerText);
         return;
       }
       const earnedBefore = save.best.slice(worldOf(index) * perChapter, (worldOf(index) + 1) * perChapter).every(Boolean);
@@ -2745,8 +3319,8 @@
       sound("party");
       jump(at("#pal img"), true);
       burst(post, "party");
-      note("Delivered!", "good");
-      announce("Delivered to " + islands[worldOf(index)].pal + "!");
+      note(word("Delivered!"), "good");
+      announce(word("Delivered to {pal}!", { pal: word(islands[worldOf(index)].pal) }));
       const show = () => {
         clearTimeout(timer);
         restore();
@@ -2761,7 +3335,7 @@
     document.body.classList.toggle("quiet", save.quiet);
     setSound(!save.muted);
     at("#sound").setAttribute("aria-pressed", String(!save.muted));
-    at("#sound").title = save.muted ? "Turn sound on" : "Mute sound";
+    at("#sound").title = word(save.muted ? "Turn sound on" : "Mute sound");
     saveProgress(save);
   }
   function closePanel() {
@@ -2798,6 +3372,15 @@
       case "world":
         region = n;
         mapPanel(save, region, extra || letter ? -1 : index);
+        break;
+      case "language":
+        switchLang();
+        dress(art);
+        syncPrefs();
+        setScene(level, index, label());
+        render();
+        mapPanel(save, region, extra || letter ? -1 : index);
+        at(".language").focus({ preventScroll: true });
         break;
       case "album":
         albumPanel(save);
@@ -2908,7 +3491,7 @@
         const point = layout.points[isPip ? 0 : layout.points.length - 1];
         burst({ x: point.x, y: point.y - (layout.phone ? 61 : 97) }, "heart");
         jump(at(isPip ? "#from" : "#to"));
-        announce(isPip ? "Pip has " + describe(level.orders[order][0]) : islands[worldOf(index)].pal + " wants " + describe(level.orders[order][1]));
+        announce(isPip ? word("Pip has {gift}", { gift: describe(level.orders[order][0]) }) : word("{pal} wants {gift}", { pal: word(islands[worldOf(index)].pal), gift: describe(level.orders[order][1]) }));
         break;
       }
       case "close":
@@ -2970,7 +3553,7 @@
       document.body.appendChild(ghost);
       drag.ghost = ghost;
       if (origin >= 0) source.classList.add("drag-origin");
-      note(stamps[stamp2].tip);
+      note(word(stamps[stamp2].tip));
     }
     const dy = e.pointerType === "touch" ? 31 : 0;
     drag.ghost.style.left = e.clientX + "px";
@@ -3119,6 +3702,7 @@
     resize();
   });
   document.fonts?.ready.then(resize);
+  dress(art);
   syncPrefs();
   start(save.current, false, true);
 })();

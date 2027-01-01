@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const game = globalThis.PotionPals;
-  const { woods, spells, describe, cast, capacity, fits } = game;
+  const { woods, spells, describe, word, cast, capacity, fits } = game;
   const byId = id => document.getElementById(id);
 
   class Play {
@@ -18,6 +18,7 @@
       let storage;
       try { storage = window.localStorage; } catch { /* Private window. */ }
       this.session = new game.Session(storage);
+      this.title();
       this.bind();
       this.render();
       this.preload();
@@ -40,28 +41,36 @@
 
     announce() {
       const s = this.session;
-      const level = s.level.trail ? 'Firefly Trail in '+woods[s.level.wood].name : s.level.index<0 ? 'Bonus' : 'Level ' + (s.level.index+1);
-      if (s.panel === 'map') this.live.textContent = woods[s.page].name + '. Choose a level.';
-      else if (s.panel === 'wishes') this.live.textContent = level + '. Light all three in any order. Choose a wish.';
-      else if (s.panel === 'album') this.live.textContent = 'Sticker book. ' + s.progress.found.length +
-        ' of 9 pals. Pick a missing pal to play for its sticker.';
-      else if (s.panel === 'help') this.live.textContent = 'Match the wish. Choose a tool to find it on the counter.';
+      const level = s.level.trail ? word('Firefly Trail in {wood}', { wood: word(woods[s.level.wood].name) }) :
+        s.level.index<0 ? word('Bonus') : word('Level {n}', { n: s.level.index+1 });
+      const say = (...parts) => { this.live.textContent = parts.filter(Boolean).join(' '); };
+      if (s.panel === 'map') say(word('{wood}. Choose a level.', { wood: word(woods[s.page].name) }));
+      else if (s.panel === 'wishes') say(word('{level}. Light all three in any order. Choose a wish.', { level }));
+      else if (s.panel === 'album') say(word('Sticker book. {n} of 9 pals. Pick a missing pal to play for its sticker.', { n: s.progress.found.length }));
+      else if (s.panel === 'help') say(word('Match the wish. Choose a tool to find it on the counter.'));
       else if (s.panel === 'recipe') {
         const r = s.recipe;
-        const title = r.step ? spells[r.word[r.step-1]].name : 'Start';
-        this.live.textContent = 'Recipe with ' + describe(r.start) + '. Step ' + r.step + ' of ' + r.word.length +
-          '. ' + title + '. Now ' + describe(r.output) + '. Tap a starting pal to change it.';
+        say(word('Recipe with {start}. Step {n} of {all}. {name}. Now {output}. Tap a starting pal to change it.', {
+          start: describe(r.start), n: r.step, all: r.word.length, name: word(r.step ? spells[r.word[r.step-1]].name : 'Start'), output: describe(r.output) }));
       }
       else if (s.won) {
-        this.live.textContent = level + ' complete! You earned ' + s.won + (s.won === 1 ? ' star.' : ' stars.') +
-          (s.newPals.length ? ' New stickers include ' + describe(s.newPals) + '.' : '') + ' ' + s.milestone;
+        say(word(s.won === 1 ? '{level} complete! You earned {s} star.' : '{level} complete! You earned {s} stars.', { level, s: s.won }),
+          s.newPals.length && word('New stickers include {pals}.', { pals: describe(s.newPals) }), word(s.milestone));
       } else {
-        const lit=s.level.trail?.filter((_,i)=>s.mask & (1<<i)).length;
-        const trail=s.level.trail ? lit+' of 3 lit. Tap the cloud to choose a wish. ' : '';
-        this.live.textContent = level + '. '+trail+'Your pals are ' + describe(s.row) + '. Wish for ' +
-          describe(s.level.goal) + '. ' + s.history.length + (s.history.length===1?' move.':' moves.') + ' Aim for ' + s.route.par +
-          (s.stuck ? '. Use Undo to get a pal back.' : '.');
+        const lit=s.level.trail?.filter((_,i)=>s.mask & (1<<i)).length, n=s.history.length;
+        say(level + '.', s.level.trail && word('{n} of 3 lit. Tap the cloud to choose a wish.', { n: lit }),
+          word('Your pals are {row}. Wish for {goal}.', { row: describe(s.row), goal: describe(s.level.goal) }),
+          word(n===1 ? '{n} move' : '{n} moves', { n }) + '.',
+          word(s.stuck ? 'Aim for {par}. Use Undo to get a pal back.' : 'Aim for {par}.', { par: s.route.par }));
       }
+    }
+
+    // The words that are not drawn: the page's title, and what it tells a screen reader.
+    title() {
+      document.documentElement.lang = game.lang;
+      document.title = byId('title').textContent = word('Potion Pals');
+      this.root.setAttribute('aria-label', word('Potion Pals'));
+      byId('instructions').textContent = word(this.instructions ??= byId('instructions').textContent.replace(/\s+/g,' ').trim());
     }
 
     render(focusId = null) {
@@ -74,9 +83,9 @@
       this.frame = game.scene(s, w, h);
       this.stage.innerHTML = this.frame.svg;
       this.motion.mount(this.frame.layout,s);
-      this.controls.setAttribute('aria-label', {
+      this.controls.setAttribute('aria-label', word({
         map:'Levels',help:'Picture guide',album:'Sticker book',recipe:'Your recipe',wishes:'Firefly wishes',
-      }[s.panel] || 'Play');
+      }[s.panel] || 'Play'));
       // Retain a control while its artwork changes. Replacing the node
       // between pointerdown and pointerup would eat a quick second tap.
       if (!this.buttons) this.buttons = new Map();
@@ -175,7 +184,7 @@
       const result=id==='undo' ? s.history.at(-1)?.row : cast(s.row,id,capacity(s.level));
       if (spells[id]) this.motion.preview(id);
       this.pointing = true;
-      this.live.textContent = 'Try ' + target.label + (result ? '. Makes '+describe(result)+'.' : '');
+      this.live.textContent = word('Try {tool}.', { tool: target.label }) + (result ? ' '+word('Makes {row}.', { row: describe(result) }) : '');
       byId('guide').innerHTML = (result ? game.peek(g,id,result) : '')+game.pointer(g,target);
     }
 
@@ -187,7 +196,7 @@
       const row = cast(this.session.row,id,capacity(this.session.level));
       this.motion.preview(id);
       byId('guide').innerHTML = game.peek(this.frame.layout,id,row);
-      if (this.lastInput==='keyboard') this.live.textContent = spells[id].name + '. Makes ' + describe(row) + '.';
+      if (this.lastInput==='keyboard') this.live.textContent = word(spells[id].name) + '. ' + word('Makes {row}.', { row: describe(row) });
     }
 
     // Apply input immediately. A second input finishes the previous
@@ -219,7 +228,7 @@
           {transform:'rotate(0)'},{transform:'rotate(5deg)'},{transform:'rotate(-4deg)'},{transform:'rotate(0)'},
         ],245);
         this.sounds.play('same');
-        this.live.textContent = 'Already like that. Try another tool.';
+        this.live.textContent = word('Already like that. Try another tool.');
         if (s.stuck || s.level.index===0) this.timer = setTimeout(() => this.hint(), 1500);
         return;
       }
@@ -246,6 +255,13 @@
       if (id === 'wish' && s.level.trail) id='wishes';
       this.sounds.enable(s.progress.sound);
       this.hideGuide();
+      if (id === 'language') {
+        game.switchLanguage();
+        this.title();
+        this.sounds.play('tap');
+        this.render(id);
+        return;
+      }
       if (s.panel === 'recipe' && (['earlier','later','watch','original'].includes(id) ||
           id.startsWith('swap-') || id.startsWith('step-'))) {
         this.recipeAction(id);

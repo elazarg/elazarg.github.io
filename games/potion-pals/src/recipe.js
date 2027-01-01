@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const game = globalThis.PotionPals;
-  const { spells, letters, describe } = game;
+  const { spells, letters, describe, word: say } = game;
   const { at, button, glint, shadow, panel, pal, item, pill } = game.draw;
   const cocoa = { fill:'#783415', edge:null, weight:15 };
 
@@ -33,7 +33,7 @@
         panel(cx,ty,tile,tile,tile*.237,'#e8fff2','#69ac6c',tile*.028) +
         pal(code,cx,ty+tile*(bunny ? .409 : .382),tile*(bunny ? .735 : .86));
       art += button('jade','turn',cx+tile*.36,ty+tile*.344,tile*.325);
-      out += action('swap-'+i,'Change starting pal '+(i+1)+', '+describe([code]),cx,ty,tile*1.068,tile*1.072,art);
+      out += action('swap-'+i,say('Change starting pal {n}, {pal}',{n:i+1,pal:describe([code])}),cx,ty,tile*1.068,tile*1.072,art);
     });
     if (changed) {
       const cx = x+bw*.394;
@@ -59,7 +59,7 @@
       let art = selected ? panel(cx,stripY,pitch*.983,bh*.146,size*.324,'#fff9c4','#ffde52',size*.056) : '';
       art += item(id,cx,stripY-size*.013,size*(selected ? 1.144 : .943),recipe.rows[k]);
       if (selected) art += glint(cx+size*.396,stripY-size*.31,size*.277);
-      out += action('step-'+(k+1),'Step '+(k+1)+'. '+spells[id].name,cx,stripY,pitch*.975,bh*.146,art);
+      out += action('step-'+(k+1),say('Step {n}. {name}',{n:k+1,name:say(spells[id].name)}),cx,stripY,pitch*.975,bh*.146,art);
     }
 
     const ry = top+bh*.716;

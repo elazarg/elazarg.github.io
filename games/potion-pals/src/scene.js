@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const game = globalThis.PotionPals;
-  const { layout, levels, woods, spells, capacity, fits, describe, letters } = game;
+  const { layout, levels, woods, spells, capacity, fits, describe, letters, word } = game;
   const { at, image, circle, ellipse, path, line, panel, shadow, icon, defs, glint, button,
     medal, cloud, bubbleDot, heartCharm, item, pal, hand } = game.draw;
 
@@ -20,14 +20,24 @@
     return out;
   }
 
+  // The painted logo is in English. The Hebrew one is lettered in its colours, with the same heart flask.
+  function name(x, y, size) {
+    if (game.lang !== 'he') return image('logo', x, y, size, size*.607);
+    const style = { edge: '#4b1d0d', weight: 21, border: 9, depth: 9 };
+    return at(x, y, '<g transform="rotate(-4)">' +
+      letters('חברי', size*.13, -size*.135, size*.215, { ...style, fill: '#ffeccd', maxWidth: size*.6 }) +
+      letters('השיקויים', 0, size*.115, size*.215, { ...style, fill: '#ffc928', maxWidth: size*.97 }) +
+      '</g>' + image('flask-pink', -size*.335, -size*.13, size*.25));
+  }
+
   function header(g, s, action) {
     const { w, h, header: { y, d, sign, logo, right }, tall } = g;
     const { index } = s.level;
-    const title = s.level.trail ? 'Trail' : index === -1 ? 'Bonus' : 'Level ' + (index+1);
+    const title = s.level.trail ? 'Trail' : index === -1 ? 'Bonus' : word('Level {n}', { n: index+1 });
     const compact = tall || w < 478;
     const items = compact ? ['sound', 'help'] : ['map', 'sound', 'help'];
     const left = (tall ? .018 : .024) * w;
-    let out = image('logo', left + logo/2, (tall ? .014 : .019)*h + logo*.303, logo, logo*.607);
+    let out = name(left + logo/2, (tall ? .014 : .019)*h + logo*.303, logo);
     let plaque = image('level', w/2, y - sign*.101, sign, sign*.5);
     if (compact) {
       const mx = w/2 - sign*.296;
@@ -43,7 +53,7 @@
           sign*(i===0 ? .16 : .136), best > i+1, i*11);
       }
     }
-    out += action('levels', title + '. Choose a level', w/2, y + .025*sign, sign, Math.max(.351*sign,42), plaque);
+    out += action('levels', word('{title}. Choose a level', { title: word(title) }), w/2, y + .025*sign, sign, Math.max(.351*sign,42), plaque);
     items.forEach((id, i) => {
       const x = right - (items.length - 1 - i) * d * (tall ? 1.13 : 1.197);
       const label = { map: 'Choose a level', sound: s.progress.sound ? 'Mute sounds' : 'Turn sounds on', help: 'How to play' }[id];
@@ -82,11 +92,11 @@
     });
     pals.forEach(({x,y,size,code}, i) => {
       const h = size*game.draw.palHeight(code);
-      const role = g.leading && i===0 ? ' on the mushroom' : '';
+      const role = g.leading && i===0;
       // The mushroom belongs to the same hit target as its rider. Its lip
       // can be pressed directly to spring to the back of the line.
       const pad = role ? size*.204 : 0;
-      out += action('pal-' + i, 'Pet the ' + describe([code]) + role, x, y+(pad-h)/2, size*.92, h+pad,
+      out += action('pal-' + i, word(role ? 'Pet the {pal} on the mushroom' : 'Pet the {pal}', { pal: describe([code]) }), x, y+(pad-h)/2, size*.92, h+pad,
         pal(code, x, y, size, { live: true, index: i }));
     });
 
@@ -109,8 +119,7 @@
 
   function meter(s, x, y, size, width) {
     const moves = s.history.length, par = s.route.par;
-    const text = moves + ' / ' + par;
-    return letters('Moves ' + text, x, y, size*.85, { maxWidth: width, weight: 17, border: 8 });
+    return letters(word('Moves {n} / {par}', { n: moves, par }), x, y, size*.85, { maxWidth: width, weight: 17, border: 8 });
   }
 
   function lantern(g,i) {
@@ -138,8 +147,9 @@
       glint(x+w*.393, y+h*.313, h*.153, '#fff7ad', 2) +
       glint(x+w*.443, y+h*.209, h*.079, '#fff', .4);
     if (s.won) {
-      inside += letters(s.won === 3 ? 'Perfect!' : 'Hooray!', x, y - h*.206, h*.163,
-        { fill: '#ffce24', edge: '#863417', weight: 20, maxWidth: w*.687 });
+      const hebrew = game.lang === 'he';    // it starts on the right, where the button is
+      inside += letters(s.won === 3 ? 'Perfect!' : 'Hooray!', x - (hebrew ? w*.045 : 0), y - h*.206, h*.163,
+        { fill: '#ffce24', edge: '#863417', weight: 20, maxWidth: w*(hebrew ? .54 : .687) });
       for (let i=-1; i<=1; i++) {
         const unit = Math.min(w*.231, h*.262);
         inside += at(x + i*unit*1.08, y + h*(i===0 ? .043 : .098),
@@ -147,7 +157,7 @@
           medal(0, 0, unit * (i===0?1.13:.93), s.won > i+1, i*12) + '</g>');
       }
       const count = s.history.length;
-      inside += letters(s.milestone || count + (count === 1 ? ' move' : ' moves'), x, y+h*.285, h*.082,
+      inside += letters(s.milestone || word(count === 1 ? '{n} move' : '{n} moves', { n: count }), x, y+h*.285, h*.082,
         { fill: '#874123', edge: null, weight: 14, maxWidth: w*.62 });
       const d = Math.min(w*.217,h*.292);
       inside += button('jade','play',x+w*.353,y-h*.325,d);
@@ -179,9 +189,9 @@
         glint(x+w*.342, y+h*.085, h*.106, '#ffc83f', 2.82);
     }
     inside = at(x,y,'<g class="float">' + at(-x,-y,inside) + '</g>');
-    const label=s.level.trail ? '. See all three wishes' : '. Show a hint';
+    const label=s.level.trail ? 'Wish for {pals}. See all three wishes' : 'Wish for {pals}. Show a hint';
     const extra=s.level.trail ? .093*h : 0;
-    return out + action('wish', 'Wish for ' + describe(s.level.goal) + label, x, y+extra/2, w*.92, h*.93+extra, inside);
+    return out + action('wish', word(label, { pals: describe(s.level.goal) }), x, y+extra/2, w*.92, h*.93+extra, inside);
   }
 
   function coaster(x, y, size) {
@@ -211,7 +221,7 @@
         const bug=at(cx,y,'<g class="float">'+game.draw.firefly(0,0,size*.956,true)+'</g>');
         const art=shadow(cx,y+size*.39,size*.645,size*.213)+image('oak',cx,y,size)+bug+
           letters('Trail',cx,y+size*.688,size*.269,{weight:18,border:8,maxWidth:size*1.13});
-        out+=action('trail','Play the Firefly Trail in '+woods[s.level.wood].name,cx,y,size,size,art);
+        out+=action('trail',word('Play the Firefly Trail in {wood}', { wood: word(woods[s.level.wood].name) }),cx,y,size,size,art);
       }
       out += action('next', final ? 'Level map' : 'Next wish', middle, y, wide, size,
         game.draw.pill(middle, y, wide, size, final ? 'Map' : 'Next', final ? 'map' : 'next'));
@@ -223,7 +233,7 @@
         out += coaster(x, y+size*.481, size);
         const art = item(id,x,y,size,s.row) +
           (enabled ? glint(x+size*.306, y-size*.113, size*.178, '#fffef2', i*1.1) : '');
-        out += action(id, spell.name + '. ' + spell.tip, x, y, size*1.025, size*1.077,
+        out += action(id, word(spell.name) + '. ' + word(spell.tip), x, y, size*1.025, size*1.077,
           enabled ? art : `<g opacity=".45">${art}</g>`, !enabled);
       });
       const {x, y, size, split} = utility;
@@ -247,7 +257,7 @@
     const { w, h } = g;
     const buttons = [];
     function action(id, label, x, y, width, height, art, disabled = false) {
-      buttons.push({ id, label, x, y, width, height, disabled });
+      buttons.push({ id, label: word(label), x, y, width, height, disabled });
       return `<g id="art-${id}" transform="translate(${x} ${y})"><g class="control">${at(-x,-y,art)}</g></g>`;
     }
     let out = background(g, session.panel === 'map' ? session.page : session.level.wood);

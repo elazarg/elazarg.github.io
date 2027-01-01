@@ -52,12 +52,14 @@ h2 + p { max-width: 42rem; color: var(--soft); }
 
 .row a { display: flex; flex-direction: column; height: 100%; text-decoration: none; border-radius: .6rem; outline-offset: .4rem; }
 .row a:focus-visible, header a:focus-visible, footer a:focus-visible { outline: 3px solid var(--gold); }
-.art { display: block; overflow: hidden; aspect-ratio: 16 / 10; border-radius: .6rem; background: #252229; }
+.art { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: .6rem; background: #252229; }
 .art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease-out; }
 .lead .art { flex: 1 0 auto; }
-.lead .alex .art { flex: 1; aspect-ratio: auto; min-height: 0; position: relative; }
+.lead .alex .art { flex: 1; aspect-ratio: auto; min-height: 0; }
 .lead .alex img { position: absolute; inset: 0; object-position: 50% 35%; }
 .row a:hover img { transform: scale(1.035); }
+.art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.art video.on { opacity: 1; }
 h3 { margin-top: .7rem; font-size: 1.375rem; font-weight: 800; line-height: 1.15; }
 .lead .thief h3 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .row a:hover h3 { color: var(--gold); }
@@ -81,7 +83,7 @@ footer p + p { margin-top: .6rem; }
   .lead .alex .art { aspect-ratio: 16 / 10; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .art img { transition: none; }
+  .art img, .art video { transition: none; }
   .row a:hover img { transform: none; }
 }
 </style>
@@ -207,5 +209,42 @@ footer p + p { margin-top: .6rem; }
   <p>Games that save your progress keep it in this browser, on this device.</p>
   <p>The War of Aerlith and The West Gate are unofficial games based on Jack Vance’s <cite>The Dragon Masters</cite>. Music in Broodwright, Tumblekins and Two ways home is by <a href="https://incompetech.com">Kevin MacLeod</a>, shortened, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 </footer>
+
+<script>
+// Rest the mouse on a game, or tab to it, and a silent 30-second clip plays over its cover.
+// Nothing is downloaded until then. Touch screens keep the covers, since a tap opens the game.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+for (const link of document.querySelectorAll('.row a')) {
+  const art = link.querySelector('.art');
+  const name = art.querySelector('img').getAttribute('src').replace(/^covers\/|\.webp$/g, '');
+  let video, timer;
+  const play = () => {
+    if (still.matches || navigator.connection?.saveData) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!video) {
+        video = document.createElement('video');
+        Object.assign(video, { muted: true, loop: true, playsInline: true, tabIndex: -1, src: `clips/${name}.mp4` });
+        video.setAttribute('aria-hidden', 'true');
+        video.addEventListener('playing', () => { if (!video.paused) video.classList.add('on'); });
+        art.append(video);
+      }
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }, 180);
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    if (link.matches(':focus-visible') || link.matches(':hover') || !video) return;
+    video.classList.remove('on');
+    video.pause();
+  };
+  link.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && (!video || video.paused)) play(); });
+  link.addEventListener('pointerleave', stop);
+  link.addEventListener('focus', () => { if (link.matches(':focus-visible') && (!video || video.paused)) play(); });
+  link.addEventListener('blur', stop);
+}
+addEventListener('pagehide', () => document.querySelectorAll('.art video').forEach(v => { v.pause(); v.classList.remove('on'); }));
+</script>
 </body>
 </html>

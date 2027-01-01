@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 108" fill="none">
+ <defs>
+ <linearGradient id="a" x2=".27" y2="1"><stop stop-color="#fffddd"/><stop offset=".5" stop-color="#ffda87"/><stop offset="1" stop-color="#ec8841"/></linearGradient>
+ <linearGradient id="b" x2=".85" y2=".42"><stop stop-color="#ffe3a2"/><stop offset="1" stop-color="#fdb556"/></linearGradient>
+ <path id="star" d="M0 -9Q1 -1 6.5 0Q1 1 0 9Q-1 1-6.5 0Q-1-1 0-9Z" fill="#fff3ac"/>
+ <g id="wing">
+  <path d="M0 32Q-29 30-35-14Q-10-5 0 32Z" fill="url(#a)"/>
+  <path d="M-6 34Q-41 39-59 9Q-28 9-6 34Z" fill="url(#a)"/>
+  <path d="M-12 38Q-35 52-65 31Q-40 37-12 38Z" fill="url(#a)"/>
+  <path d="M-21 47Q-41 50-64 37Q-94 20-134 43Q-96 32-67 42Q-46 52-21 47Z" fill="url(#b)"/>
+  <path d="M-64 31Q-87 15-112 27M-60 6Q-39 5-24 16M-23-24L-28-35M-31-19L-41-29M-43-11L-53-18M-51-4L-60-7" stroke="#ffdf96" stroke-width="1.4" stroke-linecap="round"/>
+  <use href="#star" x="-77" y="4"/><use href="#star" x="-118" y="11" transform="scale(.84)"/><use href="#star" x="-137" y="19" transform="scale(.48)"/>
+ </g></defs>
+ <g transform="translate(145 51)"><use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+ <path d="M0 -36Q-25-6 0 28Q25-6 0-36Z" fill="url(#a)"/>
+ <path d="M0 -21Q-14 0 0 19Q14 0 0-21Z" fill="#934016" opacity=".76"/>
+ <use href="#star" y="-1"/><use href="#star" transform="translate(0 -44) scale(.68)"/><path d="m0 35 6 6 -6 9 -6 -9Z" fill="#fff3b4"/></g>
+</svg>

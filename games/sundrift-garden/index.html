@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!-- share -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sundrift Garden">
+<meta property="og:description" content="Sweep sand to make flowers bloom, uncover jewelled wings and fuse light.">
+<meta property="og:url" content="https://elazarg.github.io/games/sundrift-garden/">
+<meta property="og:image" content="https://elazarg.github.io/games/share/sundrift-garden.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sundrift Garden">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
+<meta name="theme-color" content="#02232e">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sundrift Garden</title><meta name="description" content="A sand garden in three forms. Make flowers bloom, uncover jeweled wings and merge drops of light.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="garden.css">
+</head>
+<body>
+<div class="sky"></div>
+<main>
+<header><img src="crest.svg" alt="" draggable="false" width="290" height="108"><h1>Sundrift</h1><span>Garden</span></header>
+<nav aria-label="Play mode">
+<button data-mode="bloom" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="M16 3Q6 15 16 25Q26 15 16 3ZM12 23Q5 19 5 8Q10 11 11 13M20 23Q27 19 27 8Q22 11 21 13M16 27Q4 28 1 16Q6 17 10 22M16 27Q28 28 31 16Q26 17 22 22"/></svg>Bloom</button>
+<button data-mode="unveil" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M16 12Q2 -2 2 8Q1 15 8 17Q2 21 6 25Q11 29 16 19Q21 29 26 25Q30 21 24 17Q31 15 30 8Q30 -2 16 12ZM16 11V24M13 3L16 9L19 3M9 17L12 16M23 17L20 16"/></svg>Unveil</button>
+<button data-mode="fuse" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M17 13A8 8 0 1 1 7 23Q6 18 10 15Q15 12 15 9A6 6 0 1 1 24 14Q19 13 17 13Z"/><path d="M10 21Q10 18 13 17M18 9Q18 7 20 6"/><circle cx="26" cy="23" r="2.5"/></svg>Fuse</button>
+</nav>
+<div class="cue">
+  <div id="goal">Sweep sand into the flower</div>
+  <div id="goalMeter" hidden>
+    <div class="legend"><span id="grade">Largest drop</span><span class="values"><b id="value"></b> <span class="part">/</span> <span id="target"></span></span></div>
+    <div id="track" role="progressbar"><i></i><em></em></div>
+  </div>
+</div>
+<section id="dish" aria-label="Sand garden">
+<canvas id="base" aria-hidden="true"></canvas>
+<canvas id="game" role="application" tabindex="0" aria-label="Sweep sand into the flower"></canvas>
+</section>
+<div class="collection">
+<div class="tally"><strong id="number">0</strong> <span id="unit">blooms</span></div>
+<canvas id="ribbon" width="640" height="132" aria-hidden="true"></canvas>
+</div>
+<footer>
+<button id="undo" title="Undo" aria-label="Undo gesture" disabled><svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M4 11h8q8 0 8 8"/></svg></button>
+<button id="sound" title="Sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h3l6-5v16l-6-5H4Z"/><path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="off" d="m17 10 4 4m0-4-4 4"/></svg></button>
+<button id="restart" title="Start over" aria-label="Restart this mode"><svg viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 9a8 8 0 1 1 0 6"/></svg></button>
+</footer>
+<div class="sr" id="live" aria-live="polite"></div>
+</main>
+<dialog id="confirm"><h2>Restart Bloom?</h2><form method="dialog"><button value="cancel" autofocus>Keep playing</button><button value="start">Restart</button></form></dialog>
+<script src="art.js"></script>
+<script src="treasure.js"></script>
+<script src="garden.js"></script>
+<script src="fuse.js"></script>
+<script src="app.js"></script>
+</body></html>

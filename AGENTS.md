@@ -9,8 +9,9 @@ push only when the user asks, and check the live page afterwards.
 is another project; change the source and copy it here again. The source's `AGENTS.md` has the
 command. Snake, Reversi and 11 are the exceptions: `snake.html`, `reversi.html` and `11.html`
 here are the originals. Alex has its own repository, `alex-palm-island`.
-Sundrift Garden is only a link to https://sundrift-garden.eloquentfolio8.chatgpt.site; just its cover and
-clip are kept here.
+Sundrift Garden is made in ChatGPT and comes from https://sundrift-garden.eloquentfolio8.chatgpt.site.
+To copy a new version, download its files from there, remove the Cloudflare script at the end of the page,
+save `dusk.png` as `dusk.webp` and use that name in `garden.css`, and keep `fonts/LICENSE.txt`.
 
 | For each game | Used for |
 | --- | --- |

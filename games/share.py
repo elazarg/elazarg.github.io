@@ -21,6 +21,7 @@ PAGES = {  # picture: (file, address, title, one line of at most 80 characters)
     'war-of-aerlith': ('games/war-of-aerlith/index.html', '/games/war-of-aerlith/', 'The War of Aerlith', 'Command four dragons as a feud between two valleys turns into an invasion.'),
     'west-gate': ('games/west-gate/index.html', '/games/west-gate/', 'The West Gate', 'Hold a mountain pass with six companies while families run for shelter.'),
     'day-office': ('games/day-office/index.html', '/games/day-office/', 'The Day Office', 'Two couriers, three destinations, eight hours. Get every bag signed for.'),
+    'sundrift-garden': ('games/sundrift-garden/index.html', '/games/sundrift-garden/', 'Sundrift Garden', 'Sweep sand to make flowers bloom, uncover jewelled wings and fuse light.'),
     'snake': ('snake.html', '/snake', 'Snake', 'The classic one. Arrow keys.'),
     'reversi': ('reversi.html', '/reversi', 'Reversi', 'Outflank the computer and turn its discs over.'),
     '11': ('11.html', '/11', '11', '2048 in logarithms. Join the numbers and reach 11.'),
